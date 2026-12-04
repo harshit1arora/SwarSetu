@@ -1,4 +1,6 @@
 """Loopback-only voice banking simulator. Run with Python 3.10 or newer."""
+from understand import CARDS, answer, retriever
+from local_audio import render as render_audio
 import argparse
 import hashlib
 from http.cookies import SimpleCookie
@@ -13,8 +15,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DB = ROOT / "sandbox.sqlite3"
-ARTICLE = json.loads((ROOT / "guidance.json").read_text(encoding="utf-8-sig"))
+ARTICLE = CARDS['replacement']
 token = secrets.token_urlsafe
+
+LANGUAGES=json.loads((ROOT/'languages.json').read_text(encoding='utf8'))
 
 def init():
     with closing(sqlite3.connect(DB)) as db:
@@ -56,7 +60,7 @@ def api(db, path, a):
         return dict(cases=[dict(row) for row in rows])
     if path == 'start':
         lang = a.get('lang','en')
-        if lang not in ('en','hi','mix'): raise ValueError('Unknown language')
+        if lang not in LANGUAGES: raise ValueError('Unknown language')
         cid, code, pin = token(24), secrets.token_hex(4).upper(), str(secrets.randbelow(900000)+100000)
         db.execute('INSERT INTO calls(id,code,pin,lang) VALUES(?,?,?,?)',(cid,code,pin,lang))
         db.executemany('INSERT INTO cards(owner,last4) VALUES(?,?)',[(cid,'4242'),(cid,'8751')])
@@ -87,7 +91,7 @@ def api(db, path, a):
         update(op=token(18),state='pending',until=now+300)
         return dict(ok=True)
     if path in ('status','wallet'):
-        data=dict(until=c['until'] if state=='pending' else None,state=state,op=c['op'],last4=c['last4'],receipt=c['receipt'],live=c['live'],case=c['case_id'])
+        data=dict(lang=c['lang'],until=c['until'] if state=='pending' else None,state=state,op=c['op'],last4=c['last4'],receipt=c['receipt'],live=c['live'],case=c['case_id'])
         if bank:
             data['cards']=[dict(x) for x in db.execute('SELECT last4,blocked FROM cards WHERE owner=? ORDER BY last4',(cid,))]
         return data
@@ -111,42 +115,82 @@ def api(db, path, a):
     if path!='turn' or not c['live']: raise ValueError('Call unavailable.')
     t=str(a.get('text','')).lower().strip()[:1200]
     lang=a.get('lang',c['lang'])
-    if lang not in ('en','hi','mix'): raise ValueError('Unknown language')
+    if lang not in LANGUAGES: raise ValueError('Unknown language')
     update(lang=lang)
-    def reply(en, hi, mix, **more):
+    pack=LANGUAGES[lang]
+    regional='greeting' in pack
+    def has(key):
+        return regional and any(term in t for term in pack[key].split(','))
+    def reply(key, en, hi, mix, **more):
+        if regional:
+            text=pack[key].format(case=more.get('case',''),digits=c['last4'],receipt=c['receipt'])
+            return dict(text=text,**more)
         return dict(text={'en': en, 'hi': hi, 'mix': mix}[lang], **more)
     def handoff():
         case=c['case_id'] or 'CASE-'+secrets.token_hex(3).upper()
         db.execute('INSERT OR IGNORE INTO cases(ref,call_id,language,issue,created) VALUES(?,?,?,?,?)',
                    (case,cid,lang,'Lost debit card' if c['topic']=='lost' else 'Banking assistance',now))
         update(case_id=case,state='cancelled' if state=='pending' else state)
-        return reply('Your sandbox support case is '+case+'. Please keep this reference. Your request is in the operator inbox.',
+        return reply('handoff', 'Your sandbox support case is '+case+'. Please keep this reference. Your request is in the operator inbox.',
                      'आपका सहायता केस '+case+' है। कृपया इसे संभालकर रखिए। आपका अनुरोध प्रतिनिधि के पास भेज दिया गया है।', 'आपका support reference '+case+' है। इसे संभालकर रखिए। आपकी request operator inbox में पहुँच गई है।',case=case)
     acknowledgement = r'(?:(?:ठीक है|ठीक|धन्यवाद|शुक्रिया|कोई बात नहीं|okay|ok|thanks|thank you|theek hai|shukriya)[ ,.!।]*)+'
-    if re.fullmatch(acknowledgement, t):
+    if re.fullmatch(acknowledgement, t) or (regional and t.strip('।.! ') == pack['ack']):
         update(misses=0)
-        return reply("You're welcome.", "जी, आपका स्वागत है।", "जी, you’re welcome।")
+        return reply('thanks', "You're welcome.", "जी, आपका स्वागत है।", "जी, you’re welcome।")
     if state == 'pending' and re.fullmatch(r'(?:क्या आप (?:यह |इसे )?कर सकते हैं|can you do (?:it|that)|aap kar sakte hain)[ ?।]*', t):
-        return reply('I have started the request. Please open the banking app and approve the specific card to complete the block.',
+        return reply('approval', 'I have started the request. Please open the banking app and approve the specific card to complete the block.',
                      'मैंने अनुरोध शुरू कर दिया है। कार्ड ब्लॉक करने के लिए कृपया बैंकिंग ऐप में अपना कार्ड चुनकर पुष्टि कीजिए।', 'जी, आपकी request शुरू हो गई है। कृपया banking app में अपना card चुनकर approve कीजिए।')
-    if re.search(r'cancel|don.t|do not|not block|mat karo|nahi|nahin|नहीं|मत |रद्द',t):
+    cancel = re.search(r"\bcancel\b|रद्द|(?:don.t|do not|never|mat|नहीं|मत).{0,18}(?:block|freeze|ब्लॉक|करो|कीजिए)|(?:block|ब्लॉक|freeze).{0,12}(?:nahi|nahin|नहीं|मत)", t)
+    if cancel or has('cancel') or has('cancelWord'):
         if state=='pending': update(state='cancelled')
-        return reply('Of course. I’ll leave things as they are.','जी, मैं आगे कोई कार्रवाई नहीं करूँगी।', 'जी, मैं आगे कोई action नहीं लूँगी।')
-    if re.search(r'human|person|representative|agent|insaan|प्रतिनिधि|इंसान',t): return handoff()
-    if re.search(r'replac|reissu|naya|nayi|नया|नया कार्ड|बदल|रिप्लेस',t) or (c['topic']=='lost' and re.search(r'what next|ab kya|अब क्या',t)):
-        return dict(text=ARTICLE[lang],source=ARTICLE['source'])
-    if re.search(r'unblock|unlock|अनब्लॉक',t): return handoff()
-    if re.search(r'\b(block|lost|stolen|khoya|kho|gum|gaya)\b|ब्लॉक|खो |गुम|चोरी',t):
+        return reply('cancelled' if state=='pending' else 'unchanged', 'Of course. I’ll leave things as they are.','जी, मैं आगे कोई कार्रवाई नहीं करूँगी।','जी, मैं आगे कोई action नहीं लूँगी।')
+    if re.search(r'\b(?:human|representative|agent|insaan|unblock|unlock)\b|प्रतिनिधि|इंसान|अनब्लॉक',t):
+        return handoff()
+    if has('agent'): return handoff()
+    intent=retriever().match(t)
+    card_subject=re.search(r'card|wallet|purse|batua|बटुए|कार्ड|बटुआ|पर्स',t)
+    educational=re.search(r'how (?:do|can|would|should) (?:i|one)|what if|hypothetical|if i (?:lose|lost)|क्या होगा|कैसे ब्लॉक|कैसे बंद|kaise block|kaise band|ho ja[ay]e',t)
+    if c['topic']=='lost' and re.fullmatch(r'(?:what next|ab kya|अब क्या)[? ।]*',t):
+        intent='replacement'
+    # A new/another card after a loss refers to replacement unless the caller
+    # is asking about a separate detail such as arrival time, charges or PIN.
+    if c['topic']=='lost' and re.search(r'नया कार्ड|दूसरा|की जगह|naya (?:debit )?card|another card',t) and not re.search(r'कितने दिन|कब|शुल्क|कितना|पिन|fee|when|how long|kab|kitn|pin',t):
+        intent='replacement'
+    if state=='succeeded' and re.fullmatch(r'(?:yes please|हाँ|हां|haan|yes)[? ।.!]*',t):
+        intent='replacement'
+    if re.fullmatch(r'(?:please )?block (?:my )?(?:debit )?card[.! ]*',t):
+        intent='block'
+    explicit_request=re.search(r'(?:debit )?card (?:ko )?(?:rok|band|block|freeze) (?:do|karo|kar|dijiye|karwa)|(?:डेबिट )?कार्ड (?:को )?(?:बंद|ब्लॉक) (?:कर|कीजिए)',t)
+    if explicit_request and not educational and not re.search(r'\b(?:mat|nahi|nahin)\b|नहीं|मत',t):
+        intent='block'
+    if regional:
+        card_subject=card_subject or has('noun')
+        educational=educational or has('how') or has('hypothetical')
+        if card_subject and (has('loss') or has('explicit')):
+            intent='block_info' if educational else 'block'
+        if has('replacement'): intent='replacement'
+        if has('delivery') and (card_subject or c['topic']=='lost'): intent='delivery'
+        if has('kyc') and has('savings') and intent in ('unsupported','kyc','eligibility','video'): intent='kyc'
+        if has('pin') and card_subject: intent='pin'
+        if has('fees') and card_subject: intent='fees'
+    if intent=='block' and educational:
+        intent='block_info'
+    if has('credit') and intent in ('block','block_info','replacement','pin','usage'): intent='unsupported'
+    if intent in CARDS:
+        update(misses=0)
+        return answer(intent,lang)
+    if intent=='agent': return handoff()
+    if intent=='block' and card_subject and not re.search(r'credit|क्रेडिट|नहीं करना|not lost',t):
         if state=='succeeded':
-            return reply('Card ending '+c['last4']+' is already blocked. You can ask about replacement.',
+            return reply('confirmed', 'Card ending '+c['last4']+' is already blocked. You can ask about replacement.',
                          c['last4']+' वाला कार्ड ब्लॉक है। आप चाहें तो मैं नया कार्ड लेने का तरीका बता सकती हूँ।', c['last4']+' वाला card पहले ही block हो चुका है। क्या मैं replacement के steps बताऊँ?')
         if state!='pending': update(op=token(18),state='pending',until=now+300,topic='lost',misses=0)
-        return reply('I can help with that. Please sign in to the demo banking app, choose your lost card and confirm that you’d like to block it.',
+        return reply('approval', 'I can help with that. Please sign in to the demo banking app, choose your lost card and confirm that you’d like to block it.',
                      'जी, मैं आपकी मदद कर सकती हूँ। कृपया डेमो बैंकिंग ऐप में साइन इन कीजिए। अपना खोया हुआ कार्ड चुनिए और उसे ब्लॉक करने की पुष्टि कीजिए।', 'जी, मैं help कर सकती हूँ। Please demo banking app में sign in कीजिए। अपना खोया हुआ card चुनिए और block request approve कीजिए।')
     if c['misses']>=1: return handoff()
     update(misses=c['misses']+1)
-    return reply('May I check what you need? I can help with a lost card, explain replacement steps, or open a support case.',
-                 'जी, ज़रा बताइए। क्या आपका कार्ड खो गया है, नए कार्ड की जानकारी चाहिए या आप सहायता का अनुरोध दर्ज करना चाहते हैं?', 'जी, बताइए। क्या आपका card खो गया है, replacement steps चाहिए या मैं support case दर्ज करूँ?')
+    return reply('unknown', 'I couldn’t verify an answer from the AU pages I have. Could you rephrase, or would you like a representative?',
+                 'मेरे पास उपलब्ध एयू स्रोतों से जवाब की पुष्टि नहीं हुई। कृपया सवाल दूसरे तरीके से पूछिए या प्रतिनिधि के लिए कहिए।', 'AU sources से answer confirm नहीं हुआ। Please सवाल rephrase कीजिए या agent माँगिए।')
 
 def account(db, action, data, cookie_header):
     cookie = SimpleCookie()
@@ -188,6 +232,9 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
     def do_GET(self):
+        if self.path=='/languages.js':
+            payload='window.SWAR_LANGUAGES='+json.dumps(LANGUAGES,ensure_ascii=False)+';'
+            return self.send(200,payload.encode(),'text/javascript; charset=utf-8')
         files={'/':'index.html','/bank':'bank.html','/app.js':'app.js','/style.css':'style.css'}
         files.update({'/operator':'operator.html','/operator.js':'operator.js','/account':'account.html','/nav.js':'nav.js','/account.js':'account.js','/banking.jpg':'banking.jpg'})
         name=files.get(self.path)
@@ -204,6 +251,13 @@ class Handler(BaseHTTPRequestHandler):
             if not 0<size<=8000 or self.headers.get_content_type()!='application/json': raise ValueError('Invalid request')
             a=json.loads(self.rfile.read(size))
             if not isinstance(a,dict) or not self.path.startswith('/api/'): raise ValueError('Invalid request')
+            if self.path=='/api/speech':
+                language=a.get('language')
+                if language not in {p['locale'] for p in LANGUAGES.values()}:
+                    raise ValueError('Unsupported voice locale.')
+                rate=a.get('rate',0.91)
+                if rate not in (0.78,0.91): raise ValueError('Unsupported playback speed.')
+                return self.send(200,render_audio(a.get('text'),language,rate),'audio/wav')
             with closing(sqlite3.connect(DB,timeout=8)) as db, db:
                 db.row_factory=sqlite3.Row
                 db.execute('BEGIN IMMEDIATE')
@@ -227,4 +281,5 @@ if __name__=='__main__':
         with closing(sqlite3.connect(DB)) as db:
             print(db.execute('SELECT key FROM operator_access').fetchone()[0])
         raise SystemExit
+    retriever()  # Load and index before accepting calls.
     ThreadingHTTPServer(('127.0.0.1',args.port),Handler).serve_forever()

@@ -68,3 +68,6 @@ body>main {width:100%}
 .launch-wave i:nth-child(3) {height:100%;animation-delay:-.6s}
 @keyframes launch-pulse {to{transform:scaleY(.65)}}
 @media(prefers-reduced-motion:reduce){.launch-wave i{animation:none}}
+
+#site-language {max-width:9em;color:#321a42;background:#fff;min-height:40px;padding:6px 10px;font-size:16px}
+@media(max-width:700px){.utility>div{flex-wrap:wrap;gap:4px 8px}.utility>div>span{display:none}.utility>div>select{margin-left:auto}.utility #theme{margin-left:0}.mainnav summary{overflow-wrap:anywhere}}

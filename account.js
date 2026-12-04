@@ -11,6 +11,7 @@ for(const mode of ['signin','signup']){
     accountForm.password.value='';
     document.getElementById('submit-account').textContent=create?'Create account':'Sign in';
     document.getElementById('account-message').textContent='';
+    accountLabels();
   };
 }
 accountForm.onsubmit=async event=>{
@@ -23,3 +24,14 @@ accountForm.onsubmit=async event=>{
   } catch(error){document.getElementById('account-message').textContent=error.message;}
   finally{submit.disabled=false;}
 };
+
+function accountLabels(){
+  const pack=SWAR_LANGUAGES[document.querySelector('#site-language').value];
+  accountForm.username.parentElement.firstChild.textContent=pack.username || 'Sandbox username';
+  accountForm.password.parentElement.firstChild.textContent=pack.password || 'Password';
+  const create=accountMode==='signup';
+  document.querySelector('#submit-account').textContent=create?(pack.signup || 'Create account'):(pack.signIn || 'Sign in');
+  document.querySelector('#account-title').textContent=create?(pack.signup || 'Create your account'):(pack.signIn || 'Welcome back');
+}
+document.addEventListener('swar-language',accountLabels);
+accountLabels();

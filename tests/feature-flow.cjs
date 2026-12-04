@@ -4,8 +4,8 @@ const {chromium}=require('playwright');
  try {
  const ctx=await b.newContext({viewport:{width:320,height:730},hasTouch:true,isMobile:true}), p=await ctx.newPage();
  await ctx.addInitScript(()=>{
-   window.spoken=[];
-   Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[],cancel(){},speak(u){window.spoken.push({text:u.text,rate:u.rate});}}});
+   window.spoken=[]; window.SpeechSynthesisUtterance=class{constructor(text){this.text=text;}};
+   Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>('en hi gu mr ta te kn ml bn pa as or'.split(' ').map(code=>({name:'Test voice',lang:code+'-IN'}))),cancel(){},speak(u){u.onstart?.();window.spoken.push({text:u.text,rate:u.rate});}}});
    window.SpeechRecognition=class{start(){setTimeout(()=>{this.onresult({results:[[{transcript:window.testInput}]]});this.onend();},10);}stop(){}abort(){}};
  });
  const run=(code,...args)=>require('child_process').execFileSync('python',['-c',code,...args],{encoding:'utf8'}).trim();
@@ -19,13 +19,17 @@ const {chromium}=require('playwright');
  const logout=p.getByRole('button',{name:/Sign out/});await logout.waitFor();if(i===0)await logout.click();
  }
  console.log('PASS signup, logout, login');
- for(const [lang,report,follow] of [['hi','मेरा कार्ड खो गया','मुझे नया कार्ड कैसे मिलेगा'],['en','I lost my card','How do I get a replacement?'],['mix','Mera debit card kho gaya','Ab replacement kaise milega?']]){
+ for(const [lang,report,follow] of [['hi','मेरा पर्स चोरी हो गया है, मेरा डेबिट कार्ड बंद कर दीजिए','नया कार्ड कैसे मँगवा सकती हूँ?'],['en','Someone stole my wallet. Could you freeze my debit card?','How can I get another card in its place?'],['mix','Mera batua chori hua, debit card rok dijiye','Naya debit card issue karane ka process batao.']]){
  await p.setViewportSize({width:{hi:320,en:390,mix:430}[lang],height:780});await layout(p);await p.locator('#lang').selectOption(lang);const tools=p.locator('.audio-tools');if(!await tools.getAttribute('open') && !await p.locator('#sample').isVisible())await tools.locator('summary').click();
  await p.locator('#sample').click();
  await p.evaluate(t=>window.testInput=t,report);await p.locator('#testmic').click();
  await p.locator('#audio-result').filter({hasText:report}).waitFor();
  await p.locator('#start').click();
  async function turn(t){await p.evaluate(t=>window.testInput=t,t);await p.locator('#mic').click();}
+ const faq={en:'The four digits for using my ATM card have slipped my mind.',hi:'घर पर वीडियो कॉल करके बचत खाता खोलना संभव है क्या?',mix:'Online savings khata kholne ke liye kaunse papers ready rakhu?'}[lang];
+ await turn(faq);
+ await p.locator('#log a[href^="https://www.au.bank.in/"]').waitFor();
+ if(await p.locator('#state').innerText()!=='idle')throw Error('FAQ changed card state');
  await turn(report);await p.getByText('pending',{exact:true}).waitFor();
  await p.locator('#clock').filter({hasText:'Approval expires'}).waitFor();
  run("import sqlite3,sys;db=sqlite3.connect('work/feature-qa.sqlite3');db.execute('update calls set until=0 where code=?',(sys.argv[1],));db.commit()",await p.locator('#code').innerText());

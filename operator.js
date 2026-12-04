@@ -15,7 +15,7 @@ async function load(action='inbox',values={}){
   for(const item of data.cases){
     const card=document.createElement('article'),title=document.createElement('h2'),info=document.createElement('p');
     title.textContent=item.ref;
-    const language=({hi:'Hindi',en:'English',mix:'Hinglish'})[item.language];
+    const language=SWAR_LANGUAGES[item.language]?.name || item.language;
     info.textContent=[language,item.issue,item.stage,'Card request: '+item.state,item.last4&&'Ending '+item.last4,item.receipt&&'Receipt '+item.receipt].filter(Boolean).join(' · ');
     card.append(title,info);
     if(item.stage!=='Resolved'){
