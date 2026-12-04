@@ -24,7 +24,7 @@ async function accountRequest(action, data={}) {
   function applyLabels(){
     const pack=SWAR_LANGUAGES[picker.value] || {};
     const targets=[
-      ['.mainnav>a:nth-child(2)','desk'],['.mainnav summary','services'],
+      ['.history-heading','history'],['.mainnav>a:nth-child(2)','desk'],['.mainnav summary','services'],
       ['a.account-link','signIn'],['.grid .bar h2','conversation'],['aside h2','cardApproval'],
       ['.audio-tools summary','audioTools'],['#sample','sampleLabel'],['#testmic','testLabel'],
       ['.footer-inner nav a:nth-child(1)','desk'],['.footer-inner nav a:nth-child(2)','cardApproval'],
@@ -57,7 +57,7 @@ async function accountRequest(action, data={}) {
     if(!name)return;
     const link=nav.querySelector('.account-link');
     const button=document.createElement('button');
-    button.className='account-link';button.textContent='Sign out · '+name;
+    button.className='account-link';button.textContent=name.startsWith('google:')?'Sign out · Google':'Sign out · '+name;
     button.onclick=async()=>{await accountRequest('logout');location.assign('/account');};
     link.replaceWith(button);
   }).catch(()=>{});

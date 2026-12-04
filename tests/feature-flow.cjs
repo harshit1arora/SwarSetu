@@ -4,8 +4,13 @@ const {chromium}=require('playwright');
  try {
  const ctx=await b.newContext({viewport:{width:320,height:730},hasTouch:true,isMobile:true}), p=await ctx.newPage();
  await ctx.addInitScript(()=>{
-   window.spoken=[]; window.SpeechSynthesisUtterance=class{constructor(text){this.text=text;}};
-   Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>('en hi gu mr ta te kn ml bn pa as or'.split(' ').map(code=>({name:'Test voice',lang:code+'-IN'}))),cancel(){},speak(u){u.onstart?.();window.spoken.push({text:u.text,rate:u.rate});}}});
+    window.spoken=[];
+    const fetchOriginal=window.fetch;
+    window.fetch=(url,opts)=>{
+      if(url==='/api/speech'){const {text,language,rate}=JSON.parse(opts.body);
+        window.spoken.push({text,rate});}
+      return fetchOriginal(url,opts);
+    };
    window.SpeechRecognition=class{start(){setTimeout(()=>{this.onresult({results:[[{transcript:window.testInput}]]});this.onend();},10);}stop(){}abort(){}};
  });
  const run=(code,...args)=>require('child_process').execFileSync('python',['-c',code,...args],{encoding:'utf8'}).trim();

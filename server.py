@@ -1,7 +1,9 @@
 """Loopback-only voice banking simulator. Run with Python 3.10 or newer."""
 from understand import CARDS, answer, retriever
-from local_audio import render as render_audio
 import argparse
+import os
+import chats
+from neural_voice import render_recording
 import hashlib
 from http.cookies import SimpleCookie
 import json
@@ -22,6 +24,7 @@ LANGUAGES=json.loads((ROOT/'languages.json').read_text(encoding='utf8'))
 
 def init():
     with closing(sqlite3.connect(DB)) as db:
+        chats.create_tables(db)
         db.executescript("""
         CREATE TABLE IF NOT EXISTS operator_access(key TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS cases(ref TEXT PRIMARY KEY, call_id TEXT UNIQUE, language TEXT,
@@ -197,6 +200,30 @@ def account(db, action, data, cookie_header):
     cookie.load(cookie_header)
     sid = cookie['sw_session'].value if 'sw_session' in cookie else ''
     session_hash = hashlib.sha256(sid.encode()).hexdigest()
+    if action=='google-config':
+        client=os.environ.get('GOOGLE_CLIENT_ID','')
+        if not client:return {'enabled':False},None
+        nonce, browser=token(32),token(32)
+        db.execute('DELETE FROM google_challenges WHERE expiry<=?',(time.time(),))
+        db.execute('INSERT INTO google_challenges VALUES(?,?,?)',(hashlib.sha256(browser.encode()).hexdigest(),nonce,time.time()+300))
+        return {'enabled':True,'client':client,'nonce':nonce},'sw_google='+browser+'; Max-Age=300; Path=/; HttpOnly; SameSite=Strict'
+    if action=='google':
+        from google.oauth2 import id_token
+        from google.auth.transport.requests import Request
+        client=os.environ.get('GOOGLE_CLIENT_ID')
+        if not client:raise ValueError('Google sign-in needs a configured Web client ID.')
+        browser=cookie['sw_google'].value if 'sw_google' in cookie else ''
+        challenge=hashlib.sha256(browser.encode()).hexdigest()
+        row=db.execute('SELECT nonce FROM google_challenges WHERE browser=? AND expiry>?',(challenge,time.time())).fetchone()
+        if not row:raise ValueError('Reload the sign-in page to try Google again.')
+        try:
+            identity=id_token.verify_oauth2_token(str(data.get('credential','')),Request(),client)
+        except Exception as exc:
+            raise ValueError('Google could not verify this sign-in.') from exc
+        if not identity.get('sub') or not secrets.compare_digest(row[0],str(identity.get('nonce',''))):
+            raise ValueError('Google sign-in did not match this browser.')
+        db.execute('DELETE FROM google_challenges WHERE browser=?',(challenge,))
+        return issue_session(db,'google:'+identity['sub'],session_hash)
     if action == 'profile':
         row = db.execute('SELECT name FROM user_sessions WHERE id=? AND expiry>?', (session_hash,time.time())).fetchone()
         return {'name':row[0] if row else None}, None
@@ -217,6 +244,9 @@ def account(db, action, data, cookie_header):
         db.execute('INSERT INTO users VALUES(?,?,?)',(name,salt,digest))
     elif not row or not secrets.compare_digest(row[1],digest):
         raise ValueError('Username or password is incorrect.')
+    return issue_session(db,name,session_hash)
+
+def issue_session(db,name,session_hash):
     session = token(32)
     db.execute('DELETE FROM user_sessions WHERE id=? OR expiry<=?',(session_hash,time.time()))
     db.execute('INSERT INTO user_sessions VALUES(?,?,?)',(hashlib.sha256(session.encode()).hexdigest(),name,time.time()+28800))
@@ -226,17 +256,32 @@ class Handler(BaseHTTPRequestHandler):
     def send(self, code, data, mime, cookie=None):
         self.send_response(code)
         self.send_header('Content-Type',mime)
+        self.send_header('Content-Length',str(len(data)))
         self.send_header('Cache-Control','no-store')
         self.send_header('X-Content-Type-Options','nosniff')
         if cookie: self.send_header("Set-Cookie", cookie)
         self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            # Barge-in cancels the audio fetch while the server may still be writing.
+            pass
+    def owner(self,db):
+        return account(db,'profile',{},self.headers.get('Cookie',''))[0]['name']
     def do_GET(self):
+        if self.path in ('/','/history','/bank'):
+            with closing(sqlite3.connect(DB)) as db:
+                if not self.owner(db):
+                    self.send_response(303)
+                    self.send_header('Location','/account')
+                    self.send_header('Cache-Control','no-store')
+                    self.end_headers()
+                    return
         if self.path=='/languages.js':
             payload='window.SWAR_LANGUAGES='+json.dumps(LANGUAGES,ensure_ascii=False)+';'
             return self.send(200,payload.encode(),'text/javascript; charset=utf-8')
         files={'/':'index.html','/bank':'bank.html','/app.js':'app.js','/style.css':'style.css'}
-        files.update({'/operator':'operator.html','/operator.js':'operator.js','/account':'account.html','/nav.js':'nav.js','/account.js':'account.js','/banking.jpg':'banking.jpg'})
+        files.update({'/history':'history.html','/history.js':'history.js','/operator':'operator.html','/operator.js':'operator.js','/account':'account.html','/nav.js':'nav.js','/account.js':'account.js','/banking.jpg':'banking.jpg'})
         name=files.get(self.path)
         if not name: return self.send_error(404)
         mime={'jpg':'image/jpeg','html':'text/html','css':'text/css','js':'text/javascript'}[name.split('.')[-1]]
@@ -257,15 +302,29 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError('Unsupported voice locale.')
                 rate=a.get('rate',0.91)
                 if rate not in (0.78,0.91): raise ValueError('Unsupported playback speed.')
-                return self.send(200,render_audio(a.get('text'),language,rate),'audio/wav')
+                with closing(sqlite3.connect(DB)) as db:
+                    if not self.owner(db):raise PermissionError('Sign in first.')
+                text=a.get('text','')
+                code=a.get('code') or language.split('-')[0]
+                if code not in LANGUAGES or LANGUAGES[code]['locale']!=language or not isinstance(text,str) or len(text)>1600:
+                    raise ValueError('Invalid voice request.')
+                pcm=render_recording(code,text,rate)
+                if pcm is None:raise ValueError('Recording unavailable.')
+                return self.send(200,pcm,'audio/wav')
             with closing(sqlite3.connect(DB,timeout=8)) as db, db:
                 db.row_factory=sqlite3.Row
                 db.execute('BEGIN IMMEDIATE')
                 if self.path.startswith('/api/account/'):
                     result,cookie=account(db,self.path.split('/')[-1],a,self.headers.get('Cookie',''))
-                else:
+                elif self.path[5:] in ('inbox','case-update'):
                     result=api(db,self.path[5:],a)
+                else:
+                    owner=self.owner(db)
+                    if not owner:raise PermissionError('Sign in first.')
+                    result=chats.dispatch(db,self.path[5:],a,owner,api,LANGUAGES)
             code=400 if 'error' in result else 200
+        except PermissionError as exc:
+            result,code=dict(error=str(exc)),403
         except (ValueError,TypeError,sqlite3.InterfaceError) as exc:
             result,code=dict(error=str(exc)),400
         self.send(code,json.dumps(result).encode(),'application/json',cookie)

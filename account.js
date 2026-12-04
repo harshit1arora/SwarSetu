@@ -35,3 +35,29 @@ function accountLabels(){
 }
 document.addEventListener('swar-language',accountLabels);
 accountLabels();
+
+async function googleSignIn(){
+  const box=document.getElementById('google-auth');
+  const config=await accountRequest('google-config');
+  if(!config.enabled){
+    const button=document.createElement('button');
+    button.type='button';button.disabled=true;button.className='light';
+    button.textContent='Continue with Google';
+    const note=document.createElement('small');
+    note.textContent='Waiting for the sandbox Google client ID.';
+    box.append(button,note);
+    return;
+  }
+  const sdk=document.createElement('script');
+  sdk.src='https://accounts.google.com/gsi/client';sdk.async=true;
+  sdk.onload=()=>{
+    google.accounts.id.initialize({client_id:config.client,nonce:config.nonce,callback:async ({credential})=>{
+      try{await accountRequest('google',{credential});location.assign('/');}
+      catch(e){document.getElementById('account-message').textContent=e.message;}
+    }});
+    google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'continue_with',shape:'pill'});
+  };
+  sdk.onerror=()=>box.textContent='Google sign-in could not load. You can sign in with your sandbox account.';
+  document.head.append(sdk);
+}
+googleSignIn().catch(e=>document.getElementById('account-message').textContent=e.message);

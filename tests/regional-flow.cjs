@@ -12,8 +12,13 @@ async function journey(browser,code,script){
   const context=await browser.newContext({viewport:{width:360,height:780},isMobile:true,hasTouch:true});
   try{
     await context.addInitScript(()=>{
-      window.audio=[]; window.SpeechSynthesisUtterance=class{constructor(text){this.text=text;}};
-      Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>('en hi gu mr ta te kn ml bn pa as or'.split(' ').map(code=>({name:'Test voice',lang:code+'-IN'}))),cancel(){},speak(u){u.onstart?.();window.audio.push({text:u.text,lang:u.lang});}}});
+    window.audio=[];
+    const fetchOriginal=window.fetch;
+    window.fetch=(url,opts)=>{
+      if(url==='/api/speech'){const {text,language,rate}=JSON.parse(opts.body);
+        window.audio.push({text,lang:language});}
+      return fetchOriginal(url,opts);
+    };
       window.SpeechRecognition=class{
         start(){window.recognitionLocale=this.lang;setTimeout(()=>{this.onresult({results:[[{transcript:window.words}]]});this.onend();},10);}
         stop(){} abort(){}

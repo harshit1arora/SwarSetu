@@ -2,6 +2,7 @@ const el = id => document.getElementById(id);
 async function api(path, data) {
   const response = await fetch('/api/' + path, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   const value = await response.json();
+  if(response.status===403 && !location.pathname.startsWith('/account')){location.replace('/account');throw Error('Sign in first.');}
   if (!response.ok) throw Error(value.error || 'Request failed');
   return value;
 }
@@ -32,34 +33,26 @@ function callDesk() {
     labels[0].textContent=pack().pairCode || 'Pairing code';
     labels[1].textContent=pack().pairPin || 'Demo sign-in PIN';
     el('words').placeholder=pack().placeholder || 'Type a message';
+    el('new-chat').textContent='＋ '+pack().newChat;
+    document.querySelector('.chat-actions a').textContent=pack().history+' ↗';
     el('log').lang=locale();
     localStorage.setItem('swarsetu-call-language',select.value);
   }
   localize();select.addEventListener('change',localize);
   const phrase = (english, hindi, mixed) => ({en:english, hi:hindi, mix:mixed})[el('lang').value];
-  // Some engines populate their voice catalogue only after the first request.
-  speech?.getVoices();
-  function playbackVoice(language) {
-    const available = speech.getVoices();
-    const tag = voice => voice.lang.toLowerCase().replaceAll('_','-');
-    const indian = available.filter(voice => tag(voice) === language.toLowerCase());
-    const knownFemale = /\b(Neerja|Heera|Veena|Aditi|Kajal|Swara|Kalpana|Lekha|Madhurima|Kavya|Ananya|female)\b/i;
-    return indian.find(voice => knownFemale.test(voice.name)) || indian[0];
-  }
   function line(who,text) {
     const p=document.createElement('p'), label=document.createElement('strong');
     p.className=who==='Caller'?'caller':who==='Assistant'?'assistant':'source';label.textContent=who==='Assistant'?'SwarSetu':who; p.append(label,document.createTextNode(text));el('log').append(p);el('log').scrollTop=el('log').scrollHeight;
   }
   function say(text) {
     line('Assistant',text);
-    lastReply = {text, language:locale()};
+    lastReply = {text, language:locale(),code:el('lang').value};
     el('replay').disabled = false;
     play(text, locale(), 0.91);
   }
-  let context, source, pending, generation=0, watchdog;
+  let context, source, pending, generation=0;
   function stopAudio(){
     generation++;
-    clearTimeout(watchdog);
     pending?.abort();pending=null;
     if(source){source.stop();source=null;}
     speech?.cancel();
@@ -70,14 +63,14 @@ function callDesk() {
     context ||= new AudioEngine();
     if(context.state==='suspended')context.resume().catch(()=>{});
   }
-  async function localPlayback(text,language,rate,id){
+  async function localPlayback(text,language,rate,id,code){
     if(id!==generation)return;
     try{
       prepareAudio();
       if(!context)throw Error('Audio playback is unavailable in this browser.');
       pending=new AbortController();
       const response=await fetch('/api/speech',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({text,language,rate}),signal:pending.signal});
+        body:JSON.stringify({text,language,rate,code}),signal:pending.signal});
       if(!response.ok)throw Error('Local voice could not play. Please try replay.');
       const buffer=await context.decodeAudioData(await response.arrayBuffer());
       if(id!==generation)return;
@@ -87,24 +80,12 @@ function callDesk() {
       source=next;next.start();
     }catch(e){if(id===generation && e.name!=='AbortError')el('hint').textContent=e.message;}
   }
-  function play(text,language,rate){
+  function play(text,language,rate,code=el('lang').value){
     stopAudio();
     const id=generation;
-    const voice=speech && playbackVoice(language);
-    if(!voice){localPlayback(text,language,rate,id);return;}
-    const utterance=new SpeechSynthesisUtterance(text);
-    utterance.lang=language;utterance.voice=voice;utterance.rate=rate;utterance.volume=.9;
-    let switched=false;
-    const fallback=()=>{
-      if(switched || id!==generation)return;
-      switched=true;clearTimeout(watchdog);speech.cancel();localPlayback(text,language,rate,id);
-    };
-    utterance.onstart=()=>{if(id===generation)clearTimeout(watchdog);};
-    utterance.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))fallback();};
-    watchdog=setTimeout(fallback,1600);
-    try{speech.speak(utterance);}catch{fallback();}
+    localPlayback(text,language,rate,id,code);
   }
-  el('replay').onclick=()=>{if(lastReply)play(lastReply.text,lastReply.language,0.78);};
+  el('replay').onclick=()=>{if(lastReply)play(lastReply.text,lastReply.language,0.78,lastReply.code);};
   el('sample').disabled=false;
   el('testmic').disabled=!Recognition;
   if (!Recognition) el('audio-result').textContent='Some audio features are unavailable in this browser.';
@@ -152,9 +133,7 @@ function callDesk() {
       prepareAudio();el('start').disabled=true;const s=await api('start',{lang:el('lang').value});call=s.call;
       el('code').textContent=s.code;el('pin').textContent=s.pin;el('log').replaceChildren();lastState='idle';
       controls(true);
-      say(pack().greeting || phrase('Namaste. I’m SwarSetu, your demo banking assistant. How may I help with your banking question today?',
-        'नमस्ते। मैं स्वरसेतु, आपकी डेमो बैंकिंग सहायक हूँ। बताइए, बैंकिंग के बारे में मैं आपकी क्या मदद कर सकती हूँ?',
-        'नमस्ते। मैं स्वरसेतु, आपकी demo banking assistant हूँ। बताइए, आपकी banking query में मैं कैसे मदद कर सकती हूँ?'));
+      say(s.greeting);
       el('hint').textContent=Recognition?'Press Speak for each turn. Press again to finish.':'This browser has no speech recognition. Type your turn or open this URL in Chrome.';
       await refresh();timer=setInterval(()=>refresh().catch(e=>el('hint').textContent=e.message),900);
     } catch(e){el('hint').textContent=e.message;if(!call)controls(false);}
@@ -185,6 +164,15 @@ function callDesk() {
   el('end').onclick=async()=>{
     try{recognition?.abort();await api('end',{call});clearInterval(timer);call=null;stopAudio();controls(false);el('state').textContent='Call ended';el('code').textContent=el('pin').textContent='—';}
     catch(e){el('hint').textContent=e.message;}
+  };
+  el('new-chat').onclick=async()=>{
+    if(busy)return;
+    el('new-chat').disabled=true;
+    try{
+      if(call){await el('end').onclick();if(call)return;}
+      await el('start').onclick();
+      el('words').focus();
+    }finally{el('new-chat').disabled=false;}
   };
   window.addEventListener('pagehide',()=>{if(call)fetch('/api/end',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({call}),keepalive:true}).catch(()=>{});});
 }

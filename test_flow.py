@@ -17,13 +17,17 @@ class Workflow(unittest.TestCase):
         server.init()
         cls.http=server.ThreadingHTTPServer(('127.0.0.1',0),server.Handler)
         threading.Thread(target=cls.http.serve_forever,daemon=True).start()
+        request=Request(f'http://127.0.0.1:{cls.http.server_port}/api/account/signup',
+                        json.dumps({'name':'sandbox-tester','password':'isolated-test-password'}).encode(),
+                        {'Content-Type':'application/json'})
+        with urlopen(request) as res:cls.cookie=res.headers['Set-Cookie'].split(';')[0]
     @classmethod
     def tearDownClass(cls):
         cls.http.shutdown()
         cls.http.server_close()
         cls.tmp.cleanup()
     def api(self,path,**a):
-        req=Request(f'http://127.0.0.1:{self.http.server_port}/api/{path}',json.dumps(a).encode(),{'Content-Type':'application/json'})
+        req=Request(f'http://127.0.0.1:{self.http.server_port}/api/{path}',json.dumps(a).encode(),{'Content-Type':'application/json','Cookie':self.cookie})
         with urlopen(req) as res: return json.load(res)
     def journey(self,lang='mix',text='Mera card kho gaya'):
         c=self.api('start',lang=lang)

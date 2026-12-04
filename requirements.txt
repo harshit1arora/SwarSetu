@@ -1,4 +1,4 @@
 numpy>=1.26,<3
 onnxruntime>=1.18,<2
 tokenizers>=0.20,<1
-espeakng-loader==0.2.4
+google-auth[requests]>=2.35,<3

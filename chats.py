@@ -1,0 +1,57 @@
+"""Account-owned, append-only chat transcripts for the local sandbox."""
+import time
+
+def create_tables(db):
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS chats(id TEXT PRIMARY KEY, owner TEXT NOT NULL, created REAL NOT NULL);
+        CREATE INDEX IF NOT EXISTS chat_owner ON chats(owner,created DESC);
+        CREATE TABLE IF NOT EXISTS messages(seq INTEGER PRIMARY KEY, chat TEXT NOT NULL, role TEXT NOT NULL,
+            body TEXT NOT NULL, source TEXT, url TEXT, created REAL NOT NULL);
+        CREATE INDEX IF NOT EXISTS chat_messages ON messages(chat,seq);
+        CREATE TABLE IF NOT EXISTS google_challenges(browser TEXT PRIMARY KEY, nonce TEXT, expiry REAL);
+    """)
+
+def record(db,chat,role,text,source=None,url=None):
+    db.execute('INSERT INTO messages(chat,role,body,source,url,created) VALUES(?,?,?,?,?,?)',
+               (chat,role,text,source,url,time.time()))
+
+def dispatch(db,action,data,owner,run,languages):
+    if action=='history':
+        rows=db.execute("""SELECT h.id,h.created,c.lang,c.state,
+            (SELECT substr(body,1,80) FROM messages WHERE chat=h.id AND role='caller' ORDER BY seq LIMIT 1) AS title
+            FROM chats h JOIN calls c ON c.id=h.id WHERE h.owner=? ORDER BY h.created DESC""",(owner,))
+        return {'chats':[dict(row) for row in rows]}
+    if action=='start':
+        result=run(db,action,data)
+        db.execute('INSERT INTO chats VALUES(?,?,?)',(result['call'],owner,time.time()))
+        pack=languages[data.get('lang','en')]
+        greeting=pack.get('greeting') or {
+            'en':'Namaste. I’m SwarSetu, your demo banking assistant. How may I help with your banking question today?',
+            'hi':'नमस्ते। मैं स्वरसेतु, आपकी डेमो बैंकिंग सहायक हूँ। बताइए, बैंकिंग के बारे में मैं आपकी क्या मदद कर सकती हूँ?',
+            'mix':'नमस्ते। मैं स्वरसेतु, आपकी demo banking assistant हूँ। बताइए, आपकी banking query में मैं कैसे मदद कर सकती हूँ?'
+        }[data.get('lang','en')]
+        record(db,result['call'],'assistant',greeting)
+        result['greeting']=greeting
+        return result
+    if action=='login':
+        row=db.execute('SELECT id FROM calls WHERE code=?',(data.get('code'),)).fetchone()
+        cid=row[0] if row else None
+    elif action in ('wallet','approve','decline'):
+        row=db.execute('SELECT id FROM calls WHERE session=?',(data.get('session'),)).fetchone()
+        cid=row[0] if row else None
+    else:
+        cid=data.get('call')
+    if not db.execute('SELECT 1 FROM chats WHERE id=? AND owner=?',(cid,owner)).fetchone():
+        raise PermissionError('Chat unavailable for this account.')
+    if action=='transcript':
+        rows=db.execute('SELECT role,body,source,url,created FROM messages WHERE chat=? ORDER BY seq',(cid,))
+        return {'messages':[dict(row) for row in rows]}
+    previous=None
+    if action=='approve':previous=db.execute('SELECT state FROM calls WHERE id=?',(cid,)).fetchone()[0]
+    result=run(db,action,data)
+    if action=='turn':
+        record(db,cid,'caller',str(data.get('text',''))[:1200])
+        record(db,cid,'assistant',result['text'],result.get('source'),result.get('url'))
+    elif action=='approve' and previous!='succeeded' and result.get('receipt'):
+        record(db,cid,'receipt','Card â€¢â€¢â€¢â€¢ '+str(data['card'])+' Â· '+result['receipt'])
+    return result

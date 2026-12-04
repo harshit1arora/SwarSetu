@@ -71,3 +71,13 @@ body>main {width:100%}
 
 #site-language {max-width:9em;color:#321a42;background:#fff;min-height:40px;padding:6px 10px;font-size:16px}
 @media(max-width:700px){.utility>div{flex-wrap:wrap;gap:4px 8px}.utility>div>span{display:none}.utility>div>select{margin-left:auto}.utility #theme{margin-left:0}.mainnav summary{overflow-wrap:anywhere}}
+
+.chat-actions {display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.chat-actions a {color:var(--ink);font-weight:600}
+.history-entry {display:grid;width:100%;text-align:left;gap:3px;margin:8px 0;overflow-wrap:anywhere}
+.history-entry small {font-size:12px;letter-spacing:0}
+#history-log article {padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#history-log p {margin:6px 0}
+#google-auth {margin:12px 0;color:var(--ink);font-size:14px}
+
+#google-auth small {display:block;letter-spacing:0;margin:6px 0}
