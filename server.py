@@ -311,12 +311,12 @@ class Handler(BaseHTTPRequestHandler):
         if self.path=='/languages.js':
             payload='window.SWAR_LANGUAGES='+json.dumps(LANGUAGES,ensure_ascii=False)+';'
             return self.send(200,payload.encode(),'text/javascript; charset=utf-8')
-        files={'/':'home.html','/desk':'index.html','/home.js':'home.js','/bank':'bank.html','/app.js':'app.js','/style.css':'style.css'}
+        files={'/swarsetu.svg':'swarsetu.svg','/':'home.html','/desk':'index.html','/home.js':'home.js','/bank':'bank.html','/app.js':'app.js','/style.css':'style.css'}
         files.update({'/history':'history.html','/history.js':'history.js','/operator':'operator.html','/operator.js':'operator.js','/account':'account.html','/nav.js':'nav.js','/account.js':'account.js','/banking.jpg':'banking.jpg'})
         files.update({"/cloud-voice.js":"cloud-voice.js","/speech-sdk.js":"public/speech-sdk.js"})
         name=files.get(self.path)
         if not name: return self.send_error(404)
-        mime={'jpg':'image/jpeg','html':'text/html','css':'text/css','js':'text/javascript'}[name.split('.')[-1]]
+        mime={'svg':'image/svg+xml','jpg':'image/jpeg','html':'text/html','css':'text/css','js':'text/javascript'}[name.split('.')[-1]]
         self.send(200,(ROOT/name).read_bytes(),mime+'; charset=utf-8')
     def do_POST(self):
         host = self.headers.get('Host', '')

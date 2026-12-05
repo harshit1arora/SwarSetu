@@ -291,3 +291,30 @@ section,aside {border-radius:22px;box-shadow:0 8px 32px #241d3608}
 #emi output {grid-column:1/-1;font-size:1.55rem;font-weight:650}
 #search-status:empty {display:none}
 @media(max-width:650px){.portal {gap:14px}.portal-cover{grid-template-columns:1fr}.portal-cover img{height:150px;min-height:0}.portal-nav{gap:3px 16px}.portal-nav a{min-height:44px;align-content:center}.directory-head label{width:100%}#emi{grid-template-columns:1fr}#emi label{margin:3px 0}}
+
+/* Lavender surfaces step up in brightness from the page to editable fields. */
+:root:not([data-theme=dark]) {
+  --page:#dbcee8;--surface:#efe4f5;--paper:#e7d5ed;--cream:#e6d8eb;
+  --line:#c6afcf;--paper-line:#bba5c4;--paper-ink:#33213f;--ink:#302037;
+  --quiet:#57455f;--plum:#56316e;
+}
+#site-nav,.mainnav .drop {background:#38203f;color:#fff0e7}
+.mainnav a,.mainnav summary {color:#fff0e7}
+.mainnav .account-link {color:#321d39;background:#ffc89e}
+.brand-glyph {display:block;flex:none;object-fit:contain}
+.account-inner .brand {display:inline-flex;align-items:center;gap:.32em}
+.footer-signature .brand-glyph {width:14%;height:auto}
+.footer-signature strong {font-size:19cqw}
+.desk .intro,.portal-cover {background:radial-gradient(ellipse at 90% 90%,#794667,transparent 57%),linear-gradient(115deg,#321c40,#4d2b60);color:#fff0e7;border-color:#5a3a67}
+.desk .intro p {color:#f0dfee}
+.desk .voice-field {filter:none}
+:root:not([data-theme=dark]) :is(section,aside,.account-panel) {background:var(--surface)}
+:root:not([data-theme=dark]) .desk aside {background:#edd6ce}
+:root:not([data-theme=dark]) :is(#log,.desk #log,aside dl,#cards label) {background:#e3d4ea}
+:root:not([data-theme=dark]) :is(input,select,#log p:not(.muted)) {background:#f6eefa}
+:root:not([data-theme=dark]) #log p.caller {background:#e6c9f2}
+:root:not([data-theme=dark]) .site-footer {--footer-paper:#392540;--footer-type:#fff1df;--footer-muted:#e3cde7}
+@media(max-width:700px) {
+  .mainnav .brand-glyph {width:28px;height:28px}
+  .mainnav .wordmark {font-size:clamp(23px,6vw,29px);gap:5px}
+}
