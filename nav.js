@@ -70,3 +70,39 @@ document.addEventListener('DOMContentLoaded', () => {
   footer.innerHTML = '<div class="footer-inner"><div><b>SwarSetu</b><p>Voice banking sandbox</p></div><nav aria-label="Footer"><a href="/">Call desk</a><a href="/bank" target="_blank" rel="noopener">Card approval ↗</a><a href="/account">Account</a><a href="/operator" target="_blank" rel="noopener">Operator inbox ↗</a></nav><a class="back-top" href="#site-nav">Back to top ↑</a></div>';
   document.body.append(footer);
 });
+
+// A static audio ribbon scales with its panel and respects reduced-motion preferences.
+document.addEventListener('DOMContentLoaded', () => {
+  for (const canvas of document.querySelectorAll('.voice-field')) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) continue;
+    const draw = () => {
+      const {width, height} = canvas.getBoundingClientRect();
+      if (!width || !height) return;
+      const scale = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      const ink = ctx.createLinearGradient(0, 0, width, height * .4);
+      for (const [stop, color] of [[0,'#8782ff'],[.38,'#b69aff'],[.62,'#ffc1bd'],[.8,'#ff9360'],[1,'#ffd6a3']]) {
+        ink.addColorStop(stop,color);
+      }
+      ctx.strokeStyle = ink;
+      for (let strand = 0; strand < 65; strand++) {
+        const t = strand / 64;
+        ctx.beginPath();
+        ctx.globalAlpha = .28 + .5 * Math.sin(Math.PI * t);
+        for (let x = -2; x <= width + 3; x += 3) {
+          const u = x / width;
+          const y = height * (.5 + .21 * Math.sin(u * 6.8 - .8 + t * 2.1)
+            + .11 * Math.sin(u * 10.6 + t * 3.1) + (t - .5) * .29);
+          if (x === -2) ctx.moveTo(x,y);
+          else ctx.lineTo(x,y);
+        }
+        ctx.stroke();
+      }
+    };
+    draw();
+    new ResizeObserver(draw).observe(canvas);
+  }
+});
