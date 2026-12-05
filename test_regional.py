@@ -8,6 +8,16 @@ class RegionalCalls(unittest.TestCase):
     tearDownClass=classmethod(test_flow.Workflow.tearDownClass.__func__)
     api=test_flow.Workflow.api
 
+    def test_kannada_atm_pin_reset(self):
+        for question in ('ನನ್ನ ಎಟಿಎಂ ಪಿನ್ ಮರೆತುಹೋಯಿತು. ಹೊಸ ಪಿನ್ ಹೊಂದಿಸುವ ಕ್ರಮ ತಿಳಿಸುತ್ತೀರಾ?',
+                         'ATM PIN ನೆನಪಿಲ್ಲ, ಮರುಹೊಂದಿಸಲು ಸಹಾಯ ಮಾಡುತ್ತೀರಾ?'):
+            call=self.api('start',lang='kn')['call']
+            reply=self.api('turn',call=call,text=question)
+            self.assertEqual(reply['intent'],'pin')
+            self.assertEqual(reply['text'],server.CARDS['pin']['kn'])
+            self.assertEqual(self.api('status',call=call)['state'],'idle')
+        self.assertIsNone(server.regional_routing.recognized('ನನ್ನ ಫೋನ್ ಪಿನ್ ಮರೆತಿದ್ದೇನೆ','kn'))
+
     def test_all_answer_translations_and_sources(self):
         for code in server.LANGUAGES:
             for intent in server.CARDS:

@@ -31,6 +31,7 @@ def recognized(text,lang):
         # Tamil பின் also means "after"; require PIN-specific context.
         if lang=="ta" and "pin" in found and "reset" not in found and "ரகசிய" not in text:
             found.discard("pin")
+    if lang=="kn" and {"atm","pin","reset"}<=found:return "pin"
     if "recent" in found and "transactions" in found:return "last_transactions"
     if {"account","balance"}<=found:return "get_balance"
     if {"card","pin"}<=found:return "pin"
