@@ -447,3 +447,6 @@ p a:any-link,.source a:any-link {font-weight:650}
 .mainnav .brand-lockup {display:grid;gap:3px;font:inherit;letter-spacing:inherit;line-height:1}
 .mainnav .brand-lockup small {color:#bed5ca;font-family:inherit;font-size:clamp(10px,1vw,12px);font-weight:550;line-height:1.2;letter-spacing:.015em;white-space:nowrap}
 
+.bank-credit {display:inline-flex;align-items:center;gap:5px}
+.mainnav .bank-credit img,.footer-identity .bank-credit img {width:1.5em;height:1.5em;border-radius:50%;flex:none}
+@media(max-width:420px){.mainnav .wordmark{gap:4px}.mainnav .bank-credit{gap:3px}.mainnav .bank-credit img{width:14px;height:14px}}

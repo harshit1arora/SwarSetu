@@ -6,7 +6,7 @@ async function accountRequest(action, data={}) {
 }
 (()=>{
   const nav=document.querySelector('#site-nav');
-  nav.innerHTML='<div class="utility"><div><a href="/">Personal banking</a><span>Independent banking demo</span><button id="theme" type="button"></button></div></div><nav class="mainnav" aria-label="Main navigation"><a class="wordmark" href="/"><img class="brand-glyph" src="/swarsetu.svg" alt="" width="40" height="40"><span class="brand-lockup">SwarSetu<small>Powered by AU Bank</small></span></a><a href="/desk">Call desk</a><details><summary>Card services</summary><div class="drop"><a href="/desk">Report a lost card</a><a href="/bank" target="_blank" rel="noopener">Approve a card block ↗</a></div></details><a class="account-link" href="/account">Login</a></nav>';
+  nav.innerHTML='<div class="utility"><div><a href="/">Personal banking</a><span>Independent banking demo</span><button id="theme" type="button"></button></div></div><nav class="mainnav" aria-label="Main navigation"><a class="wordmark" href="/"><img class="brand-glyph" src="/swarsetu.svg" alt="" width="40" height="40"><span class="brand-lockup">SwarSetu<small class="bank-credit"><img src="/au-bank.png" alt="" width="20" height="20">Powered by AU Bank</small></span></a><a href="/desk">Call desk</a><details><summary>Card services</summary><div class="drop"><a href="/desk">Report a lost card</a><a href="/bank" target="_blank" rel="noopener">Approve a card block ↗</a></div></details><a class="account-link" href="/account">Login</a></nav>';
   if (document.body.classList.contains('landing')) {
     const menu = nav.querySelector('.mainnav details');
     menu.querySelector('summary').textContent = 'Explore';
@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
   footer.className = 'site-footer';
   footer.innerHTML = `
     <div class="footer-shell">
-      <div class="footer-identity"><a href="/" aria-label="SwarSetu home"><img src="/swarsetu.svg" alt="" width="52" height="52"><strong>SwarSetu</strong></a><p>Powered by AU Bank</p></div>
+      <div class="footer-identity"><a href="/" aria-label="SwarSetu home"><img src="/swarsetu.svg" alt="" width="52" height="52"><strong>SwarSetu</strong></a><p class="bank-credit"><img src="/au-bank.png" alt="" width="20" height="20">Powered by AU Bank</p></div>
       <nav class="footer-directory" aria-label="Footer">
         <div><h2>Voice desk</h2><a id="footer-desk" href="/desk">Call desk</a><a id="footer-history" href="/history">Chat history</a></div>
         <div><h2>Card services</h2><a id="footer-approval" href="/bank">Card approval</a><a href="/operator">Operator inbox</a></div>
