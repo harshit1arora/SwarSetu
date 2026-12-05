@@ -313,7 +313,6 @@ section,aside {border-radius:22px;box-shadow:0 8px 32px #241d3608}
 :root:not([data-theme=dark]) :is(#log,.desk #log,aside dl,#cards label) {background:#e3d4ea}
 :root:not([data-theme=dark]) :is(input,select),:root:not([data-theme=dark]) #log p:not(.muted) {background:#f6eefa}
 :root:not([data-theme=dark]) #log p.caller {background:#e6c9f2}
-:root:not([data-theme=dark]) .site-footer {--footer-paper:#392540;--footer-type:#fff1df;--footer-muted:#e3cde7}
 @media(max-width:700px) {
   .mainnav .brand-glyph {width:28px;height:28px}
   .mainnav .wordmark {font-size:clamp(23px,6vw,29px);gap:5px}
@@ -359,7 +358,8 @@ section,aside {border-radius:22px;box-shadow:0 8px 32px #241d3608}
 }
 :root {--edition-serif:"Segoe UI",Inter,"Nirmala UI",sans-serif}
 body {font-family:Inter,"Segoe UI","Nirmala UI",sans-serif}
-body #site-nav,body.landing #site-nav {width:100%;margin:0;background:#112a30;border-radius:0;border:0}
+:root {--nav-surface:#112a30}
+body #site-nav,body.landing #site-nav {width:100%;margin:0;background:var(--nav-surface);border-radius:0;border:0}
 body .utility,body.landing .utility {background:#0c2024;border-radius:0}
 .mainnav .drop,#site-language {background:#17393c}
 .mainnav .wordmark,.account-inner .brand,#launch-title,.footer-signature strong {font-family:inherit;font-weight:700;letter-spacing:-.06em}
@@ -406,7 +406,7 @@ body .utility,body.landing .utility {background:#0c2024;border-radius:0}
 button.submit-account,#approve,.desk #start,.desk #mic:enabled {background:#185f50;color:white}
 #launch-screen {background:radial-gradient(ellipse at 70% 20%,#2c695d,#122c31 70%)}
 .launch-wave i {background:#a5efd2}
-:root .site-footer,:root[data-theme=dark] .site-footer {--footer-paper:#10282e;--footer-type:#edf7ea;--footer-muted:#bed5ca;background:var(--footer-paper)}
+:root .site-footer,:root[data-theme=dark] .site-footer {--footer-paper:var(--nav-surface);--footer-type:#edf7ea;--footer-muted:#bed5ca;background:var(--footer-paper);color:var(--footer-type)}
 .footer-signature strong {font-size:17cqw}
 @media(max-width:720px){.landing-hero{gap:24px;padding:24px 18px}.call-preview{padding:16px}.hero-copy>p{font-size:1rem}.hero-copy .hero-kicker{margin-bottom:12px}.hero-actions{gap:14px}.voice-orbit{height:100px}}
 
