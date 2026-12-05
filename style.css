@@ -311,7 +311,7 @@ section,aside {border-radius:22px;box-shadow:0 8px 32px #241d3608}
 :root:not([data-theme=dark]) :is(section,aside,.account-panel) {background:var(--surface)}
 :root:not([data-theme=dark]) .desk aside {background:#edd6ce}
 :root:not([data-theme=dark]) :is(#log,.desk #log,aside dl,#cards label) {background:#e3d4ea}
-:root:not([data-theme=dark]) :is(input,select,#log p:not(.muted)) {background:#f6eefa}
+:root:not([data-theme=dark]) :is(input,select),:root:not([data-theme=dark]) #log p:not(.muted) {background:#f6eefa}
 :root:not([data-theme=dark]) #log p.caller {background:#e6c9f2}
 :root:not([data-theme=dark]) .site-footer {--footer-paper:#392540;--footer-type:#fff1df;--footer-muted:#e3cde7}
 @media(max-width:700px) {
@@ -392,7 +392,7 @@ body .utility,body.landing .utility {background:#0c2024;border-radius:0}
 .product-list a {border-radius:14px;border-top:3px solid #458677}
 :root:not([data-theme=dark]) .desk aside {background:#d1e2d9}
 :root:not([data-theme=dark]) :is(#log,.desk #log,aside dl,#cards label) {background:#e1ece4}
-:root:not([data-theme=dark]) :is(input,select,#log p:not(.muted)) {background:#f1f7f0}
+:root:not([data-theme=dark]) :is(input,select),:root:not([data-theme=dark]) #log p:not(.muted) {background:#f1f7f0}
 :root:not([data-theme=dark]) #log p.caller {background:#cdebdc}
 [data-theme=dark] :is(section,aside,input,select,#log p:not(.muted)) {background:var(--surface)}
 [data-theme=dark] :is(#log,aside dl,#cards label) {background:var(--paper)}
