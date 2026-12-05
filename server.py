@@ -161,7 +161,8 @@ def api(db, path, a):
     if tool=="deny":
         return dict(intent="denied",text="I can only help with your own demo wallet. Card blocking requires separate approval.")
     regional_intent=regional_routing.recognized(t,lang)
-    if regional_intent in ("get_balance","last_transactions") and tool in (None,"get_balance","last_transactions"):
+    if regional_intent=="handoff" and tool is None: return handoff()
+    if regional_intent in ("get_balance","last_transactions","card_status") and tool in (None,"get_balance","last_transactions","card_status"):
         tool=regional_intent
     if tool in ("get_balance","last_transactions","card_status"):
         owner=db.execute("SELECT owner FROM chats WHERE id=?",(cid,)).fetchone()
@@ -195,7 +196,7 @@ def api(db, path, a):
         educational=educational or has('how') or has('hypothetical')
         if card_subject and (has('loss') or has('explicit')):
             intent='block_info' if educational else 'block'
-        if has('replacement'): intent='replacement'
+        if has('replacement') and regional_intent not in ('delivery','fees'): intent='replacement'
         if has('delivery') and (card_subject or c['topic']=='lost'): intent='delivery'
         if has('kyc') and has('savings') and intent in ('unsupported','kyc','eligibility','video'): intent='kyc'
         if has('pin') and card_subject: intent='pin'
