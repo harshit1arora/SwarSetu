@@ -426,3 +426,5 @@ button.submit-account,#approve,.desk #start,.desk #mic:enabled {background:#185f
 .inline-approval time,.receipt-summary time {font-variant-numeric:tabular-nums}
 .inline-approval a,.receipt-summary a {color:var(--ink);font-weight:650;min-height:44px;align-content:center;text-underline-offset:4px}
 .receipt-summary h3 {margin:0}
+.controls #start[hidden],.controls #end:disabled,.audio-tools[hidden],#voice-status:empty {display:none}
+#voice-status {align-self:center;font-weight:650;color:var(--ink)}

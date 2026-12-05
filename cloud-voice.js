@@ -43,7 +43,7 @@ const CloudVoice=(()=>{
       closed=true;
       rec.close();
       end();
-      if(deliver){if(result)final(result);else error();}
+      if(deliver){if(result)final(result);else error('no-speech');}
     }
     function finish(){
       if(closed||stopping)return;
