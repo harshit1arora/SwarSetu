@@ -7,9 +7,12 @@ async function api(path, data) {
   return value;
 }
 if (el('start')) callDesk(); else bankApp();
+function stateLabel(state,ui) {
+  return ({pending:ui.pending,succeeded:ui.blocked,declined:ui.same,expired:ui.same,cancelled:ui.same})[state] || ui.ready;
+}
 function countdown(until) {
   const seconds = Math.max(0, Math.ceil(until - Date.now()/1000));
-  el('clock').textContent = until ? 'Approval expires in '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0') : '';
+  el('clock').textContent = until ? '⏱ '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0') : '';
 }
 function callDesk() {
   let lastReply, operation;
@@ -22,13 +25,28 @@ function callDesk() {
   if(!select.value)select.value='mix';
   const pack=()=>SWAR_LANGUAGES[select.value];
   const locale=()=>pack().locale;
+  let phase='idle', micEpoch=0, statusEpoch=0, statusApplied=0, lastStatus, inlineCard;
+  const ui=()=>pack().ui;
+  function renderPrimary() {
+    const button=el('start');
+    button.dataset.phase=phase;
+    button.textContent=({idle:pack().start,ready:pack().mic,listen:ui().listen,speaking:ui().speaking,waiting:ui().processing})[phase];
+    button.disabled=phase==='waiting';
+  }
+  function setPhase(value){phase=value;renderPrimary();}
   const originals=new Map();
   function localize(){
-    for(const id of ['start','mic','end','replay','send','bank','retry']){
+    for(const id of ['end','replay','send','bank','retry']){
       const node=id==='bank'?document.querySelector('a.link'):el(id);
       if(!originals.has(id))originals.set(id,node.textContent);
       node.textContent=pack()[id] || originals.get(id);
     }
+    renderPrimary();
+    if(lastStatus)renderStatus(lastStatus);else el('state').textContent=ui().ready;
+    if(!call){el('hint').textContent='';const empty=el('log').querySelector('.muted');if(empty)empty.textContent=ui().ready;}
+    document.querySelector('.audio-tools p').textContent=[pack().sampleLabel,pack().testLabel].join(' → ');
+    document.querySelector('aside small').textContent=pack().cardApproval;
+    document.querySelector('aside h2+p').textContent=pack().approval || ui().review;
     el('words').placeholder=pack().placeholder || 'Type a message';
     el('new-chat').textContent='＋ '+pack().newChat;
     document.querySelector('.chat-actions a').textContent=pack().history+' ↗';
@@ -39,7 +57,7 @@ function callDesk() {
   const phrase = (english, hindi, mixed) => ({en:english, hi:hindi, mix:mixed})[el('lang').value];
   function line(who,text) {
     const p=document.createElement('p'), label=document.createElement('strong');
-    p.className=who==='Caller'?'caller':who==='Assistant'?'assistant':'source';label.textContent=who==='Assistant'?'SwarSetu':who; p.append(label,document.createTextNode(text));el('log').append(p);el('log').scrollTop=el('log').scrollHeight;
+    p.className=who==='Caller'?'caller':who==='Assistant'?'assistant':'source';label.textContent=who==='Assistant'?'SwarSetu':ui().you; p.append(label,document.createTextNode(text));el('log').append(p);el('log').scrollTop=el('log').scrollHeight;
   }
   function say(text) {
     line('Assistant',text);
@@ -50,6 +68,7 @@ function callDesk() {
   let context, source, pending, generation=0;
   function stopAudio(){
     generation++;CloudVoice.stop();
+    if(phase==='speaking')setPhase(call?'ready':'idle');
     pending?.abort();pending=null;
     if(source){source.stop();source=null;}
     speech?.cancel();
@@ -81,28 +100,31 @@ function callDesk() {
       if(id!==generation)return;
       if(context.state!=='running')throw Error('Tap Replay or Play sample to enable sound.');
       const next=context.createBufferSource();next.buffer=buffer;next.connect(context.destination);
-      next.onended=()=>{next.disconnect();if(source===next)source=null;};
+      next.onended=()=>{next.disconnect();if(source===next){source=null;completeAudio(id);}};
       source=next;next.start();
     }catch(e){if(id===generation && e.name!=='AbortError'){
-      if(speech){const utterance=new SpeechSynthesisUtterance(text);utterance.lang=language;utterance.rate=rate;speech.speak(utterance);}
-      else el('hint').textContent=e.message;
+      if(speech){const utterance=new SpeechSynthesisUtterance(text);utterance.lang=language;utterance.rate=rate;utterance.onend=utterance.onerror=()=>completeAudio(id);speech.speak(utterance);}
+      else {el('hint').textContent=ui().again;completeAudio(id);}
     }}
   }
+  function completeAudio(id){if(id===generation&&phase==='speaking')setPhase(call?'ready':'idle');}
   function play(text,language,rate,code=el('lang').value){
     stopAudio();
+    if(recognition){micEpoch++;recognition.abort();recognition=null;}
+    if(call)setPhase('speaking');
     const id=generation;
     const started=performance.now();
     const fallback=()=>localPlayback(text,language,rate,id,code);
     CloudVoice.ready().then(c=>{
       if(id!==generation)return;
       if(!c.enabled||rate===0.78){fallback();return;}
-      CloudVoice.speak(c,text,language,()=>{el('latency').textContent+=' · Audio '+Math.round(performance.now()-started)+' ms';},fallback);
+      CloudVoice.speak(c,text,language,()=>{el('latency').textContent+=' ♪ '+Math.round(performance.now()-started)+' ms';},fallback,()=>completeAudio(id));
     }).catch(fallback);
   }
   el('replay').onclick=()=>{if(lastReply)play(lastReply.text,lastReply.language,0.78,lastReply.code);};
   el('sample').disabled=false;
   el('testmic').disabled=false;
-  if (!Recognition) el('audio-result').textContent='Some audio features are unavailable in this browser.';
+
   el('sample').onclick=()=>{
     prepareAudio();
     const text=pack().sample || phrase('Namaste. Can you hear my voice clearly?', 'नमस्ते। क्या मेरी आवाज़ साफ़ सुनाई दे रही है?', 'नमस्ते। मेरी voice clear सुनाई दे रही है?');
@@ -112,19 +134,39 @@ function callDesk() {
   el('retry').onclick=async()=>{
     el('retry').disabled=true;
     try { await api('retry',{call,op:operation}); await refresh(); }
-    catch(e){el('hint').textContent=e.message;}
+    catch(e){el('hint').textContent=ui().again;}
     finally{el('retry').disabled=false;}
   };
   function controls(active) {
     if(!active){lastReply=null;el('replay').disabled=true;el('retry').hidden=true;countdown(null);}
-    el('start').disabled=active;el('end').disabled=!active;el('mic').disabled=!active;
+    setPhase(active?'ready':'idle');el('end').disabled=!active;
     el('words').disabled=!active;el('send').disabled=!active;
   }
-  async function refresh() {
-    const id=call;if(!id)return;
-    const s=await api('status',{call:id});if(id!==call)return;
-    operation=s.op;countdown(s.until);el('retry').hidden=!['expired','declined'].includes(s.state);
-    el('state').textContent=s.state+(s.receipt?' · Receipt '+s.receipt:'')+(s.case?' · '+s.case:'');
+  function renderStatus(s){
+    const label=stateLabel(s.state,ui());
+    operation=s.op;countdown(s.until);
+    el('retry').hidden=!['expired','declined'].includes(s.state);
+    el('state').textContent=[label,s.receipt,s.case].filter(Boolean).join(' · ');
+    if(s.state!=='pending'){inlineCard?.remove();inlineCard=null;return;}
+    if(!inlineCard){
+      inlineCard=document.createElement('article');
+      inlineCard.className='inline-approval';
+      inlineCard.innerHTML='<strong></strong><div class="masked"></div><time></time><a target="_blank" rel="noopener"></a>';
+      el('log').append(inlineCard);
+      el('log').scrollTop=el('log').scrollHeight;
+    }
+    inlineCard.querySelector('strong').textContent=label;
+    inlineCard.querySelector('.masked').textContent=(s.eligibleLast4||[]).map(d=>'•••• '+d).join(' / ');
+    inlineCard.querySelector('time').textContent=el('clock').textContent;
+    const link=inlineCard.querySelector('a');
+    link.href='/bank#'+encodeURIComponent(call);
+    link.textContent=ui().review+' ↗';
+  }
+  async function refresh(){
+    const id=call, epoch=++statusEpoch;if(!id)return;
+    const s=await api('status',{call:id});if(id!==call||epoch<statusApplied)return;
+    statusApplied=epoch;
+    lastStatus=s;renderStatus(s);
     if(s.state!==lastState) {
       lastState=s.state;
       if (s.state === 'succeeded') {
@@ -142,67 +184,79 @@ function callDesk() {
       }
     }
   }
-  el('start').onclick=async()=>{
+  async function startCall(){
     try{
-      prepareAudio();el('start').disabled=true;const s=await api('start',{lang:el('lang').value});call=s.call;
+      prepareAudio();setPhase('waiting');const s=await api('start',{lang:el('lang').value});call=s.call;
       const dial=el('dial-info');
       dial.hidden=true;
 
       document.querySelector('a.link').href='/bank#'+encodeURIComponent(call);
-      el('log').replaceChildren();lastState='idle';
+      el('log').replaceChildren();inlineCard=null;lastStatus=null;lastState='idle';
       controls(true);
       say(s.greeting);
-      el('hint').textContent=Recognition?'Press Speak for each turn. Press again to finish.':'This browser has no speech recognition. Type your turn or open this URL in Chrome.';
-      await refresh();timer=setInterval(()=>refresh().catch(e=>el('hint').textContent=e.message),900);
-    } catch(e){el('hint').textContent=e.message;if(!call)controls(false);}
+      el('hint').textContent='';
+      await refresh();timer=setInterval(()=>{if(!busy)refresh().catch(()=>el('hint').textContent=ui().again);},900);
+    } catch(e){el('hint').textContent=ui().again;if(!call)controls(false);}
   };
   async function turn(text) {
-    if(!text.trim()||!call||busy)return;busy=true;const id=call;stopAudio();line('Caller',text);
+    if(!text.trim()||!call||busy)return;busy=true;const id=call;stopAudio();setPhase('waiting');line('Caller',text);
     const started=performance.now();
-    try{const r=await api('turn',{call:id,text,lang:el('lang').value});if(id!==call)return;el('latency').textContent='Reply: '+Math.round(performance.now()-started)+' ms';say(r.text);if(r.source && r.url){
+    try{const r=await api('turn',{call:id,text,lang:el('lang').value});if(id!==call)return;el('latency').textContent='↩ '+Math.round(performance.now()-started)+' ms';say(r.text);if(r.source && r.url){
       const citation=document.createElement('a');
       citation.href=r.url;citation.textContent=r.source;citation.target='_blank';citation.rel='noopener noreferrer';
       const sourceLine=document.createElement('p');sourceLine.className='source';sourceLine.append(citation);el('log').append(sourceLine);
       el('log').scrollTop=el('log').scrollHeight;
     }await refresh();}
-    catch(e){el('hint').textContent=e.message;}finally{busy=false;}
+    catch(e){el('hint').textContent=ui().again;}finally{busy=false;if(call===id&&phase==='waiting')setPhase('ready');}
   }
   el('turn').onsubmit=e=>{e.preventDefault();if(busy)return;turn(el('words').value);el('words').value='';};
-  el('mic').onclick=()=>listen(false);
+  el('start').onclick=()=>{
+    if(phase==='listen'){recognition?.stop();return;}
+    if(!call)return startCall();
+    if(phase==='speaking'){stopAudio();return;}
+    if(!busy)return listen(false);
+  };
   el('testmic').onclick=()=>listen(true);
   async function listen(test) {
     if(recognition){recognition.stop();return;}
+    if(phase==='waiting'||busy)return;
     stopAudio();
-    const initiated=performance.now(), target=el(test?'audio-result':'hint');
+    const epoch=++micEpoch, id=call;
+    const target=el(test?'audio-result':'hint');
+    const current=()=>epoch===micEpoch && call===id;
+    const ready=()=>{if(current()){recognition=null;if(phase==='listen'||phase==='waiting')setPhase(call?'ready':'idle');}};
+    const failed=()=>{if(current())target.textContent=ui().again;};
+    const heard=text=>{
+      if(!current())return;
+      target.textContent=test?text:'';
+      if(!test)turn(text);
+    };
+    setPhase('waiting');
     try {
       const config=await CloudVoice.ready();
+      if(!current())return;
       if(config.enabled){
-        recognition=CloudVoice.listen(config,locale(),t=>target.textContent=t,t=>{
-          el('latency').textContent='Recognition: '+Math.round(performance.now()-initiated)+' ms';
-          if(test)target.textContent='Heard: '+t;else turn(t);
-        },e=>target.textContent=e,()=>{recognition=null;});
-        return;
+        recognition=CloudVoice.listen(config,locale(),t=>{if(current())target.textContent=t;},heard,failed,ready);
+        setPhase('listen');target.textContent=ui().listen;return;
       }
-    } catch(e){target.textContent=e.message;}
-    if(!Recognition){target.textContent='Speech input unavailable. Type your turn.';return;}
-    const r=new Recognition();recognition=r;r.lang=locale();r.interimResults=false;
-    const result=el(test?'audio-result':'hint');
-    const button=el(test?'testmic':'mic');
-    r.onresult=e=>{const text=e.results[0][0].transcript;if(test)result.textContent='Heard: '+text;else turn(text);};
-    r.onerror=e=>result.textContent='Microphone: '+e.error+'. You can type this turn.';
-    r.onend=()=>{recognition=null;button.textContent=test?(pack().testLabel || 'Test microphone'):(pack().mic || 'Speak');};
-    try{r.start();button.textContent='Finish speaking';if(test)result.textContent='Listening…';}catch(e){r.onend();result.textContent=e.message;}
-  };
+    }catch{}
+    if(!current())return;
+    if(!Recognition){ready();failed();return;}
+    const r=new Recognition();recognition=r;r.lang=locale();
+    r.onresult=e=>heard(e.results[0][0].transcript);
+    r.onerror=failed;r.onend=()=>{if(current()){recognition=null;if(phase==='listen'){setPhase(call?'ready':'idle');if(target.textContent===ui().listen)target.textContent='';}}};
+    try{r.start();setPhase('listen');target.textContent=ui().listen;}catch{ready();failed();}
+  }
   el('end').onclick=async()=>{
-    try{recognition?.abort();await api('end',{call});clearInterval(timer);call=null;stopAudio();controls(false);el('state').textContent='Call ended';document.querySelector('a.link').href='/bank';}
-    catch(e){el('hint').textContent=e.message;}
+    try{micEpoch++;recognition?.abort();recognition=null;await api('end',{call});clearInterval(timer);call=null;stopAudio();controls(false);lastStatus=null;inlineCard?.remove();inlineCard=null;el('state').textContent=ui().ready;document.querySelector('a.link').href='/bank';}
+    catch(e){el('hint').textContent=ui().again;}
   };
   el('new-chat').onclick=async()=>{
     if(busy)return;
     el('new-chat').disabled=true;
     try{
       if(call){await el('end').onclick();if(call)return;}
-      await el('start').onclick();
+      await startCall();
       el('words').focus();
     }finally{el('new-chat').disabled=false;}
   };
@@ -210,31 +264,39 @@ function callDesk() {
 }
 function bankApp(){
   let session,op,selected,signature;
+  const walletPack=()=>SWAR_LANGUAGES[el('site-language').value];
+  const walletUI=()=>walletPack().ui;
+  function labels(){
+    el('login').querySelector('button').textContent=walletUI().review;
+    document.querySelector('main .intro p').textContent=walletPack().approval||walletUI().review;
+    document.querySelector('#wallet h2').textContent=walletPack().cardApproval;
+  }
+  labels();el('site-language').addEventListener('change',()=>{labels();signature=null;if(session)refresh().catch(()=>el('notice').textContent=walletUI().again);});
   async function refresh(){
     const w=await api('wallet',{session});
-    const language=SWAR_LANGUAGES[w.lang];
+    const language=walletPack();
     el('approve').textContent=language.approve || 'Approve block';
     el('decline').textContent=language.decline || 'Decline';
     countdown(w.until);
     const next=JSON.stringify(w);if(next===signature)return;signature=next;op=w.op;selected=null;
     el('cards').replaceChildren();const pending=Boolean(w.live&&w.state==='pending');
     el('approve').disabled=true;el('decline').disabled=!pending;
-    el('review').textContent=w.receipt?(language.confirmed?.replace('{digits}',w.last4).replace('{receipt}',w.receipt)||'Block receipt '+w.receipt):pending?(language.approval||'Select the lost card to review your approval.'):'Request status: '+w.state;
+    el('review').textContent=w.receipt?(language.ui.blocked+' · •••• '+w.last4+' · '+language.ui.receipt+' '+w.receipt):pending?(language.approval||language.ui.review):stateLabel(w.state,language.ui);
     for(const card of w.cards){
       const label=document.createElement('label'),radio=document.createElement('input');radio.type='radio';radio.name='card';radio.disabled=!pending||!!card.blocked;
-      label.append(radio,document.createTextNode(' Debit •••• '+card.last4+' · '+(card.blocked?'Blocked':'Active')));el('cards').append(label);
+      label.append(radio,document.createTextNode(' •••• '+card.last4+' · '+(card.blocked?language.ui.blocked:language.ui.active)));el('cards').append(label);
       radio.onchange=()=>{selected=card.last4;el('approve').disabled=false;el('review').textContent=language.approve?language.approve+' · •••• '+selected+'?':'Approve blocking debit card ending '+selected+'?';};
     }
   }
   el('login').onsubmit=async e=>{e.preventDefault();try{
     const r=await api('wallet-open',{call:decodeURIComponent(location.hash.slice(1))});session=r.session;
-    el('login').hidden=true;el('wallet').hidden=false;el('notice').textContent='Signed in to your demo wallet.';await refresh();
-    setInterval(()=>refresh().catch(e=>el('notice').textContent=e.message),1000);
-  }catch(e){el('notice').textContent=e.message;}};
+    el('login').hidden=true;el('wallet').hidden=false;el('notice').textContent='';await refresh();
+    setInterval(()=>refresh().catch(e=>el('notice').textContent=walletUI().again),1000);
+  }catch(e){el('notice').textContent=walletUI().again;}};
   for(const action of ['approve','decline'])el(action).onclick=async()=>{
     el('approve').disabled=el('decline').disabled=true;
-    try{await api(action,{session,op,card:selected});el('notice').textContent=action==='approve'?'Block confirmed.':'Request declined.';}
-    catch(e){el('notice').textContent=e.message;}
+    try{await api(action,{session,op,card:selected});el('notice').textContent=action==='approve'?walletUI().blocked:walletUI().same;}
+    catch(e){el('notice').textContent=walletUI().again;}
     signature=null;await refresh();
   };
 }

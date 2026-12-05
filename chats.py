@@ -60,7 +60,16 @@ def dispatch(db,action,data,owner,run,languages):
         for message in messages:
             if message["role"]=="receipt":
                 message["body"]=message["body"].replace("â€¢","•").replace("Â·","·")
-        return {"messages":messages}
+        card=db.execute('SELECT last4,receipt,lang FROM calls WHERE id=?',(cid,)).fetchone()
+        summary=None
+        if card['receipt']:
+            from understand import answer
+            approval=next((m for m in reversed(messages) if m['role']=='receipt'),None)
+            lang=data.get('lang',card['lang'])
+            summary=dict(last4=card['last4'],receipt=card['receipt'],
+                         created=approval['created'] if approval else None,
+                         guidance=answer('replacement',lang if lang in languages else card['lang']))
+        return {"messages":messages,"block":summary}
     if action=="wallet-open":
         row=db.execute("SELECT code,pin FROM calls WHERE id=? AND live=1",(cid,)).fetchone()
         if not row: raise ValueError("Start a call first.")

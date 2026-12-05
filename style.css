@@ -420,3 +420,9 @@ button.submit-account,#approve,.desk #start,.desk #mic:enabled {background:#185f
 :root[data-theme=dark] :is(#site-language,#lang) {color-scheme:dark}
 :is(#site-language,#lang) option {color:var(--picker-ink);background-color:var(--picker-bg)}
 :is(#site-language,#lang):focus-visible {outline:3px solid #39ad91;outline-offset:2px}
+.controls #start[data-phase] {display:inline-flex;align-items:center;justify-content:center;min-height:48px;white-space:normal}
+.controls #start[data-phase="listen"] {box-shadow:0 0 0 3px #67cfa7}
+.inline-approval,.receipt-summary {display:grid;gap:8px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);margin-block:12px;overflow-wrap:anywhere}
+.inline-approval time,.receipt-summary time {font-variant-numeric:tabular-nums}
+.inline-approval a,.receipt-summary a {color:var(--ink);font-weight:650;min-height:44px;align-content:center;text-underline-offset:4px}
+.receipt-summary h3 {margin:0}

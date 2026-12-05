@@ -1,32 +1,66 @@
 const $=id=>document.getElementById(id);
-let current;
+let current, list=[], requestVersion=0, loaded=false;
+const pack=()=>SWAR_LANGUAGES[$('site-language').value];
 async function historyAPI(action,data={}){
   const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-  if(res.status===403){location.replace('/account');throw Error('Sign in to see your history.');}
-  if(!res.ok)throw Error('Could not load this conversation.');
+  if(res.status===403){location.replace('/account');throw Error();}
+  if(!res.ok)throw Error();
   return res.json();
 }
-async function show(chat){
-  current=chat.id;
-  $('history-title').textContent=chat.title || 'Conversation';
-  $('history-log').replaceChildren();$('history-status').textContent='Loading…';
-  const data=await historyAPI('transcript',{call:chat.id});
-  if(current!==chat.id)return;
-  $('history-status').textContent=data.messages.length?'':'No messages in this chat.';
-  for(const item of data.messages){
-    const message=document.createElement('article'),label=document.createElement('strong'),body=document.createElement('p');
-    label.textContent=({caller:'You',assistant:'SwarSetu',receipt:'Block receipt'})[item.role];body.textContent=item.body;message.append(label,body);
-    if(item.url){const a=document.createElement('a');a.textContent=item.source;a.href=item.url;a.target='_blank';a.rel='noopener';message.append(a);}
-    $('history-log').append(message);
-  }
+function element(tag,text){
+  const node=document.createElement(tag);
+  node.textContent=text;
+  return node;
 }
-historyAPI('history').then(({chats})=>{
-  if(!chats.length)$('history-status').textContent='Your first conversation will appear here.';
-  for(const chat of chats){
-    const b=document.createElement('button');b.className='history-entry light';
-    const title=document.createElement('b'),meta=document.createElement('small');
-    title.textContent=chat.title||'New chat';meta.textContent=new Date(chat.created*1000).toLocaleString()+' · '+SWAR_LANGUAGES[chat.lang].name;
-    b.append(title,meta);b.onclick=()=>show(chat).catch(e=>$('history-status').textContent=e.message);$('chats').append(b);
+function formatTime(seconds){
+  return new Date(seconds*1000).toLocaleString(pack().locale);
+}
+async function show(chat){
+  current=chat;
+  const version=++requestVersion;
+  const panel=$('history-log'), p=pack();
+  $('history-title').textContent=chat.title || p.conversation;
+  panel.replaceChildren();
+  $('history-status').textContent=p.ui.processing;
+  try {
+    const data=await historyAPI('transcript',{call:chat.id,lang:$('site-language').value});
+    if(version!==requestVersion)return;
+    $('history-status').textContent=data.messages.length?'':p.ui.empty;
+    if(data.block){
+      const block=data.block, summary=document.createElement('article');
+      summary.className='receipt-summary';
+      const guide=element('a',p.ui.replace+' ↗');
+      guide.href=block.guidance.url;guide.target='_blank';guide.rel='noopener';
+      summary.append(element('h3',p.ui.blocked+' · •••• '+block.last4),
+        element('p',p.ui.receipt+' · '+block.receipt));
+      if(block.created)summary.append(element('time',formatTime(block.created)));
+      summary.append(element('p',block.guidance.text),guide);
+      panel.append(summary);
+    }
+    for(const item of data.messages){
+      const message=document.createElement('article');
+      message.append(element('strong',({caller:p.ui.you,assistant:'SwarSetu',receipt:p.ui.receipt})[item.role]),
+        element('p',item.role==='receipt' && data.block?'•••• '+data.block.last4+' · '+data.block.receipt:item.body));
+      if(item.url){const a=element('a',item.source);a.href=item.url;a.target='_blank';a.rel='noopener';message.append(a);}
+      panel.append(message);
+    }
+  }catch{if(version===requestVersion)$('history-status').textContent=p.ui.again;}
+}
+function render(){
+  const p=pack();
+  document.querySelector('.history-heading').textContent=p.history;
+  document.querySelector('.history-grid section h2').textContent=p.history;
+  $('chats').replaceChildren();
+  for(const chat of list){
+    const b=document.createElement('button');
+    b.className='history-entry light';
+    b.append(element('b',chat.title||p.newChat),element('small',[formatTime(chat.created),SWAR_LANGUAGES[chat.lang].name,chat.state==='succeeded'?p.ui.blocked:''].filter(Boolean).join(' · ')));
+    b.onclick=()=>show(chat);
+    $('chats').append(b);
   }
-  if(chats.length)return show(chats[0]);
-}).catch(e=>$('history-status').textContent=e.message);
+  if(current||list.length)show(current||list[0]);
+  else{$('history-title').textContent=p.conversation;$('history-status').textContent=loaded?p.ui.empty:p.ui.processing;}
+}
+$('site-language').addEventListener('change',render);
+render();
+historyAPI('history').then(({chats})=>{list=chats;loaded=true;render();}).catch(()=>$('history-status').textContent=pack().ui.again);

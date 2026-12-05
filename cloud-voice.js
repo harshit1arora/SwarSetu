@@ -26,22 +26,41 @@ const CloudVoice=(()=>{
     sc.speechSynthesisVoiceName=locale+'-'+voices[locale]+'Neural';
     return sc;
   }
-  function stop(){speaker?.pause();synth?.close();speaker?.close();speaker=synth=null;}
-  function speak(c,text,locale,onStart,onError){
+  function stop(){const output=speaker,engine=synth;speaker=synth=null;output?.pause();engine?.close();output?.close();}
+  function speak(c,text,locale,onStart,onError,onEnd){
     const dest=new SpeechSDK.SpeakerAudioDestination();
     speaker=dest;dest.onAudioStart=onStart;
     const t=new SpeechSDK.SpeechSynthesizer(setup(c,locale),SpeechSDK.AudioConfig.fromSpeakerOutput(dest));
     synth=t;
-    dest.onAudioEnd=()=>{if(synth===t)stop();};
+    dest.onAudioEnd=()=>{if(synth===t){stop();onEnd();}};
     t.speakTextAsync(text,r=>{if(r.reason===SpeechSDK.ResultReason.Canceled&&synth===t){stop();onError();}},()=>{if(synth===t){stop();onError();}});
   }
   function listen(c,locale,partial,final,error,end){
     const rec=new SpeechSDK.SpeechRecognizer(setup(c,locale),SpeechSDK.AudioConfig.fromDefaultMicrophoneInput());
-    rec.recognizing=(_,e)=>partial(e.result.text);
-    let ended=false;
-    const close=()=>{if(!ended){ended=true;rec.close();end();}};
-    rec.recognizeOnceAsync(r=>{close();if(r.reason===SpeechSDK.ResultReason.RecognizedSpeech)final(r.text);else error('No speech recognized');},e=>{close();error(String(e));});
-    return {abort:close,stop:close};
+    let closed=false, stopping=false, result='';
+    function close(deliver) {
+      if(closed)return;
+      closed=true;
+      rec.close();
+      end();
+      if(deliver){if(result)final(result);else error();}
+    }
+    function finish(){
+      if(closed||stopping)return;
+      stopping=true;
+      rec.stopContinuousRecognitionAsync(()=>close(true),()=>close(true));
+    }
+    rec.recognizing=(_,e)=>{if(!closed)partial(e.result.text);};
+    rec.recognized=(_,e)=>{
+      if(e.result.reason===SpeechSDK.ResultReason.RecognizedSpeech){
+        result=e.result.text;
+        finish();
+      }
+    };
+    rec.canceled=()=>{if(!closed){close(false);error();}};
+    rec.sessionStopped=()=>close(true);
+    rec.startContinuousRecognitionAsync(()=>{},()=>{if(!closed){close(false);error();}});
+    return {abort:()=>close(false),stop:finish};
   }
   return {ready,speak,stop,listen};
 })();

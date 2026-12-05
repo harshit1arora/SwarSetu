@@ -3,19 +3,115 @@
     "name": "English",
     "locale": "en-IN",
     "newChat": "New chat",
-    "history": "Chat history"
+    "history": "Chat history",
+    "ui": {
+      "listen": "Listening — tap to finish",
+      "speaking": "Speaking — tap to interrupt",
+      "again": "Please try again. You can also type.",
+      "pending": "Waiting for approval",
+      "same": "Card unchanged",
+      "blocked": "Card blocked",
+      "review": "Review request",
+      "receipt": "Receipt",
+      "replace": "How to get a replacement card",
+      "ready": "Ready",
+      "empty": "No conversations yet",
+      "you": "You",
+      "active": "Active",
+      "processing": "Please wait…"
+    },
+    "start": "Start call",
+    "mic": "Speak",
+    "end": "End call",
+    "conversation": "Conversation",
+    "approve": "Approve block",
+    "decline": "Decline",
+    "replay": "Replay last reply",
+    "send": "Send",
+    "bank": "Open wallet",
+    "retry": "Request fresh approval",
+    "placeholder": "Type a message",
+    "desk": "Voice call desk",
+    "cardApproval": "Card approval",
+    "audioTools": "Check microphone and speaker",
+    "sampleLabel": "Play sample",
+    "testLabel": "Test microphone"
   },
   "hi": {
     "name": "हिन्दी",
     "locale": "hi-IN",
     "newChat": "नई बातचीत",
-    "history": "पिछली बातचीत"
+    "history": "पिछली बातचीत",
+    "ui": {
+      "listen": "सुन रही हूँ — पूरा करने के लिए टैप करें",
+      "speaking": "बोल रही हूँ — रोकने के लिए टैप करें",
+      "again": "फिर कोशिश करें। आप लिख भी सकते हैं।",
+      "pending": "मंज़ूरी का इंतज़ार है",
+      "same": "कार्ड की स्थिति नहीं बदली",
+      "blocked": "कार्ड ब्लॉक हो गया",
+      "review": "अनुरोध देखें",
+      "receipt": "रसीद",
+      "replace": "नया कार्ड पाने का तरीका",
+      "ready": "तैयार",
+      "empty": "अभी कोई बातचीत नहीं है",
+      "you": "आप",
+      "active": "सक्रिय",
+      "processing": "कृपया प्रतीक्षा करें…"
+    },
+    "start": "कॉल शुरू करें",
+    "mic": "बोलें",
+    "end": "कॉल समाप्त करें",
+    "conversation": "बातचीत",
+    "approve": "ब्लॉक करने की मंज़ूरी दें",
+    "decline": "अस्वीकार करें",
+    "replay": "आखिरी जवाब फिर सुनें",
+    "send": "भेजें",
+    "bank": "वॉलेट खोलें",
+    "retry": "फिर से मंज़ूरी माँगें",
+    "placeholder": "संदेश लिखें",
+    "desk": "वॉइस कॉल डेस्क",
+    "cardApproval": "कार्ड की मंज़ूरी",
+    "audioTools": "माइक और स्पीकर जाँचें",
+    "sampleLabel": "नमूना सुनें",
+    "testLabel": "माइक जाँचें"
   },
   "mix": {
     "name": "Hinglish",
     "locale": "hi-IN",
     "newChat": "नई chat",
-    "history": "Chat history"
+    "history": "Chat history",
+    "ui": {
+      "listen": "Sun rahi hoon — finish karne ke liye tap karein",
+      "speaking": "Bol rahi hoon — rokne ke liye tap karein",
+      "again": "Phir try karein. Aap type bhi kar sakte hain.",
+      "pending": "Approval ka intezaar hai",
+      "same": "Card ki status nahi badli",
+      "blocked": "Card block ho gaya",
+      "review": "Request dekhein",
+      "receipt": "Receipt",
+      "replace": "Replacement card kaise lein",
+      "ready": "Ready",
+      "empty": "Abhi koi chat nahi hai",
+      "you": "Aap",
+      "active": "Active",
+      "processing": "Ek pal rukiye…"
+    },
+    "start": "Call shuru karein",
+    "mic": "Boliye",
+    "end": "Call khatam karein",
+    "conversation": "Conversation",
+    "approve": "Block approve karein",
+    "decline": "Decline karein",
+    "replay": "Last reply phir sunein",
+    "send": "Bhejein",
+    "bank": "Wallet kholein",
+    "retry": "Naya approval maangein",
+    "placeholder": "Message type karein",
+    "desk": "Voice call desk",
+    "cardApproval": "Card approval",
+    "audioTools": "Mic aur speaker check karein",
+    "sampleLabel": "Sample sunein",
+    "testLabel": "Mic test karein"
   },
   "gu": {
     "name": "ગુજરાતી",
@@ -74,7 +170,23 @@
     "savings": "બચત,ખાત",
     "missingExample": "કાર્ડ મળતું નથી",
     "newChat": "નવી વાતચીત",
-    "history": "અગાઉની વાતચીત"
+    "history": "અગાઉની વાતચીત",
+    "ui": {
+      "listen": "સાંભળી રહી છું — પૂરું કરવા ટૅપ કરો",
+      "speaking": "બોલી રહી છું — રોકવા ટૅપ કરો",
+      "again": "ફરી પ્રયાસ કરો. તમે લખી પણ શકો છો.",
+      "pending": "મંજૂરીની રાહ છે",
+      "same": "કાર્ડની સ્થિતિ બદલાઈ નથી",
+      "blocked": "કાર્ડ બ્લૉક થયું",
+      "review": "વિનંતી જુઓ",
+      "receipt": "રસીદ",
+      "replace": "બદલીનું કાર્ડ કેવી રીતે મેળવવું",
+      "ready": "તૈયાર",
+      "empty": "હજુ કોઈ વાતચીત નથી",
+      "you": "તમે",
+      "active": "સક્રિય",
+      "processing": "રાહ જુઓ…"
+    }
   },
   "mr": {
     "name": "मराठी",
@@ -133,7 +245,23 @@
     "savings": "बचत,खात",
     "missingExample": "कार्ड सापडत नाही",
     "newChat": "नवीन संवाद",
-    "history": "मागील संवाद"
+    "history": "मागील संवाद",
+    "ui": {
+      "listen": "ऐकत आहे — पूर्ण करण्यासाठी टॅप करा",
+      "speaking": "बोलत आहे — थांबवण्यासाठी टॅप करा",
+      "again": "पुन्हा प्रयत्न करा. तुम्ही लिहूही शकता.",
+      "pending": "मंजुरीची प्रतीक्षा आहे",
+      "same": "कार्डची स्थिती बदललेली नाही",
+      "blocked": "कार्ड ब्लॉक झाले",
+      "review": "विनंती पाहा",
+      "receipt": "पावती",
+      "replace": "बदलीचे कार्ड कसे मिळवावे",
+      "ready": "तयार",
+      "empty": "अजून संभाषण नाही",
+      "you": "तुम्ही",
+      "active": "सक्रिय",
+      "processing": "कृपया थांबा…"
+    }
   },
   "ta": {
     "name": "தமிழ்",
@@ -192,7 +320,23 @@
     "savings": "சேமிப்பு,கணக்க",
     "missingExample": "அட்டையைக் காணவில்லை",
     "newChat": "புதிய உரையாடல்",
-    "history": "முந்தைய உரையாடல்கள்"
+    "history": "முந்தைய உரையாடல்கள்",
+    "ui": {
+      "listen": "கேட்கிறேன் — முடிக்கத் தட்டவும்",
+      "speaking": "பேசுகிறேன் — நிறுத்தத் தட்டவும்",
+      "again": "மீண்டும் முயலுங்கள். தட்டச்சும் செய்யலாம்.",
+      "pending": "ஒப்புதலுக்காகக் காத்திருக்கிறது",
+      "same": "அட்டையின் நிலை மாறவில்லை",
+      "blocked": "அட்டை முடக்கப்பட்டது",
+      "review": "கோரிக்கையைப் பார்க்க",
+      "receipt": "ரசீது",
+      "replace": "மாற்று அட்டை பெறுவது எப்படி",
+      "ready": "தயார்",
+      "empty": "இன்னும் உரையாடல்கள் இல்லை",
+      "you": "நீங்கள்",
+      "active": "செயலில் உள்ளது",
+      "processing": "காத்திருக்கவும்…"
+    }
   },
   "te": {
     "name": "తెలుగు",
@@ -251,7 +395,23 @@
     "savings": "పొదుపు,ఖాతా",
     "missingExample": "కార్డు కనిపించడం లేదు",
     "newChat": "కొత్త సంభాషణ",
-    "history": "గత సంభాషణలు"
+    "history": "గత సంభాషణలు",
+    "ui": {
+      "listen": "వింటున్నాను — ముగించడానికి నొక్కండి",
+      "speaking": "మాట్లాడుతున్నాను — ఆపడానికి నొక్కండి",
+      "again": "మళ్లీ ప్రయత్నించండి. టైప్ కూడా చేయవచ్చు.",
+      "pending": "ఆమోదం కోసం వేచి ఉంది",
+      "same": "కార్డు స్థితి మారలేదు",
+      "blocked": "కార్డు బ్లాక్ అయింది",
+      "review": "అభ్యర్థన చూడండి",
+      "receipt": "రసీదు",
+      "replace": "బదులు కార్డు పొందే విధానం",
+      "ready": "సిద్ధం",
+      "empty": "ఇంకా సంభాషణలు లేవు",
+      "you": "మీరు",
+      "active": "క్రియాశీలం",
+      "processing": "దయచేసి వేచి ఉండండి…"
+    }
   },
   "kn": {
     "name": "ಕನ್ನಡ",
@@ -310,7 +470,23 @@
     "savings": "ಉಳಿತಾಯ,ಖಾತೆ",
     "missingExample": "ಕಾರ್ಡ್ ಕಾಣುತ್ತಿಲ್ಲ",
     "newChat": "ಹೊಸ ಸಂಭಾಷಣೆ",
-    "history": "ಹಿಂದಿನ ಸಂಭಾಷಣೆಗಳು"
+    "history": "ಹಿಂದಿನ ಸಂಭಾಷಣೆಗಳು",
+    "ui": {
+      "listen": "ಕೇಳುತ್ತಿದ್ದೇನೆ — ಮುಗಿಸಲು ತಟ್ಟಿ",
+      "speaking": "ಮಾತನಾಡುತ್ತಿದ್ದೇನೆ — ನಿಲ್ಲಿಸಲು ತಟ್ಟಿ",
+      "again": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. ಟೈಪ್ ಕೂಡ ಮಾಡಬಹುದು.",
+      "pending": "ಅನುಮೋದನೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ",
+      "same": "ಕಾರ್ಡ್ ಸ್ಥಿತಿ ಬದಲಾಗಿಲ್ಲ",
+      "blocked": "ಕಾರ್ಡ್ ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ",
+      "review": "ವಿನಂತಿ ನೋಡಿ",
+      "receipt": "ರಸೀದಿ",
+      "replace": "ಬದಲಿ ಕಾರ್ಡ್ ಪಡೆಯುವುದು ಹೇಗೆ",
+      "ready": "ಸಿದ್ಧ",
+      "empty": "ಇನ್ನೂ ಸಂಭಾಷಣೆಗಳಿಲ್ಲ",
+      "you": "ನೀವು",
+      "active": "ಸಕ್ರಿಯ",
+      "processing": "ದಯವಿಟ್ಟು ಕಾಯಿರಿ…"
+    }
   },
   "ml": {
     "name": "മലയാളം",
@@ -369,7 +545,23 @@
     "savings": "സേവിങ്സ്,അക്കൗണ്ട്",
     "missingExample": "കാർഡ് കാണുന്നില്ല",
     "newChat": "പുതിയ സംഭാഷണം",
-    "history": "മുൻ സംഭാഷണങ്ങൾ"
+    "history": "മുൻ സംഭാഷണങ്ങൾ",
+    "ui": {
+      "listen": "കേൾക്കുന്നു — പൂർത്തിയാക്കാൻ തൊടുക",
+      "speaking": "സംസാരിക്കുന്നു — നിർത്താൻ തൊടുക",
+      "again": "വീണ്ടും ശ്രമിക്കുക. ടൈപ്പ് ചെയ്യുകയുമാകാം.",
+      "pending": "അംഗീകാരത്തിനായി കാത്തിരിക്കുന്നു",
+      "same": "കാർഡിന്റെ നില മാറിയിട്ടില്ല",
+      "blocked": "കാർഡ് ബ്ലോക്ക് ചെയ്തു",
+      "review": "അഭ്യർഥന കാണുക",
+      "receipt": "രസീത്",
+      "replace": "പകരം കാർഡ് എങ്ങനെ ലഭിക്കും",
+      "ready": "തയ്യാർ",
+      "empty": "ഇതുവരെ സംഭാഷണങ്ങളില്ല",
+      "you": "നിങ്ങൾ",
+      "active": "സജീവം",
+      "processing": "കാത്തിരിക്കുക…"
+    }
   },
   "bn": {
     "name": "বাংলা",
@@ -428,7 +620,23 @@
     "savings": "সঞ্চয়,সেভিংস,অ্যাকাউন্ট",
     "missingExample": "কার্ড খুঁজে পাচ্ছি না",
     "newChat": "নতুন কথোপকথন",
-    "history": "আগের কথোপকথন"
+    "history": "আগের কথোপকথন",
+    "ui": {
+      "listen": "শুনছি — শেষ করতে ট্যাপ করুন",
+      "speaking": "বলছি — থামাতে ট্যাপ করুন",
+      "again": "আবার চেষ্টা করুন। টাইপও করতে পারেন।",
+      "pending": "অনুমোদনের অপেক্ষায়",
+      "same": "কার্ডের অবস্থা বদলায়নি",
+      "blocked": "কার্ড ব্লক হয়েছে",
+      "review": "অনুরোধ দেখুন",
+      "receipt": "রসিদ",
+      "replace": "বদলি কার্ড পাওয়ার উপায়",
+      "ready": "প্রস্তুত",
+      "empty": "এখনও কোনও কথোপকথন নেই",
+      "you": "আপনি",
+      "active": "সক্রিয়",
+      "processing": "একটু অপেক্ষা করুন…"
+    }
   },
   "pa": {
     "name": "ਪੰਜਾਬੀ",
@@ -487,7 +695,23 @@
     "savings": "ਬੱਚਤ,ਖਾਤਾ",
     "missingExample": "ਕਾਰਡ ਗੁੰਮ ਹੈ",
     "newChat": "ਨਵੀਂ ਗੱਲਬਾਤ",
-    "history": "ਪਿਛਲੀ ਗੱਲਬਾਤ"
+    "history": "ਪਿਛਲੀ ਗੱਲਬਾਤ",
+    "ui": {
+      "listen": "ਸੁਣ ਰਹੀ ਹਾਂ — ਮੁਕਾਉਣ ਲਈ ਟੈਪ ਕਰੋ",
+      "speaking": "ਬੋਲ ਰਹੀ ਹਾਂ — ਰੋਕਣ ਲਈ ਟੈਪ ਕਰੋ",
+      "again": "ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ। ਤੁਸੀਂ ਲਿਖ ਵੀ ਸਕਦੇ ਹੋ।",
+      "pending": "ਮਨਜ਼ੂਰੀ ਦੀ ਉਡੀਕ ਹੈ",
+      "same": "ਕਾਰਡ ਦੀ ਸਥਿਤੀ ਨਹੀਂ ਬਦਲੀ",
+      "blocked": "ਕਾਰਡ ਬਲਾਕ ਹੋ ਗਿਆ",
+      "review": "ਬੇਨਤੀ ਵੇਖੋ",
+      "receipt": "ਰਸੀਦ",
+      "replace": "ਬਦਲਵਾਂ ਕਾਰਡ ਕਿਵੇਂ ਲੈਣਾ ਹੈ",
+      "ready": "ਤਿਆਰ",
+      "empty": "ਹਾਲੇ ਕੋਈ ਗੱਲਬਾਤ ਨਹੀਂ",
+      "you": "ਤੁਸੀਂ",
+      "active": "ਸਰਗਰਮ",
+      "processing": "ਕਿਰਪਾ ਕਰਕੇ ਉਡੀਕ ਕਰੋ…"
+    }
   },
   "as": {
     "name": "অসমীয়া",
@@ -546,7 +770,23 @@
     "savings": "সঞ্চয়,একাউণ্ট",
     "missingExample": "কাৰ্ড হেৰাল",
     "newChat": "নতুন কথোপকথন",
-    "history": "আগৰ কথোপকথন"
+    "history": "আগৰ কথোপকথন",
+    "ui": {
+      "listen": "শুনি আছোঁ — শেষ কৰিবলৈ টেপ কৰক",
+      "speaking": "কৈ আছোঁ — ৰখাবলৈ টেপ কৰক",
+      "again": "আকৌ চেষ্টা কৰক। টাইপো কৰিব পাৰে।",
+      "pending": "অনুমোদনৰ অপেক্ষাত",
+      "same": "কাৰ্ডৰ স্থিতি সলনি হোৱা নাই",
+      "blocked": "কাৰ্ড ব্লক হ’ল",
+      "review": "অনুৰোধ চাওক",
+      "receipt": "ৰচিদ",
+      "replace": "বিকল্প কাৰ্ড কেনেকৈ পাব",
+      "ready": "সাজু",
+      "empty": "এতিয়াও কোনো কথোপকথন নাই",
+      "you": "আপুনি",
+      "active": "সক্ৰিয়",
+      "processing": "অপেক্ষা কৰক…"
+    }
   },
   "or": {
     "name": "ଓଡ଼ିଆ",
@@ -605,6 +845,22 @@
     "savings": "ସଞ୍ଚୟ,ଖାତା",
     "missingExample": "କାର୍ଡ ହଜିଛି",
     "newChat": "ନୂଆ ବାର୍ତ୍ତାଳାପ",
-    "history": "ପୂର୍ବ ବାର୍ତ୍ତାଳାପ"
+    "history": "ପୂର୍ବ ବାର୍ତ୍ତାଳାପ",
+    "ui": {
+      "listen": "ଶୁଣୁଛି — ସାରିବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ",
+      "speaking": "କହୁଛି — ଅଟକାଇବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ",
+      "again": "ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ। ଟାଇପ୍ ମଧ୍ୟ କରିପାରିବେ।",
+      "pending": "ଅନୁମୋଦନ ଅପେକ୍ଷାରେ",
+      "same": "କାର୍ଡର ସ୍ଥିତି ବଦଳିନାହିଁ",
+      "blocked": "କାର୍ଡ ବ୍ଲକ୍ ହୋଇଛି",
+      "review": "ଅନୁରୋଧ ଦେଖନ୍ତୁ",
+      "receipt": "ରସିଦ",
+      "replace": "ବଦଳ କାର୍ଡ କିପରି ପାଇବେ",
+      "ready": "ପ୍ରସ୍ତୁତ",
+      "empty": "ଏପର୍ଯ୍ୟନ୍ତ କଥାବାର୍ତ୍ତା ନାହିଁ",
+      "you": "ଆପଣ",
+      "active": "ସକ୍ରିୟ",
+      "processing": "ଅପେକ୍ଷା କରନ୍ତୁ…"
+    }
   }
 }

@@ -102,6 +102,9 @@ def api(db, path, a):
         return dict(ok=True)
     if path in ('status','wallet'):
         data=dict(lang=c['lang'],until=c['until'] if state=='pending' else None,state=state,op=c['op'],last4=c['last4'],receipt=c['receipt'],live=c['live'],case=c['case_id'])
+        if path=='status' and state=='pending':
+            data['eligibleLast4']=[row[0] for row in db.execute(
+                'SELECT last4 FROM cards WHERE owner=? AND blocked=0 ORDER BY last4',(cid,))]
         if bank:
             data['cards']=[dict(x) for x in db.execute('SELECT last4,blocked FROM cards WHERE owner=? ORDER BY last4',(cid,))]
         return data
