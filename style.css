@@ -451,10 +451,11 @@ p a:any-link,.source a:any-link {font-weight:650}
 .mainnav .bank-credit img,.footer-identity .bank-credit img {width:1.5em;height:1.5em;border-radius:50%;flex:none}
 @media(max-width:420px){.mainnav .wordmark{gap:4px}.mainnav .bank-credit{gap:3px}.mainnav .bank-credit img{width:14px;height:14px}}
 .mainnav .profile-menu {position:relative;margin-left:auto;min-width:0;max-width:100%;grid-area:1/2;justify-self:end}
-.mainnav .profile-menu summary {list-style:none;display:flex;align-items:center;gap:7px;background:#a2f1cf;color:#12352f;border-radius:24px;padding:7px 12px;min-height:44px}
+.mainnav .profile-menu summary {list-style:none;display:grid;place-items:center;width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;border:1px solid #90c8b7;color:#e9fff5;background:linear-gradient(150deg,#315e57,#193b40);box-shadow:inset 0 0 0 3px #153536}
 .profile-menu summary::-webkit-details-marker {display:none}
 .profile-menu summary svg {flex:none}
-.profile-menu summary b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:18ch}
+.profile-options>b {display:block;padding:9px 12px 12px;color:#e9fff5;border-bottom:1px solid #43635e;overflow-wrap:anywhere}
+.mainnav .profile-menu[open] summary,.mainnav .profile-menu summary:hover {color:white;border-color:#c2f9e0;background:#305b55}
 .profile-options {position:absolute;z-index:8;right:0;top:calc(100% + 6px);min-width:165px;background:#17393c;border:1px solid #57736d;border-radius:14px;padding:6px;box-shadow:0 8px 20px #0003}
 .mainnav .profile-options a,.profile-options button {display:flex;align-items:center;width:100%;min-height:44px;color:#edf8ef;background:transparent;padding:8px 12px;font:inherit;border-radius:8px}
 .profile-options :is(a,button):hover {background:#24514c}
