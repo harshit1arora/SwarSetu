@@ -2,6 +2,7 @@
 from understand import CARDS, answer, retriever
 import argparse
 import os
+import regional_routing
 import assistant_tools
 import chats
 import storage
@@ -159,6 +160,9 @@ def api(db, path, a):
     tool=assistant_tools.pick(t)
     if tool=="deny":
         return dict(intent="denied",text="I can only help with your own demo wallet. Card blocking requires separate approval.")
+    regional_intent=regional_routing.recognized(t,lang)
+    if regional_intent in ("get_balance","last_transactions") and tool in (None,"get_balance","last_transactions"):
+        tool=regional_intent
     if tool in ("get_balance","last_transactions","card_status"):
         owner=db.execute("SELECT owner FROM chats WHERE id=?",(cid,)).fetchone()
         if not owner: raise PermissionError("Sign in first.")
@@ -168,7 +172,7 @@ def api(db, path, a):
         db.execute("UPDATE cases SET issue=? WHERE ref=?",("Transaction dispute review",result["case"]))
         return dict(result,intent=tool,text="Dispute review requested. Your sandbox case is "+result["case"]+".")
     if tool=="handoff": return handoff()
-    intent="block" if tool=="block_card" else retriever().match(t)
+    intent="block" if tool=="block_card" else (regional_intent or retriever().match(t))
     card_subject=re.search(r'card|wallet|purse|batua|बटुए|कार्ड|बटुआ|पर्स',t)
     educational=re.search(r'how (?:do|can|would|should) (?:i|one)|what if|hypothetical|if i (?:lose|lost)|क्या होगा|कैसे ब्लॉक|कैसे बंद|kaise block|kaise band|ho ja[ay]e',t)
     if c['topic']=='lost' and re.fullmatch(r'(?:what next|ab kya|अब क्या)[? ।]*',t):
