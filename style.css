@@ -347,3 +347,65 @@ section,aside {border-radius:22px;box-shadow:0 8px 32px #241d3608}
 .landing-faq details {border-top:1px solid var(--line);padding:10px 0}
 .landing-faq summary {cursor:pointer;font-weight:600}
 @media(max-width:720px){.landing-hero{grid-template-columns:1fr}.journey ol{grid-template-columns:repeat(2,minmax(0,1fr))}.call-stage{padding:20px}.preview-script{min-height:90px}}
+
+/* Coastal ink, sea glass and copper across public and authenticated screens. */
+:root:not([data-theme=dark]) {
+  --page:#dde9e6;--surface:#f1f6ef;--paper:#d5e6df;--cream:#e3efe7;--ink:#132f34;
+  --paper-ink:#122f35;--line:#b7cec5;--paper-line:#afc8bd;--quiet:#415c5b;--plum:#176355;
+}
+:root[data-theme=dark] {
+  --page:#0d1f23;--surface:#172f32;--paper:#1c3838;--cream:#193031;--ink:#eef7ed;
+  --paper-ink:#e2f7ea;--line:#375451;--paper-line:#385952;--quiet:#bad2c9;--plum:#296e61;
+}
+:root {--edition-serif:"Segoe UI",Inter,"Nirmala UI",sans-serif}
+body {font-family:Inter,"Segoe UI","Nirmala UI",sans-serif}
+body #site-nav,body.landing #site-nav {width:100%;margin:0;background:#112a30;border-radius:0;border:0}
+body .utility,body.landing .utility {background:#0c2024;border-radius:0}
+.mainnav .drop,#site-language {background:#17393c}
+.mainnav .wordmark,.account-inner .brand,#launch-title,.footer-signature strong {font-family:inherit;font-weight:700;letter-spacing:-.06em}
+.mainnav .account-link,.hero-actions .portal-action {background:#a2f1cf;color:#12352f}
+.mainnav .wordmark {font-size:clamp(23px,3vw,32px)}
+.landing-hero,.desk .intro,.account-photo,.narrow .intro,.intro {
+  color:#eff9ee;border:0;background:radial-gradient(ellipse at 92% 30%,#235854,transparent 58%),#10292f;
+}
+.landing-hero {border-radius:28px;overflow:hidden;padding:clamp(24px,4.5vw,60px);gap:clamp(18px,4vw,50px)}
+.hero-copy h1,.desk .intro h1,.account-photo h1 {font-family:inherit;font-weight:650;letter-spacing:-.065em}
+.hero-copy h1 {font-size:clamp(48px,6.2vw,88px)}
+.hero-copy h1 em,[data-theme=dark] .hero-copy h1 em {font-style:normal;color:#9bf0cf}
+.hero-copy>p,.desk .intro p,.intro p {color:#d4e5de}
+.hero-copy .hero-kicker {font-size:.77rem;letter-spacing:.12em;text-transform:uppercase;color:#a1ddc8;margin:0 0 22px}
+.hero-actions a:not(.portal-action) {color:#edf7ef}
+.call-stage {background:none;box-shadow:none;padding:0}
+.call-preview {position:relative;width:min(100%,420px);background:#0d2329;border:1px solid #4d7972;box-shadow:0 15px 28px #06181b55}
+.preview-top small,#sample-answer {color:#c5dcd0}
+.voice-orbit {display:block;width:100%;height:clamp(100px,13vw,160px)}
+#sample-question {font-family:inherit;font-weight:600;letter-spacing:-.03em}
+.preview-script {min-height:92px}
+#next-sample {border-color:#578278;color:#b3f5d7}
+.portal h2,.desk .grid h2,.account-inner h2,.intro h1 {font-family:inherit;font-weight:650;letter-spacing:-.05em}
+.portal section,.grid section,.grid aside,.narrow section,.account-panel {border-radius:20px}
+.portal #services {padding:0;border:none;box-shadow:none;background:transparent}
+.service-links {gap:10px}
+.service-links>a,.product-list a {background:var(--surface);border:1px solid var(--line)}
+.service-links>a {font-weight:600;border-radius:12px;min-height:54px}
+.service-links>a:hover,.product-list a:hover,.history-entry:hover {border-color:#53877c}
+.product-list a {border-radius:14px;border-top:3px solid #458677}
+:root:not([data-theme=dark]) .desk aside {background:#d1e2d9}
+:root:not([data-theme=dark]) :is(#log,.desk #log,aside dl,#cards label) {background:#e1ece4}
+:root:not([data-theme=dark]) :is(input,select,#log p:not(.muted)) {background:#f1f7f0}
+:root:not([data-theme=dark]) #log p.caller {background:#cdebdc}
+[data-theme=dark] :is(section,aside,input,select,#log p:not(.muted)) {background:var(--surface)}
+[data-theme=dark] :is(#log,aside dl,#cards label) {background:var(--paper)}
+[data-theme=dark] #log p.caller,[data-theme=dark] #cards label:has(:checked) {background:#295044}
+[data-theme=dark] :is(#log strong,#hint,small,dt,.muted,aside p,#state) {color:#c0d9cd}
+:root:not([data-theme=dark]) .light {background:#dceae1;color:#214a42}
+[data-theme=dark] .light {background:#304b48}
+#state,#log strong {color:#2c6051}
+.card-art {background:radial-gradient(ellipse at 95% 0%,#397467,transparent 65%),#143237}
+.card-art b {color:#a5ead2}
+button.submit-account,#approve,.desk #start,.desk #mic:enabled {background:#185f50;color:white}
+#launch-screen {background:radial-gradient(ellipse at 70% 20%,#2c695d,#122c31 70%)}
+.launch-wave i {background:#a5efd2}
+:root .site-footer,:root[data-theme=dark] .site-footer {--footer-paper:#10282e;--footer-type:#edf7ea;--footer-muted:#bed5ca;background:var(--footer-paper)}
+.footer-signature strong {font-size:17cqw}
+@media(max-width:720px){.landing-hero{gap:24px;padding:24px 18px}.call-preview{padding:16px}.hero-copy>p{font-size:1rem}.hero-copy .hero-kicker{margin-bottom:12px}.hero-actions{gap:14px}.voice-orbit{height:100px}}

@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
       canvas.height = Math.round(height * scale);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
       const ink = ctx.createLinearGradient(0, 0, width, height * .4);
-      for (const [stop, color] of [[0,'#8782ff'],[.38,'#b69aff'],[.62,'#ffc1bd'],[.8,'#ff9360'],[1,'#ffd6a3']]) {
+      for (const [stop, color] of [[0,'#58b9c3'],[.38,'#82ebcf'],[.62,'#d3ffd8'],[.8,'#fab98a'],[1,'#ffc6a0']]) {
         ink.addColorStop(stop,color);
       }
       ctx.strokeStyle = ink;
