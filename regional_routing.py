@@ -19,7 +19,8 @@ def recognized(text,lang):
     if {"card","fee"}<=found:return "fees"
     if {"card","arrival"}<=found:return "delivery"
     if {"card","overseas"}<=found:return "usage"
-    if {"card","replacement"}<=found:return "replacement"
+    # Replacement is a subject shared by ordering and delivery questions.
+    # Let semantic retrieval disambiguate when there is no specific qualifier.
     if {"account","video"}<=found:return "video"
     if {"deposit","kyc"}<=found:return "fd"
     if {"account","kyc"}<=found:return "kyc"

@@ -52,3 +52,5 @@ Install with `python -m pip install -r requirements.txt` and `python setup_model
 - The phone path supports English, Hindi and Hinglish. Live SMS and calls require active provider credentials, a configured number and carrier delivery. Local IVR tests simulate SMS and signed provider events.
 - Demo balances and transaction entries are stable per account; cards are issued per demo chat. A dispute creates a support case for review. No real funds move or bank cards change.
 - LLM paraphrases may introduce errors. The app retains the official source link and falls back to reviewed text on provider failures. The finite AU source snapshot, similarity threshold of 0.52 and minimum score margin of 0.035 limit coverage.
+
+See the [regional routing comparison](evaluation/regional_comparison.md) for the before-and-after results on 312 fresh questions.
