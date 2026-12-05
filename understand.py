@@ -11,8 +11,6 @@ from tokenizers import Tokenizer
 ROOT = Path(__file__).resolve().parent
 CARDS = json.loads((ROOT/'au_knowledge.json').read_text(encoding='utf-8-sig'))
 ACTION_EXAMPLES = {
-    'block': ['Block my debit card', 'block card', 'my card is lost', 'मेरा कार्ड खो गया है', 'mera debit card kho gaya hai', 'Please freeze my card so nobody can use it', 'My wallet is missing and I need my debit card frozen', 'Please disable my stolen debit card', 'I cannot find my ATM card anywhere', 'मेरा कार्ड चोरी हो गया है इसे बंद कर दीजिए', 'mera batua gum hai card band karwa do', 'Mujhe apna debit card rokna hai'],
-    'agent': ['I would like to speak with a real person', 'मुझे किसी कर्मचारी से बात करनी है', 'bank ke kisi insaan se baat karao'],
     'unsupported': ['What are the fees for a credit card?', 'How much money is in my account?', 'What is the weather like?', 'I lost my phone', 'Please transfer money', 'I lost my passport', 'How do I get a home loan?', 'What is my credit card bill?']
 }
 

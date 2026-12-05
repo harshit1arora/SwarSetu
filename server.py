@@ -2,6 +2,7 @@
 from understand import CARDS, answer, retriever
 import argparse
 import os
+import assistant_tools
 import chats
 import storage
 from neural_voice import render_recording
@@ -28,6 +29,9 @@ def init():
         storage.begin_write(db)
         chats.create_tables(db)
         db.executescript("""
+        CREATE TABLE IF NOT EXISTS limits(bucket TEXT PRIMARY KEY, hits INTEGER, expires REAL);
+        CREATE TABLE IF NOT EXISTS mobile_users(phone TEXT PRIMARY KEY, owner TEXT UNIQUE, salt BLOB, digest BLOB);
+        CREATE TABLE IF NOT EXISTS phone_auth(sid TEXT PRIMARY KEY, phone TEXT, lang TEXT, phase TEXT, expires REAL);
         CREATE TABLE IF NOT EXISTS operator_access(key TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS cases(ref TEXT PRIMARY KEY, call_id TEXT UNIQUE, language TEXT,
           issue TEXT, stage TEXT DEFAULT 'Open', created REAL);
@@ -152,7 +156,19 @@ def api(db, path, a):
     if re.search(r'\b(?:human|representative|agent|insaan|unblock|unlock)\b|प्रतिनिधि|इंसान|अनब्लॉक',t):
         return handoff()
     if has('agent'): return handoff()
-    intent=retriever().match(t)
+    tool=assistant_tools.pick(t)
+    if tool=="deny":
+        return dict(intent="denied",text="I can only help with your own demo wallet. Card blocking requires separate approval.")
+    if tool in ("get_balance","last_transactions","card_status"):
+        owner=db.execute("SELECT owner FROM chats WHERE id=?",(cid,)).fetchone()
+        if not owner: raise PermissionError("Sign in first.")
+        return assistant_tools.read(db,tool,owner[0],cid,lang)
+    if tool=="raise_dispute":
+        result=handoff()
+        db.execute("UPDATE cases SET issue=? WHERE ref=?",("Transaction dispute review",result["case"]))
+        return dict(result,intent=tool,text="Dispute review requested. Your sandbox case is "+result["case"]+".")
+    if tool=="handoff": return handoff()
+    intent="block" if tool=="block_card" else retriever().match(t)
     card_subject=re.search(r'card|wallet|purse|batua|बटुए|कार्ड|बटुआ|पर्स',t)
     educational=re.search(r'how (?:do|can|would|should) (?:i|one)|what if|hypothetical|if i (?:lose|lost)|क्या होगा|कैसे ब्लॉक|कैसे बंद|kaise block|kaise band|ho ja[ay]e',t)
     if c['topic']=='lost' and re.fullmatch(r'(?:what next|ab kya|अब क्या)[? ।]*',t):
@@ -185,7 +201,7 @@ def api(db, path, a):
     if has('credit') and intent in ('block','block_info','replacement','pin','usage'): intent='unsupported'
     if intent in CARDS:
         update(misses=0)
-        return answer(intent,lang)
+        return assistant_tools.phrase(answer(intent,lang),lang)
     if intent=='agent': return handoff()
     if intent=='block' and card_subject and not re.search(r'credit|क्रेडिट|नहीं करना|not lost',t):
         if state=='succeeded':
@@ -227,7 +243,10 @@ def account(db, action, data, cookie_header):
         if not identity.get('sub') or not secrets.compare_digest(row[0],str(identity.get('nonce',''))):
             raise ValueError('Google sign-in did not match this browser.')
         db.execute('DELETE FROM google_challenges WHERE browser=?',(challenge,))
-        return issue_session(db,'google:'+identity['sub'],session_hash)
+        owner='google:'+identity['sub']
+        if db.execute("SELECT 1 FROM mobile_users WHERE owner=?",(owner,)).fetchone():
+            raise ValueError("Sign in with your registered mobile and MPIN.")
+        return issue_session(db,owner,session_hash)
     if action == 'profile':
         row = db.execute('SELECT name FROM user_sessions WHERE id=? AND expiry>?', (session_hash,time.time())).fetchone()
         return {'name':row[0] if row else None}, None
@@ -248,6 +267,8 @@ def account(db, action, data, cookie_header):
         db.execute('INSERT INTO users VALUES(?,?,?)',(name,salt,digest))
     elif not row or not secrets.compare_digest(row[1],digest):
         raise ValueError('Username or password is incorrect.')
+    if db.execute("SELECT 1 FROM mobile_users WHERE owner=?",(name,)).fetchone():
+        raise ValueError("Sign in with your registered mobile and MPIN.")
     return issue_session(db,name,session_hash)
 
 def issue_session(db,name,session_hash):
@@ -263,7 +284,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length',str(len(data)))
         self.send_header('Cache-Control','no-store')
         self.send_header('X-Content-Type-Options','nosniff')
-        if cookie: self.send_header("Set-Cookie", cookie + ("; Secure" if os.environ.get("PUBLIC_ORIGIN") else ""))
+        if getattr(self,'public_audio',False): self.send_header('X-SwarSetu-Public-Audio','1')
+        if cookie: self.send_header("Set-Cookie", cookie + ("; Secure" if os.environ.get("PUBLIC_ORIGIN","").startswith("https://") else ""))
         self.end_headers()
         try:
             self.wfile.write(data)
@@ -286,6 +308,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200,payload.encode(),'text/javascript; charset=utf-8')
         files={'/':'index.html','/bank':'bank.html','/app.js':'app.js','/style.css':'style.css'}
         files.update({'/history':'history.html','/history.js':'history.js','/operator':'operator.html','/operator.js':'operator.js','/account':'account.html','/nav.js':'nav.js','/account.js':'account.js','/banking.jpg':'banking.jpg'})
+        files.update({"/cloud-voice.js":"cloud-voice.js","/speech-sdk.js":"public/speech-sdk.js"})
         name=files.get(self.path)
         if not name: return self.send_error(404)
         mime={'jpg':'image/jpeg','html':'text/html','css':'text/css','js':'text/javascript'}[name.split('.')[-1]]
@@ -293,7 +316,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         host = self.headers.get('Host', '')
         public_origin = os.environ.get('PUBLIC_ORIGIN', '')
-        origin = 'https://' + host if public_origin else 'http://' + host
+        origin = ('https://' if public_origin.startswith('https://') else 'http://') + host
         allowed = origin == public_origin if public_origin else host in (
             f'127.0.0.1:{self.server.server_port}', f'localhost:{self.server.server_port}')
         if os.environ.get("VERCEL") and public_origin:
@@ -323,6 +346,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError('Invalid voice request.')
                 pcm=render_recording(code,text,rate)
                 if pcm is None:raise ValueError('Recording unavailable.')
+                self.public_audio=any(card.get(code)==text for card in CARDS.values()) or text==LANGUAGES[code].get('sample')
                 return self.send(200,pcm,'audio/wav')
             with closing(storage.connect(DB)) as db, db:
                 storage.begin_write(db)

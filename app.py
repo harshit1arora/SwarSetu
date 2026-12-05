@@ -1,18 +1,24 @@
 """WSGI transport for the shared banking sandbox routes."""
 from email.message import Message
 from io import BytesIO
+from types import SimpleNamespace
 from flask import Flask, Response, request
 from server import Handler, init
 import inbound
+import mobile_auth
+import cloud_speech
 
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 8000
 init()
+mobile_auth.install(app)
+cloud_speech.install(app)
 inbound.install(app)
 
 
 class RequestAdapter(Handler):
     def __init__(self):
+        self.server = SimpleNamespace(server_port=int(request.environ.get('SERVER_PORT',5000)))
         self.path = request.path
         self.headers = Message()
         for key, value in request.headers:

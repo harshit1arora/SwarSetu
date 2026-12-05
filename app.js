@@ -29,9 +29,6 @@ function callDesk() {
       if(!originals.has(id))originals.set(id,node.textContent);
       node.textContent=pack()[id] || originals.get(id);
     }
-    const labels=document.querySelectorAll('aside dt');
-    labels[0].textContent=pack().pairCode || 'Pairing code';
-    labels[1].textContent=pack().pairPin || 'Demo sign-in PIN';
     el('words').placeholder=pack().placeholder || 'Type a message';
     el('new-chat').textContent='＋ '+pack().newChat;
     document.querySelector('.chat-actions a').textContent=pack().history+' ↗';
@@ -52,7 +49,7 @@ function callDesk() {
   }
   let context, source, pending, generation=0;
   function stopAudio(){
-    generation++;
+    generation++;CloudVoice.stop();
     pending?.abort();pending=null;
     if(source){source.stop();source=null;}
     speech?.cancel();
@@ -69,25 +66,42 @@ function callDesk() {
       prepareAudio();
       if(!context)throw Error('Audio playback is unavailable in this browser.');
       pending=new AbortController();
-      const response=await fetch('/api/speech',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({text,language,rate,code}),signal:pending.signal});
-      if(!response.ok)throw Error('Local voice could not play. Please try replay.');
+      const body=JSON.stringify({text,language,rate,code});
+      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body))),n=>n.toString(16).padStart(2,'0')).join('');
+      let cache;
+      try{cache=await caches.open('swarsetu-public-audio-v1');}catch{}
+      const key='/offline-audio/'+hash;
+      let response=await cache?.match(key);
+      if(!response){
+        response=await fetch('/api/speech',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:pending.signal});
+        if(!response.ok)throw Error('Recording unavailable.');
+        if(cache&&response.headers.get('X-SwarSetu-Public-Audio')==='1')await cache.put(key,response.clone()).catch(()=>{});
+      }
       const buffer=await context.decodeAudioData(await response.arrayBuffer());
       if(id!==generation)return;
       if(context.state!=='running')throw Error('Tap Replay or Play sample to enable sound.');
       const next=context.createBufferSource();next.buffer=buffer;next.connect(context.destination);
       next.onended=()=>{next.disconnect();if(source===next)source=null;};
       source=next;next.start();
-    }catch(e){if(id===generation && e.name!=='AbortError')el('hint').textContent=e.message;}
+    }catch(e){if(id===generation && e.name!=='AbortError'){
+      if(speech){const utterance=new SpeechSynthesisUtterance(text);utterance.lang=language;utterance.rate=rate;speech.speak(utterance);}
+      else el('hint').textContent=e.message;
+    }}
   }
   function play(text,language,rate,code=el('lang').value){
     stopAudio();
     const id=generation;
-    localPlayback(text,language,rate,id,code);
+    const started=performance.now();
+    const fallback=()=>localPlayback(text,language,rate,id,code);
+    CloudVoice.ready().then(c=>{
+      if(id!==generation)return;
+      if(!c.enabled||rate===0.78){fallback();return;}
+      CloudVoice.speak(c,text,language,()=>{el('latency').textContent+=' · Audio '+Math.round(performance.now()-started)+' ms';},fallback);
+    }).catch(fallback);
   }
   el('replay').onclick=()=>{if(lastReply)play(lastReply.text,lastReply.language,0.78,lastReply.code);};
   el('sample').disabled=false;
-  el('testmic').disabled=!Recognition;
+  el('testmic').disabled=false;
   if (!Recognition) el('audio-result').textContent='Some audio features are unavailable in this browser.';
   el('sample').onclick=()=>{
     prepareAudio();
@@ -103,7 +117,7 @@ function callDesk() {
   };
   function controls(active) {
     if(!active){lastReply=null;el('replay').disabled=true;el('retry').hidden=true;countdown(null);}
-    el('start').disabled=active;el('end').disabled=!active;el('mic').disabled=!active||!Recognition;
+    el('start').disabled=active;el('end').disabled=!active;el('mic').disabled=!active;
     el('words').disabled=!active;el('send').disabled=!active;
   }
   async function refresh() {
@@ -132,9 +146,10 @@ function callDesk() {
     try{
       prepareAudio();el('start').disabled=true;const s=await api('start',{lang:el('lang').value});call=s.call;
       const dial=el('dial-info');
-      dial.hidden=!s.phoneNumber;
-      if(s.phoneNumber)dial.textContent='Dial '+s.phoneNumber+' and enter '+s.phoneCode+' within 5 minutes. Keep this chat open.';
-      el('code').textContent=s.code;el('pin').textContent=s.pin;el('log').replaceChildren();lastState='idle';
+      dial.hidden=true;
+
+      document.querySelector('a.link').href='/bank#'+encodeURIComponent(call);
+      el('log').replaceChildren();lastState='idle';
       controls(true);
       say(s.greeting);
       el('hint').textContent=Recognition?'Press Speak for each turn. Press again to finish.':'This browser has no speech recognition. Type your turn or open this URL in Chrome.';
@@ -143,7 +158,8 @@ function callDesk() {
   };
   async function turn(text) {
     if(!text.trim()||!call||busy)return;busy=true;const id=call;stopAudio();line('Caller',text);
-    try{const r=await api('turn',{call:id,text,lang:el('lang').value});if(id!==call)return;say(r.text);if(r.source && r.url){
+    const started=performance.now();
+    try{const r=await api('turn',{call:id,text,lang:el('lang').value});if(id!==call)return;el('latency').textContent='Reply: '+Math.round(performance.now()-started)+' ms';say(r.text);if(r.source && r.url){
       const citation=document.createElement('a');
       citation.href=r.url;citation.textContent=r.source;citation.target='_blank';citation.rel='noopener noreferrer';
       const sourceLine=document.createElement('p');sourceLine.className='source';sourceLine.append(citation);el('log').append(sourceLine);
@@ -154,9 +170,22 @@ function callDesk() {
   el('turn').onsubmit=e=>{e.preventDefault();if(busy)return;turn(el('words').value);el('words').value='';};
   el('mic').onclick=()=>listen(false);
   el('testmic').onclick=()=>listen(true);
-  function listen(test) {
+  async function listen(test) {
     if(recognition){recognition.stop();return;}
-    stopAudio();const r=new Recognition();recognition=r;r.lang=locale();r.interimResults=false;
+    stopAudio();
+    const initiated=performance.now(), target=el(test?'audio-result':'hint');
+    try {
+      const config=await CloudVoice.ready();
+      if(config.enabled){
+        recognition=CloudVoice.listen(config,locale(),t=>target.textContent=t,t=>{
+          el('latency').textContent='Recognition: '+Math.round(performance.now()-initiated)+' ms';
+          if(test)target.textContent='Heard: '+t;else turn(t);
+        },e=>target.textContent=e,()=>{recognition=null;});
+        return;
+      }
+    } catch(e){target.textContent=e.message;}
+    if(!Recognition){target.textContent='Speech input unavailable. Type your turn.';return;}
+    const r=new Recognition();recognition=r;r.lang=locale();r.interimResults=false;
     const result=el(test?'audio-result':'hint');
     const button=el(test?'testmic':'mic');
     r.onresult=e=>{const text=e.results[0][0].transcript;if(test)result.textContent='Heard: '+text;else turn(text);};
@@ -165,7 +194,7 @@ function callDesk() {
     try{r.start();button.textContent='Finish speaking';if(test)result.textContent='Listening…';}catch(e){r.onend();result.textContent=e.message;}
   };
   el('end').onclick=async()=>{
-    try{recognition?.abort();await api('end',{call});clearInterval(timer);call=null;stopAudio();controls(false);el('state').textContent='Call ended';el('code').textContent=el('pin').textContent='—';}
+    try{recognition?.abort();await api('end',{call});clearInterval(timer);call=null;stopAudio();controls(false);el('state').textContent='Call ended';document.querySelector('a.link').href='/bank';}
     catch(e){el('hint').textContent=e.message;}
   };
   el('new-chat').onclick=async()=>{
@@ -181,12 +210,6 @@ function callDesk() {
 }
 function bankApp(){
   let session,op,selected,signature;
-  const initial=SWAR_LANGUAGES[localStorage.getItem('swarsetu-call-language')];
-  if(initial?.pairCode){
-    el('pair').parentElement.firstChild.textContent=initial.pairCode;
-    el('pass').parentElement.firstChild.textContent=initial.pairPin;
-    el('login').querySelector('button').textContent=initial.signIn;
-  }
   async function refresh(){
     const w=await api('wallet',{session});
     const language=SWAR_LANGUAGES[w.lang];
@@ -204,8 +227,8 @@ function bankApp(){
     }
   }
   el('login').onsubmit=async e=>{e.preventDefault();try{
-    const r=await api('login',{code:el('pair').value.trim().toUpperCase(),pin:el('pass').value.trim()});session=r.session;
-    el('pass').value='';el('login').hidden=true;el('wallet').hidden=false;el('notice').textContent='Signed in to your demo wallet.';await refresh();
+    const r=await api('wallet-open',{call:decodeURIComponent(location.hash.slice(1))});session=r.session;
+    el('login').hidden=true;el('wallet').hidden=false;el('notice').textContent='Signed in to your demo wallet.';await refresh();
     setInterval(()=>refresh().catch(e=>el('notice').textContent=e.message),1000);
   }catch(e){el('notice').textContent=e.message;}};
   for(const action of ['approve','decline'])el(action).onclick=async()=>{

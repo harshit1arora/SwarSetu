@@ -37,7 +37,7 @@ def dispatch(db,action,data,owner,run,languages):
         }[data.get('lang','en')]
         record(db,result['call'],'assistant',greeting)
         number=os.getenv('TWILIO_PHONE_NUMBER')
-        if number and os.getenv('TWILIO_AUTH_TOKEN') and data.get('lang','en') in ('en','hi','mix'):
+        if number and not os.getenv('TWILIO_VERIFY_SERVICE_SID') and os.getenv('TWILIO_AUTH_TOKEN') and data.get('lang','en') in ('en','hi','mix'):
             code=f'{secrets.randbelow(10**10):010d}'
             db.execute('INSERT INTO phone_pairs(chat,digest,expires) VALUES(?,?,?)',
                        (result['call'],hashlib.sha256(code.encode()).hexdigest(),time.time()+300))
@@ -56,7 +56,15 @@ def dispatch(db,action,data,owner,run,languages):
         raise PermissionError('Chat unavailable for this account.')
     if action=='transcript':
         rows=db.execute('SELECT role,body,source,url,created FROM messages WHERE chat=? ORDER BY seq',(cid,))
-        return {'messages':[dict(row) for row in rows]}
+        messages=[dict(row) for row in rows]
+        for message in messages:
+            if message["role"]=="receipt":
+                message["body"]=message["body"].replace("â€¢","•").replace("Â·","·")
+        return {"messages":messages}
+    if action=="wallet-open":
+        row=db.execute("SELECT code,pin FROM calls WHERE id=? AND live=1",(cid,)).fetchone()
+        if not row: raise ValueError("Start a call first.")
+        return run(db,"login",dict(code=row[0],pin=row[1]))
     previous=None
     if action=='approve':previous=db.execute('SELECT state FROM calls WHERE id=?',(cid,)).fetchone()[0]
     result=run(db,action,data)
@@ -64,5 +72,5 @@ def dispatch(db,action,data,owner,run,languages):
         record(db,cid,'caller',str(data.get('text',''))[:1200])
         record(db,cid,'assistant',result['text'],result.get('source'),result.get('url'))
     elif action=='approve' and previous!='succeeded' and result.get('receipt'):
-        record(db,cid,'receipt','Card â€¢â€¢â€¢â€¢ '+str(data['card'])+' Â· '+result['receipt'])
+        record(db,cid,'receipt','Card •••• '+str(data['card'])+' · '+result['receipt'])
     return result
