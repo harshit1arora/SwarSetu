@@ -1,9 +1,20 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="/swarsetu.svg" type="image/svg+xml"><title>SwarSetu · Personal banking guide</title><link rel="stylesheet" href="/style.css"></head>
-<body><header id="site-nav"></header><script src="/languages.js"></script><script src="/nav.js"></script>
+<body class="landing"><header id="site-nav"></header><script src="/languages.js"></script><script src="/nav.js"></script>
 <main class="portal">
-<nav class="portal-nav" aria-label="Explore banking"><a href="#products">Products</a><a href="#services">Services</a><a href="#calculator">EMI calculator</a><a href="#resources">Support</a></nav>
-<div class="portal-cover"><div><p class="folio">Personal banking guide</p><h1>Banking in<br>your language.</h1><p>Explore AU Bank products or talk to SwarSetu about your sandbox account in one of 13 languages.</p><a class="portal-action" href="/desk">Open voice desk <span>↗</span></a></div><img src="/banking.jpg" alt="" fetchpriority="high"></div>
+<div class="landing-hero"><div class="hero-copy">
+<h1>Banking starts<br>with <em>your voice.</em></h1>
+<p>Ask a banking question, report a lost demo card or check a recent transaction. Speak to SwarSetu in one of 13 languages.</p>
+<div class="hero-actions"><a class="portal-action" href="/desk">Open voice desk ↗</a><a href="#how">How it works ↓</a></div></div>
+<div class="call-stage"><div class="call-preview"><div class="preview-top"><img src="/swarsetu.svg" width="40" height="40" alt=""><span>SwarSetu<br><small>Sample conversation</small></span></div>
+<div class="signal-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="preview-script" aria-live="polite"><p id="sample-question">“I lost my debit card.”</p><p id="sample-answer">Open the sandbox wallet to select your card and approve the block.</p></div>
+<button type="button" id="next-sample">Next example →</button></div></div></div>
+<section id="how" class="journey"><h2>From a call to a confirmation.</h2><ol>
+<li><strong>Open your desk</strong><p>Sign in to your sandbox account and choose your language.</p></li>
+<li><strong>Tell us what happened</strong><p>Use the microphone or type a message about your lost card.</p></li>
+<li><strong>Review the request</strong><p>Select the card in the separate wallet and approve the block.</p></li>
+<li><strong>Keep the receipt</strong><p>Get replacement guidance and revisit the confirmation in chat history.</p></li></ol></section>
 <section id="services"><h2>Everyday services</h2><div class="service-links"><a href="/desk">Report a lost demo card <span>→</span></a><a href="/history">Open chat history <span>→</span></a><a href="https://www.au.bank.in/branch-locator">Find an AU branch <span>↗</span></a></div></section>
 <section id="products"><div class="directory-head"><div><p class="folio">AU Bank directory</p><h2>Explore products</h2></div><label>Find a product<input type="search" id="product-search" placeholder="Try cards or deposits"></label></div>
 <div class="product-list">
@@ -19,4 +30,4 @@
 <section id="calculator"><div><p class="folio">Planning tool</p><h2>Monthly EMI calculator</h2><p>Estimate a fixed-rate loan payment before fees. Enter an illustrative rate of your choice.</p></div>
 <form id="emi"><label>Loan amount (₹)<input name="principal" type="number" min="1" max="1000000000" step="1" value="500000" required></label><label>Annual rate (%)<input name="rate" type="number" min="0" max="100" step="any" value="10" required></label><label>Term (months)<input name="months" type="number" min="1" max="600" value="60" required></label><output aria-live="polite"></output></form></section>
 <section id="resources"><h2>Help and resources</h2><div class="service-links"><a href="https://www.au.bank.in/support/contact-us">Contact AU Bank ↗</a><a href="https://www.au.bank.in/blogs">Banking guides ↗</a><a href="https://www.au.bank.in/about-us/media-centre">Bank news ↗</a></div><p>Other banking services · <a href="https://www.au.bank.in/business-banking">Business</a> · <a href="https://www.au.bank.in/nri-banking">NRI</a> · <a href="https://www.au.bank.in/premium-banking">Premium</a></p></section>
-</main><script src="/home.js"></script></body></html>
+<section class="landing-faq"><h2>Before your first call</h2><details><summary>Can I try it without a microphone?</summary><p>Yes. Start a call and type into the conversation field. The assistant also lets you replay its last reply.</p></details><details><summary>Does a demo approval block my real card?</summary><p>The wallet contains sandbox cards. For a real lost card, contact AU Bank through its official support channels.</p></details><details><summary>Where can I find an earlier conversation?</summary><p>Sign in to the same account and open <a href="/history">chat history</a> to see saved conversations and receipts.</p></details></section></main><script src="/home.js"></script></body></html>

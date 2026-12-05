@@ -7,6 +7,11 @@ async function accountRequest(action, data={}) {
 (()=>{
   const nav=document.querySelector('#site-nav');
   nav.innerHTML='<div class="utility"><div><a href="/">Personal banking</a><span>Independent banking demo</span><button id="theme" type="button"></button></div></div><nav class="mainnav" aria-label="Main navigation"><a class="wordmark" href="/"><img class="brand-glyph" src="/swarsetu.svg" alt="" width="40" height="40">SwarSetu</a><a href="/desk">Call desk</a><details><summary>Card services</summary><div class="drop"><a href="/desk">Report a lost card</a><a href="/bank" target="_blank" rel="noopener">Approve a card block ↗</a></div></details><a class="account-link" href="/account">Login</a></nav>';
+  if (document.body.classList.contains('landing')) {
+    const menu = nav.querySelector('.mainnav details');
+    menu.querySelector('summary').textContent = 'Explore';
+    menu.querySelector('.drop').innerHTML = '<a href="#how">How it works</a><a href="#products">Banking products</a><a href="#calculator">EMI calculator</a><a href="#resources">Support</a>';
+  }
   const picker=document.createElement('select');
   picker.id='site-language';picker.setAttribute('aria-label','Language');
   for(const [code,pack] of Object.entries(SWAR_LANGUAGES))picker.add(new Option(pack.name,code));
@@ -24,7 +29,7 @@ async function accountRequest(action, data={}) {
   function applyLabels(){
     const pack=SWAR_LANGUAGES[picker.value] || {};
     const targets=[
-      ['.history-heading','history'],['.mainnav>a:nth-child(2)','desk'],['.mainnav summary','services'],
+      ['.history-heading','history'],['.mainnav>a:nth-child(2)','desk'],['body:not(.landing) .mainnav summary','services'],
       ['a.account-link','signIn'],['.grid .bar h2','conversation'],['aside h2','cardApproval'],
       ['.audio-tools summary','audioTools'],['#sample','sampleLabel'],['#testmic','testLabel'],
       ['#footer-desk','desk'],['#footer-approval','cardApproval'],['#footer-history','history'],

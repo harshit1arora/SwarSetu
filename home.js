@@ -25,3 +25,16 @@ function estimate() {
 emi.addEventListener('input', estimate);
 emi.addEventListener('submit', event => event.preventDefault());
 estimate();
+const samples = [
+  ['“I lost my debit card.”', 'Open the sandbox wallet to select your card and approve the block.'],
+  ['“मेरा कार्ड खो गया है।”', 'सैंडबॉक्स वॉलेट खोलें, अपना कार्ड चुनें और उसे ब्लॉक करने की पुष्टि करें।'],
+  ['“Mera debit card kho gaya hai.”', 'Sandbox wallet kholiye, apna card select kijiye aur block request confirm kijiye.']
+];
+let sampleIndex = 0;
+document.querySelector('#next-sample').addEventListener('click', () => {
+  sampleIndex = (sampleIndex + 1) % samples.length;
+  const [question, answer] = samples[sampleIndex];
+  document.querySelector('#sample-question').textContent = question;
+  document.querySelector('#sample-answer').textContent = answer;
+  document.querySelector('.preview-script').lang = ['en','hi','hi-Latn'][sampleIndex];
+});
