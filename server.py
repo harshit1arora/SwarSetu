@@ -37,6 +37,7 @@ def init():
         CREATE TABLE IF NOT EXISTS cases(ref TEXT PRIMARY KEY, call_id TEXT UNIQUE, language TEXT,
           issue TEXT, stage TEXT DEFAULT 'Open', created REAL);
         CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY, salt BLOB, digest BLOB);
+        CREATE TABLE IF NOT EXISTS profile_names(owner TEXT PRIMARY KEY, display_name TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS user_sessions(id TEXT PRIMARY KEY, name TEXT, expiry REAL);
         CREATE TABLE IF NOT EXISTS calls(id TEXT PRIMARY KEY, code TEXT UNIQUE, pin TEXT,
           lang TEXT, live INTEGER DEFAULT 1, attempts INTEGER DEFAULT 0, session TEXT,
@@ -254,10 +255,15 @@ def account(db, action, data, cookie_header):
         owner='google:'+identity['sub']
         if db.execute("SELECT 1 FROM mobile_users WHERE owner=?",(owner,)).fetchone():
             raise ValueError("Sign in with your registered mobile and MPIN.")
+        display_name=identity.get('given_name') or identity.get('name')
+        if isinstance(display_name,str) and display_name.strip():
+            db.execute('INSERT INTO profile_names(owner,display_name) VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET display_name=excluded.display_name',
+                       (owner,display_name.strip()[:100]))
         return issue_session(db,owner,session_hash)
     if action == 'profile':
-        row = db.execute('SELECT name FROM user_sessions WHERE id=? AND expiry>?', (session_hash,time.time())).fetchone()
-        return {'name':row[0] if row else None}, None
+        row = db.execute('SELECT s.name,p.display_name FROM user_sessions s LEFT JOIN profile_names p ON p.owner=s.name WHERE s.id=? AND s.expiry>?', (session_hash,time.time())).fetchone()
+        if not row:return {'name':None,'displayName':None},None
+        return {'name':row[0],'displayName':row[1] or (row[0] if ':' not in row[0] else None)},None
     if action == 'logout':
         db.execute('DELETE FROM user_sessions WHERE id=?', (session_hash,))
         return {'ok':True}, 'sw_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict'
