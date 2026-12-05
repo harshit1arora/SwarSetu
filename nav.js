@@ -6,7 +6,7 @@ async function accountRequest(action, data={}) {
 }
 (()=>{
   const nav=document.querySelector('#site-nav');
-  nav.innerHTML='<div class="utility"><div><a href="/">Personal banking</a><span>Local sandbox</span><button id="theme" type="button"></button></div></div><nav class="mainnav" aria-label="Main navigation"><a class="wordmark" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>SwarSetu</a><a href="/">Call desk</a><details><summary>Card services</summary><div class="drop"><a href="/">Report a lost card</a><a href="/bank" target="_blank" rel="noopener">Approve a card block ↗</a></div></details><a class="account-link" href="/account">Login</a></nav>';
+  nav.innerHTML='<div class="utility"><div><a href="/">Personal banking</a><span>Local sandbox</span><button id="theme" type="button"></button></div></div><nav class="mainnav" aria-label="Main navigation"><a class="wordmark" href="/">SwarSetu</a><a href="/">Call desk</a><details><summary>Card services</summary><div class="drop"><a href="/">Report a lost card</a><a href="/bank" target="_blank" rel="noopener">Approve a card block ↗</a></div></details><a class="account-link" href="/account">Login</a></nav>';
   const picker=document.createElement('select');
   picker.id='site-language';picker.setAttribute('aria-label','Language');
   for(const [code,pack] of Object.entries(SWAR_LANGUAGES))picker.add(new Option(pack.name,code));
@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div><h2>Account</h2><a href="/account">Account access</a><a href="#site-language">Language settings</a></div>
         <div><h2>Resources</h2><a href="https://www.aubank.in/">AU Bank website ↗</a><a href="https://github.com/harshit1arora/AUreka-2026---AU-Bank">Project repository ↗</a></div>
       </nav>
-      <div class="footer-signature"><span class="footer-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><strong>SwarSetu</strong></div>
+      <div class="footer-signature"><strong>SwarSetu</strong></div>
       <div class="footer-credit"><span>Voice banking sandbox</span><span>Powered by AU Bank <span class="credit-detail">public information</span></span><a href="#site-nav">Back to top ↑</a></div>
     </div>`;
   document.body.append(footer);
