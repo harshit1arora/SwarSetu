@@ -59,6 +59,40 @@ class UpgradeJourney(unittest.TestCase):
             with closing(storage.connect(server.DB)) as db:
                 self.assertEqual(db.execute("SELECT COUNT(*) FROM audit").fetchone()[0],1)
 
+    def test_selected_language_replies(self):
+        with closing(storage.connect(server.DB)) as db, db:
+            storage.begin_write(db)
+            for lang,pack in server.LANGUAGES.items():
+                with self.subTest(lang=lang):
+                    def invoke(action,**args):
+                        return chats.dispatch(db,action,args,"localization",server.api,server.LANGUAGES)
+                    cid=invoke('start',lang=lang)['call']
+                    words=pack['tools']
+                    for tool in ('get_balance','last_transactions','card_status','raise_dispute','deny'):
+                        with patch.object(assistant_tools,'pick',return_value=tool):
+                            result=invoke('turn',call=cid,text='query')
+                        text=result['text']
+                        if tool=='get_balance':
+                            self.assertRegex(text,words['balance'].replace('{amount}',r'[0-9,]+'))
+                        elif tool=='last_transactions':
+                            self.assertIn(words['transactions'],text)
+                            for merchant in words['merchants']:self.assertIn(merchant,text)
+                        elif tool=='card_status':
+                            self.assertIn(words['cards'],text)
+                            self.assertIn(pack['ui']['active'],text)
+                        elif tool=='raise_dispute':
+                            self.assertEqual(text,words['dispute'].format(case=result['case']))
+                        else:self.assertEqual(text,words['denied'])
+                    for intent,card in server.CARDS.items():
+                        with patch.object(assistant_tools,'pick',return_value=None), patch.object(server,'retriever') as router:
+                            router.return_value.match.return_value=intent
+                            self.assertEqual(invoke('turn',call=cid,text='query')['text'],card[lang])
+            with patch.object(assistant_tools,'completion',return_value={}):
+                cid=invoke('start',lang='mr')['call']
+                response=invoke('turn',call=cid,text='माझ्या खात्यात किती पैसे आहेत?')
+                self.assertEqual(response['intent'],'get_balance')
+                self.assertIn('तुमच्या डेमो खात्यात',response['text'])
+
     def test_demo_tools(self):
         with closing(storage.connect(server.DB)) as db,db:
             storage.begin_write(db)

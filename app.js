@@ -65,7 +65,12 @@ function callDesk() {
     el('log').lang=locale();
     localStorage.setItem('swarsetu-call-language',select.value);
   }
-  localize();select.addEventListener('change',localize);
+  localize();
+  select.addEventListener('change',()=>{
+    cancelMic();stopAudio();lastReply=null;el('replay').disabled=true;
+    if(call){micUnavailable=false;setPhase(busy?'waiting':'ready');scheduleListening();}
+    localize();
+  });
   const phrase = (english, hindi, mixed) => ({en:english, hi:hindi, mix:mixed})[el('lang').value];
   function line(who,text) {
     const p=document.createElement('p'), label=document.createElement('strong');
@@ -199,21 +204,22 @@ function callDesk() {
   async function startCall(){
     try{
       if(call||phase==='waiting')return;
-      cancelMic();stopAudio();micUnavailable=false;prepareAudio();setPhase('waiting');const s=await api('start',{lang:el('lang').value});call=s.call;
+      cancelMic();stopAudio();micUnavailable=false;prepareAudio();setPhase('waiting');const requested=select.value;const s=await api('start',{lang:requested});call=s.call;
       const dial=el('dial-info');
       dial.hidden=true;
 
       document.querySelector('a.link').href='/bank#'+encodeURIComponent(call);
       el('log').replaceChildren();inlineCard=null;lastStatus=null;lastState='idle';
       controls(true);
-      say(s.greeting);
+      if(requested===select.value)say(s.greeting);else scheduleListening();
       el('hint').textContent='';
       timer=setInterval(()=>{if(!busy)refresh().catch(()=>el('hint').textContent=ui().again);},900);await refresh();
     } catch(e){el('hint').textContent=ui().again;if(!call)controls(false);}
   };
   async function turn(text) {
     if(!text.trim()||!call||busy)return;busy=true;const id=call;cancelMic();stopAudio();setPhase('waiting');line('Caller',text);
-    try{const r=await api('turn',{call:id,text,lang:el('lang').value});if(id!==call)return;say(r.text);if(r.source && r.url){
+    const requested=select.value;
+    try{const r=await api('turn',{call:id,text,lang:requested});if(id!==call||requested!==select.value)return;say(r.text);if(r.source && r.url){
       const citation=document.createElement('a');
       citation.href=r.url;citation.textContent=r.source;citation.target='_blank';citation.rel='noopener noreferrer';
       const sourceLine=document.createElement('p');sourceLine.className='source';sourceLine.append(citation);el('log').append(sourceLine);

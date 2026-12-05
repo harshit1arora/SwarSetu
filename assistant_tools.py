@@ -55,30 +55,16 @@ def pick(text):
             return "block_card"
     return next((k for k,p in PATTERNS.items() if re.search(p,text,re.I)),None)
 
-def phrase(reply,lang):
-    if not os.getenv("GROQ_API_KEY") or not reply.get("url"):
-        return reply
-    original=reply["text"]
-    message=completion([{"role":"system","content":"Paraphrase the supplied official passage briefly and politely in language "+lang+". Preserve every condition, amount, time and uncertainty. Add no advice, links, or claims of completed actions."},{"role":"user","content":original}],max_tokens=250)
-    text=(message.get("content") or "").strip()
-    if text and len(text)<1400 and sorted(re.findall(r"\d+",text))==sorted(re.findall(r"\d+",original)) and "http" not in text:
-        return dict(reply,text=text)
-    return reply
-
-def read(db,tool,owner,call,lang):
-    # Stable synthetic fixture per account. No real customer data enters the fixture.
+def read(db,tool,owner,call,pack):
+    words=pack["tools"]
     seed=int.from_bytes(hashlib.sha256(owner.encode()).digest()[:4],"big")
     if tool=="get_balance":
-        text=f"Your available demo balance is ₹{1000+seed%90000:,}."
+        text=words["balance"].format(amount=f"{1000+seed%90000:,}")
     elif tool=="last_transactions":
-        entries=[f"{merchant}: ₹{50+(seed>>(i*4))%950}" for i,merchant in enumerate(
-            ["Groceries","Metro recharge","Pharmacy","Electricity","Bookshop"])]
-        text="Last five demo debits, newest first. "+"; ".join(entries)+"."
+        entries=[f"{merchant}: ₹{50+(seed>>(i*4))%950}" for i,merchant in enumerate(words["merchants"])]
+        text=words["transactions"]+". "+", ".join(entries)+"."
     else:
         rows=db.execute("SELECT last4,blocked FROM cards WHERE owner=? ORDER BY last4",(call,))
-        text="Demo wallet: "+", ".join(f"{r['last4']} {'blocked' if r['blocked'] else 'active'}" for r in rows)+"."
-    message=completion([{"role":"system","content":"Render only these authoritative demo facts in "+lang+". Preserve every digit, order, status and currency; add no claims."},{"role":"user","content":text}],max_tokens=220)
-    rendered=(message.get("content") or "").strip()
-    if rendered and re.findall(r"\d+",rendered)==re.findall(r"\d+",text):
-        text=rendered
+        entries=[f"{r['last4']} — {pack['ui']['blocked' if r['blocked'] else 'active']}" for r in rows]
+        text=words["cards"]+": "+", ".join(entries)+"."
     return {"intent":tool,"text":text}

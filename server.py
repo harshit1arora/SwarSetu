@@ -163,7 +163,7 @@ def api(db, path, a):
     if has('agent'): return handoff()
     tool=assistant_tools.pick(t)
     if tool=="deny":
-        return dict(intent="denied",text="I can only help with your own demo wallet. Card blocking requires separate approval.")
+        return dict(intent="denied",text=pack['tools']['denied'])
     regional_intent=regional_routing.recognized(t,lang)
     if regional_intent=="handoff" and tool is None: return handoff()
     if regional_intent in ("get_balance","last_transactions","card_status") and tool in (None,"get_balance","last_transactions","card_status"):
@@ -171,11 +171,11 @@ def api(db, path, a):
     if tool in ("get_balance","last_transactions","card_status"):
         owner=db.execute("SELECT owner FROM chats WHERE id=?",(cid,)).fetchone()
         if not owner: raise PermissionError("Sign in first.")
-        return assistant_tools.read(db,tool,owner[0],cid,lang)
+        return assistant_tools.read(db,tool,owner[0],cid,pack)
     if tool=="raise_dispute":
         result=handoff()
         db.execute("UPDATE cases SET issue=? WHERE ref=?",("Transaction dispute review",result["case"]))
-        return dict(result,intent=tool,text="Dispute review requested. Your sandbox case is "+result["case"]+".")
+        return dict(result,intent=tool,text=pack['tools']['dispute'].format(case=result["case"]))
     if tool=="handoff": return handoff()
     intent="block" if tool=="block_card" else (regional_intent or retriever().match(t))
     card_subject=re.search(r'card|wallet|purse|batua|बटुए|कार्ड|बटुआ|पर्स',t)
@@ -210,7 +210,7 @@ def api(db, path, a):
     if has('credit') and intent in ('block','block_info','replacement','pin','usage'): intent='unsupported'
     if intent in CARDS:
         update(misses=0)
-        return assistant_tools.phrase(answer(intent,lang),lang)
+        return answer(intent,lang)
     if intent=='agent': return handoff()
     if intent=='block' and card_subject and not re.search(r'credit|क्रेडिट|नहीं करना|not lost',t):
         if state=='succeeded':
