@@ -20,7 +20,7 @@ accountForm.onsubmit=async event=>{
   submit.disabled=true;
   try{
     await accountRequest(accountMode,{name:accountForm.username.value,password:accountForm.password.value});
-    location.assign('/');
+    location.assign('/desk');
   } catch(error){document.getElementById('account-message').textContent=error.message;}
   finally{submit.disabled=false;}
 };
@@ -52,7 +52,7 @@ async function googleSignIn(){
   sdk.src='https://accounts.google.com/gsi/client';sdk.async=true;
   sdk.onload=()=>{
     google.accounts.id.initialize({client_id:config.client,nonce:config.nonce,callback:async ({credential})=>{
-      try{await accountRequest('google',{credential});location.assign('/');}
+      try{await accountRequest('google',{credential});location.assign('/desk');}
       catch(e){document.getElementById('account-message').textContent=e.message;}
     }});
     google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'continue_with',shape:'pill'});
@@ -70,7 +70,7 @@ async function mobileAction(action){
     const result=await res.json();
     if(!res.ok)throw Error(result.error || 'Verification failed');
     if(action==='send')status.textContent='Check your registered mobile for the SMS code.';
-    else location.assign('/');
+    else location.assign('/desk');
   }catch(err){status.textContent=err.message;}
 }
 document.querySelector('#send-otp').onclick=()=>mobileAction('send');

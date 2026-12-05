@@ -300,7 +300,7 @@ class Handler(BaseHTTPRequestHandler):
     def owner(self,db):
         return account(db,'profile',{},self.headers.get('Cookie',''))[0]['name']
     def do_GET(self):
-        if self.path in ('/','/history','/bank'):
+        if self.path in ('/desk','/history','/bank'):
             with closing(storage.connect(DB)) as db:
                 if not self.owner(db):
                     self.send_response(303)
@@ -311,7 +311,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path=='/languages.js':
             payload='window.SWAR_LANGUAGES='+json.dumps(LANGUAGES,ensure_ascii=False)+';'
             return self.send(200,payload.encode(),'text/javascript; charset=utf-8')
-        files={'/':'index.html','/bank':'bank.html','/app.js':'app.js','/style.css':'style.css'}
+        files={'/':'home.html','/desk':'index.html','/home.js':'home.js','/bank':'bank.html','/app.js':'app.js','/style.css':'style.css'}
         files.update({'/history':'history.html','/history.js':'history.js','/operator':'operator.html','/operator.js':'operator.js','/account':'account.html','/nav.js':'nav.js','/account.js':'account.js','/banking.jpg':'banking.jpg'})
         files.update({"/cloud-voice.js":"cloud-voice.js","/speech-sdk.js":"public/speech-sdk.js"})
         name=files.get(self.path)

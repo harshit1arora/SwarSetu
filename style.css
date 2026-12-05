@@ -265,3 +265,29 @@ section,aside {border-radius:22px;box-shadow:0 8px 32px #241d3608}
   .mainnav .wordmark {font-size:29px}
   .desk .intro>div:first-child {width:85%}
 }
+.portal {display:grid;gap:24px}
+.portal-nav,.service-links,.directory-head {display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px}
+.portal a {color:var(--paper-ink);text-underline-offset:4px}
+.portal-nav a {text-decoration:none;font-weight:600;padding-block:8px}
+.portal-nav a:hover,.product-list a:hover h3 {text-decoration:underline}
+.portal-cover {background:#302338;color:#fff;border-radius:24px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr}
+.portal-cover>div {padding:clamp(24px,4vw,56px);align-self:center}
+.portal-cover img {width:100%;height:100%;object-fit:cover;min-height:280px}
+.portal-cover h1 {font:normal clamp(46px,5.5vw,82px)/1 var(--edition-serif);letter-spacing:-.055em}
+.portal-cover p:not(.folio) {max-width:36ch;color:#ede3ec}
+.portal .portal-action {display:inline-flex;gap:20px;border-radius:32px;background:#ffe0b8;color:#342032;padding:13px 21px;text-decoration:none;font-weight:650}
+.folio,.product-list small {font-size:.75rem;letter-spacing:.1em;text-transform:uppercase}
+.portal section {padding:clamp(20px,3vw,36px)}
+.portal h2 {font:normal clamp(28px,3vw,42px)/1.1 var(--edition-serif);letter-spacing:-.04em}
+.service-links>a {flex:1 1 170px;background:var(--paper);padding:16px;border-radius:12px;text-decoration:none}
+.service-links span {float:right}
+.directory-head {justify-content:space-between}
+.product-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:12px;margin-top:12px}
+.product-list a {border:1px solid var(--line);border-radius:14px;text-decoration:none;padding:18px}
+.product-list h3 {margin:12px 0 4px}
+.product-list p {margin:0;color:var(--quiet)}
+#calculator {background:var(--paper);color:var(--paper-ink)}
+#emi {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px}
+#emi output {grid-column:1/-1;font-size:1.55rem;font-weight:650}
+#search-status:empty {display:none}
+@media(max-width:650px){.portal {gap:14px}.portal-cover{grid-template-columns:1fr}.portal-cover img{height:150px;min-height:0}.portal-nav{gap:3px 16px}.portal-nav a{min-height:44px;align-content:center}.directory-head label{width:100%}#emi{grid-template-columns:1fr}#emi label{margin:3px 0}}
