@@ -54,3 +54,5 @@ Install with `python -m pip install -r requirements.txt` and `python setup_model
 - LLM paraphrases may introduce errors. The app retains the official source link and falls back to reviewed text on provider failures. The finite AU source snapshot, similarity threshold of 0.52 and minimum score margin of 0.035 limit coverage.
 
 See the [regional routing comparison](evaluation/regional_comparison.md) for the before-and-after results on 312 fresh questions.
+
+[Punjabi, Tamil, Bengali and Assamese update: fresh evaluation across all 13 languages](evaluation/priority_comparison.md).
