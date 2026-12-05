@@ -460,3 +460,15 @@ p a:any-link,.source a:any-link {font-weight:650}
 .mainnav .profile-options a,.profile-options button {display:flex;align-items:center;width:100%;min-height:44px;color:#edf8ef;background:transparent;padding:8px 12px;font:inherit;border-radius:8px}
 .profile-options :is(a,button):hover {background:#24514c}
 .profile-options small:empty {display:none}
+.landing .hero-copy,.landing .call-stage,.landing .journey li {min-width:0}
+.landing :is(.hero-copy h1,.portal h2,.product-list h3,.footer-directory a,.service-links a) {overflow-wrap:anywhere}
+.landing:lang(hi) .hero-copy h1,.landing:not(:lang(en)) .portal h2,.landing:not(:lang(en)) .hero-copy h1 {line-height:1.18;letter-spacing:normal}
+.landing .portal {grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.landing .footer-directory>div,.landing .directory-head>* {min-width:0}
+.landing .brand-lockup small {white-space:normal}
+@media(max-width:740px){
+  .landing .utility>div {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+  .landing .utility #site-language {max-width:100%;width:6em}
+  .landing .utility a,.landing .utility #theme,.landing .mainnav .drop a,.landing .footer-directory h2 {overflow-wrap:anywhere}
+  .landing .mainnav .account-link {white-space:normal}
+}

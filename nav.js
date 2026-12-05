@@ -25,6 +25,8 @@ async function accountRequest(action, data={}) {
     }
     applyLabels();
   };
+  const landing=Boolean(window.HOME_COPY);
+  const translate=key=>landing?(HOME_COPY[picker.value]?.[key]||key):key;
   const original=new WeakMap();
   function applyLabels(){
     const pack=SWAR_LANGUAGES[picker.value] || {};
@@ -36,11 +38,12 @@ async function accountRequest(action, data={}) {
       ['#signin','signIn'],['#signup','signup'],
       ['body:has(#start) .intro h1','desk'],['body:has(#wallet) .intro h1','cardApproval']
     ];
-    for(const [selector,key] of targets){
+    for(const [selector,key] of landing?[]:targets){
       const node=document.querySelector(selector);if(!node)continue;
       if(!original.has(node))original.set(node,node.textContent);
       node.textContent=pack[key] || original.get(node);
     }
+    if(landing)syncThemeLabel();
     document.dispatchEvent(new CustomEvent('swar-language',{detail:pack}));
   }
   applyLabels();
@@ -48,10 +51,14 @@ async function accountRequest(action, data={}) {
   document.addEventListener('change',event=>{if(event.target.id==='lang'){picker.value=event.target.value;applyLabels();}},true);
   const theme=document.querySelector('#theme');
   const scheme=matchMedia('(prefers-color-scheme: dark)');
+  function syncThemeLabel(){
+    const dark=document.documentElement.dataset.theme==='dark';
+    nav.querySelector('#theme').textContent=(dark?'☀ ':'☾ ')+translate(dark?'Light mode':'Dark mode');
+  }
   function sync(){
     const mode=localStorage.getItem('swarsetu-theme') || (scheme.matches?'dark':'light');
     document.documentElement.dataset.theme=mode;
-    theme.textContent=mode==='dark'?'☀ Light mode':'☾ Dark mode';
+    syncThemeLabel();
   }
   theme.onclick=()=>{localStorage.setItem('swarsetu-theme',document.documentElement.dataset.theme==='dark'?'light':'dark');sync();};
   sync();window.addEventListener('storage',sync);scheme.addEventListener('change',sync);
@@ -63,17 +70,21 @@ async function accountRequest(action, data={}) {
     const profile=document.createElement('details');
     profile.className='profile-menu';
     profile.innerHTML='<summary aria-label="Profile menu" title="Profile menu"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></summary><div class="profile-options"><b></b><a href="/desk">Call desk</a><a href="/history">Chat history</a><button type="button">Sign out</button><small role="status"></small></div>';
-    profile.querySelector('b').textContent=displayName?'Hi '+displayName:'Hi there';
+
     profile.querySelector('button').onclick=async event=>{
       const button=event.currentTarget;
       button.disabled=true;
       try{await accountRequest('logout');location.replace('/account');}
-      catch{profile.querySelector('[role=status]').textContent='Could not sign out. Please try again.';button.disabled=false;}
+      catch{profile.querySelector('[role=status]').textContent=translate('Could not sign out. Please try again.');button.disabled=false;}
     };
     const labels=()=>{
       const pack=SWAR_LANGUAGES[picker.value];
+      profile.querySelector('b').textContent=displayName?translate('Hi')+' '+displayName:translate('Hello');
+      profile.querySelector('summary').setAttribute('aria-label',translate('Profile menu'));
+      profile.querySelector('summary').title=translate('Profile menu');
+      profile.querySelector('button').textContent=translate('Sign out');
       const links=profile.querySelectorAll('a');
-      links[0].textContent=pack.desk||'Call desk';links[1].textContent=pack.history||'Chat history';
+      links[0].textContent=landing?translate('Call desk'):pack.desk||'Call desk';links[1].textContent=landing?translate('Chat history'):pack.history||'Chat history';
     };
     labels();document.addEventListener('swar-language',labels);
     document.addEventListener('click',e=>{if(!profile.contains(e.target))profile.open=false;});
