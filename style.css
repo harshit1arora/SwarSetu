@@ -149,3 +149,58 @@ section,aside {border-radius:22px;box-shadow:0 8px 32px #241d3608}
 }
 @media(prefers-reduced-motion:reduce){button,.link{transition:none}}
 
+
+/* Touch layouts use the available viewport, including split-screen and landscape. */
+@media (max-width:740px), (max-height:540px) and (pointer:coarse) {
+  body {min-height:100dvh}
+  main:not(.account-layout), .account-layout {
+    padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right));
+  }
+  .utility>div,.mainnav,.footer-inner {
+    padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right));
+  }
+  .utility>div {display:flex;flex-wrap:nowrap;gap:8px}
+  .utility>div>span {display:none}
+  .utility a {font-size:.75rem;line-height:1.2;min-width:0}
+  .utility #site-language {min-width:0;max-width:36%;min-height:48px}
+  .utility #theme {flex:none;min-height:48px}
+  .mainnav {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}
+  .mainnav .wordmark {grid-area:1/1}
+  .mainnav .account-link {grid-area:1/2;justify-self:end;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mainnav>a:not(.wordmark):not(.account-link){grid-area:2/1}
+  .mainnav details {grid-area:2/2}
+  .mainnav summary,.mainnav>a,.drop a,.chat-actions a,.site-footer a {
+    min-height:48px;align-content:center;
+  }
+  .mainnav summary {overflow-wrap:anywhere}
+  .mainnav .drop {border-radius:0 0 16px 16px}
+  button,.link,select,input:not([type=radio]),details>summary {min-height:48px}
+  details>summary {align-content:center;cursor:pointer}
+  .desk .intro {min-height:0;padding:20px 22px}
+  .desk .intro h1 {font-size:clamp(1.85rem,7vw,2.75rem);line-height:1.16}
+  .desk .intro p {font-size:.94rem}
+  .grid {grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}
+  .grid>* {min-width:0}
+  .chat-actions {margin:0 0 12px;padding:0 0 10px;gap:4px 12px}
+  .controls {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));gap:8px}
+  .controls button,#turn button,.chat-actions button,.link {white-space:normal;overflow-wrap:anywhere}
+  .controls #start:disabled,.controls #end:disabled,.controls #mic:disabled {display:none}
+  .controls:has(#start:disabled):has(#end:disabled) #start {display:block}
+  #mic:enabled {background:var(--plum);box-shadow:0 3px 12px #49307930}
+  .audio-tools {margin:10px 0;padding:0}
+  #log {height:clamp(155px,29dvh,275px);max-height:none;overscroll-behavior-y:contain;overflow-wrap:anywhere}
+  #turn {flex-wrap:wrap;align-items:stretch}
+  #turn input {flex:1 1 8rem;width:0}
+  #turn button {max-width:100%}
+  .footer-inner {padding-bottom:max(20px,env(safe-area-inset-bottom))}
+  .card-art {width:min(175px,100%)}
+  .account-layout,.account-inner,.account-panel,.bar>* {min-width:0}
+  #lang,.bar h2 {max-width:100%}
+  #mobile-form button {margin-block:4px}
+  .account-photo h1 {max-width:70%;line-height:1.1}
+}
+@media (max-height:540px) and (pointer:coarse) {
+  .desk .intro,.account-photo {min-height:0;padding-block:14px}
+  .desk .intro p {margin-block:4px}
+  #turn {scroll-margin-block:12px}
+}
