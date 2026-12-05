@@ -54,6 +54,7 @@ function bindRoot(root){
     if(Object.hasOwn(HOME_COPY.en,key))bindings.push({node,key});
   }
   for(const el of [root,...root.querySelectorAll('[title],[placeholder],[aria-label]')]){
+    if(el.id==='theme')continue;
     for(const attr of ['title','placeholder','aria-label']){
       const key=el.getAttribute(attr);
       if(Object.hasOwn(HOME_COPY.en,key))bindings.push({el,attr,key});

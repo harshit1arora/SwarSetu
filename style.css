@@ -472,3 +472,57 @@ p a:any-link,.source a:any-link {font-weight:650}
   .landing .utility a,.landing .utility #theme,.landing .mainnav .drop a,.landing .footer-directory h2 {overflow-wrap:anywhere}
   .landing .mainnav .account-link {white-space:normal}
 }
+
+/* Floating navigation and illustrated service panels */
+body #site-nav,body.landing #site-nav {
+  position:sticky;top:8px;z-index:20;width:min(1120px,calc(100% - 24px));margin:8px auto 0;
+  background:#faf8e9;color:#143a36;border:1px solid #b7c8b9;border-radius:18px;
+  box-shadow:0 6px 24px #152d271f;
+}
+#site-nav .mainnav {min-height:64px;padding:7px 14px;gap:clamp(8px,1.6vw,24px)}
+#site-nav .wordmark,#site-nav .mainnav>a:not(.account-link),#site-nav .mainnav>details:not(.profile-menu)>summary {color:inherit}
+#site-nav .brand-lockup small {color:#436057}
+.nav-preferences {display:flex;align-items:center;gap:6px;margin-left:auto}
+:root .nav-preferences #site-language {margin:0;background:var(--picker-bg);color:var(--picker-ink);border:1px solid var(--picker-border);min-height:44px}
+#theme {width:44px;height:44px;padding:0;background:#deeadc;color:#143a36;border-radius:50%;font-size:21px}
+#site-nav .account-link,#site-nav .profile-menu {margin-left:0}
+#site-nav .account-link {background:#ddcbed;color:#291735;border-radius:12px}
+[data-theme=dark] body #site-nav {background:#173735;color:#eff8e7;border-color:#52736a}
+[data-theme=dark] #site-nav .brand-lockup small {color:#bed5ca}
+html {scroll-padding-top:92px}
+.portal #services {padding:clamp(22px,4vw,46px);border-radius:30px;background:#07534b;color:#fff9dc}
+#services h2,#how h2 {font-family:Georgia,"Nirmala UI",serif;font-weight:500;letter-spacing:-.035em}
+#services .service-links {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}
+#services .service-links>a {display:grid;grid-template-columns:1fr auto;align-items:end;gap:16px 8px;padding:clamp(14px,2vw,24px);border:0;border-radius:23px;color:#143b34;background:#d8edce;overflow:hidden}
+#services .service-links>a:nth-child(2){background:#f4e6c8}
+#services .service-links>a:nth-child(3){background:#e7d9ed}
+#services .service-links span {display:grid;place-items:center;align-self:end;width:31px;height:31px;border-radius:50%;background:#fff9;color:#183d34}
+.service-art {position:relative;display:block;grid-column:1/-1;height:75px}
+.service-art:before,.service-art:after {content:"";position:absolute}
+.art-debit:before {width:87px;height:53px;border-radius:9px;background:linear-gradient(20deg,#174c48,#388678);transform:rotate(-10deg);top:8px;left:8px;box-shadow:8px 6px 0 #94bc9c}
+.art-debit:after {width:16px;height:11px;border-radius:3px;background:#e8d19c;top:24px;left:20px;transform:rotate(-10deg)}
+.art-bubbles:before,.art-bubbles:after {width:69px;height:38px;border-radius:17px 17px 17px 3px;top:8px;left:4px;background:#46776a}
+.art-bubbles:after {width:53px;height:30px;top:34px;left:43px;border-radius:14px 14px 3px 14px;background:radial-gradient(circle,#fff4d8 2px,transparent 3px) center / 10px 100% no-repeat,#96663f}
+.art-map:before {width:96px;height:38px;left:1px;top:31px;transform:skew(-17deg);border-radius:5px;background:repeating-linear-gradient(70deg,#c5afd1 0 22px,#f4e9f5 23px 27px)}
+.art-map:after {width:34px;height:34px;left:35px;top:9px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:radial-gradient(circle,#efdaed 0 5px,transparent 6px),#65486f}
+#how ol {gap:12px}#how li {background:var(--paper);border:0;border-radius:18px;padding:18px}
+#how li:before {color:var(--quiet);font:italic 1.65rem Georgia,serif}
+.product-list a {border-top:0;background:var(--paper);padding:20px;border-radius:20px}
+@media(max-width:900px){
+  #site-nav .mainnav {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 8px}
+  #site-nav .mainnav .wordmark {grid-area:1/1/2/3}
+  #site-nav .mainnav .account-link,#site-nav .mainnav .profile-menu {grid-area:1/3;justify-self:end}
+  #site-nav .mainnav>a:not(.wordmark):not(.account-link){grid-area:2/1}
+  #site-nav .mainnav>details:not(.profile-menu){grid-area:2/2}
+  .nav-preferences {grid-area:2/3;gap:3px}
+  .nav-preferences #site-language {max-width:clamp(76px,19vw,126px)}
+  #site-nav .mainnav>details:not(.profile-menu)>summary {max-width:20vw;overflow-wrap:anywhere}
+  html {scroll-padding-top:145px}
+}
+@media(max-width:640px){
+  #services .service-links {grid-template-columns:minmax(0,1fr)}
+  #services .service-links>a {grid-template-columns:72px minmax(0,1fr) auto;align-items:center}
+  #services .service-links span {align-self:center}
+  .service-art {grid-column:auto;height:60px;transform:scale(.73);transform-origin:left center}
+  #how ol {grid-template-columns:1fr}
+}
