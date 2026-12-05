@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
   footer.className = 'site-footer';
   footer.innerHTML = `
     <div class="footer-shell">
-      <div class="footer-identity"><a href="/" aria-label="SwarSetu home"><img src="/swarsetu.svg" alt="" width="52" height="52"><strong>SwarSetu</strong></a><p>Voice banking sandbox</p></div>
+      <div class="footer-identity"><a href="/" aria-label="SwarSetu home"><img src="/swarsetu.svg" alt="" width="52" height="52"><strong>SwarSetu</strong></a><p>Powered by AU Bank</p></div>
       <nav class="footer-directory" aria-label="Footer">
         <div><h2>Voice desk</h2><a id="footer-desk" href="/desk">Call desk</a><a id="footer-history" href="/history">Chat history</a></div>
         <div><h2>Card services</h2><a id="footer-approval" href="/bank">Card approval</a><a href="/operator">Operator inbox</a></div>
@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div><h2>Resources</h2><a href="https://www.au.bank.in/">AU Bank website ↗</a><a href="https://github.com/harshit1arora/AUreka-2026---AU-Bank">Project repository ↗</a></div>
       </nav>
 
-      <div class="footer-credit"><span>Powered by AU Bank <span class="credit-detail">public information</span></span><a href="#site-nav">Back to top ↑</a></div>
+      <div class="footer-credit"><a href="#site-nav">Back to top ↑</a></div>
     </div>`;
   document.body.append(footer);
 });
