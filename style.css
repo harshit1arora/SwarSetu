@@ -476,18 +476,18 @@ p a:any-link,.source a:any-link {font-weight:650}
 /* Floating navigation and illustrated service panels */
 body #site-nav,body.landing #site-nav {
   position:sticky;top:8px;z-index:20;width:min(1120px,calc(100% - 24px));margin:8px auto 0;
-  background:#faf8e9;color:#143a36;border:1px solid #b7c8b9;border-radius:18px;
+  background:#15563d;color:#f1fff4;border:1px solid #438568;border-radius:18px;
   box-shadow:0 6px 24px #152d271f;
 }
 #site-nav .mainnav {min-height:64px;padding:7px 14px;gap:clamp(8px,1.6vw,24px)}
 #site-nav .wordmark,#site-nav .mainnav>a:not(.account-link),#site-nav .mainnav>details:not(.profile-menu)>summary {color:inherit}
-#site-nav .brand-lockup small {color:#436057}
+#site-nav .brand-lockup small {color:#cee9d6}
 .nav-preferences {display:flex;align-items:center;gap:6px;margin-left:auto}
 :root .nav-preferences #site-language {margin:0;background:var(--picker-bg);color:var(--picker-ink);border:1px solid var(--picker-border);min-height:44px}
 #theme {width:44px;height:44px;padding:0;background:#deeadc;color:#143a36;border-radius:50%;font-size:21px}
 #site-nav .account-link,#site-nav .profile-menu {margin-left:0}
-#site-nav .account-link {background:#ddcbed;color:#291735;border-radius:12px}
-[data-theme=dark] body #site-nav {background:#173735;color:#eff8e7;border-color:#52736a}
+#site-nav .account-link {background:#bce9c8;color:#123f2b;border-radius:12px}
+[data-theme=dark] body #site-nav {background:#15563d;color:#f1fff4;border-color:#52736a}
 [data-theme=dark] #site-nav .brand-lockup small {color:#bed5ca}
 html {scroll-padding-top:92px}
 .portal #services {padding:clamp(22px,4vw,46px);border-radius:30px;background:#07534b;color:#fff9dc}
