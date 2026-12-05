@@ -4,6 +4,7 @@ import os
 import re
 import secrets
 import time
+import requests
 from contextlib import closing
 
 from flask import jsonify,request
@@ -23,13 +24,37 @@ def limit(key,maximum,seconds):
         return db.execute("SELECT hits FROM limits WHERE bucket=?",(digest,)).fetchone()[0]<=maximum
 
 def configured():
+    if os.getenv("SMS_PROVIDER") == "msg91":
+        return bool(os.getenv("MSG91_AUTH_KEY") and os.getenv("MSG91_TEMPLATE_ID"))
     return all(os.getenv(k) for k in ("TWILIO_ACCOUNT_SID","TWILIO_AUTH_TOKEN","TWILIO_VERIFY_SERVICE_SID"))
+
+def msg91_verify(phone, code):
+    url = "https://control.msg91.com/api/v5/otp"
+    params = {"mobile": phone[1:]}
+    if code is None:
+        params.update(template_id=os.environ["MSG91_TEMPLATE_ID"], otp_length=6, otp_expiry=5)
+    else:
+        if not re.fullmatch(r"[0-9]{6}", code):
+            raise ValueError("Enter the six-digit SMS code.")
+        url += "/verify"
+        params["otp"] = code
+    try:
+        response = requests.request("POST" if code is None else "GET", url, params=params,
+                                    headers={"authkey": os.environ["MSG91_AUTH_KEY"]},
+                                    timeout=6, allow_redirects=False)
+        result = response.json()
+    except (requests.RequestException, ValueError):
+        raise ValueError("SMS verification is temporarily unavailable.") from None
+    if response.status_code != 200 or not isinstance(result, dict) or result.get("type") != "success":
+        raise ValueError("Unable to send the SMS." if code is None else "SMS verification failed or expired.")
 
 def verify(phone,code=None):
     if not configured(): raise ValueError("SMS verification is not configured.")
     if not re.fullmatch(r"\+[1-9]\d{7,14}",phone):raise ValueError("Enter a mobile number with country code.")
     if not limit(("send:" if code is None else "verify:")+phone,3 if code is None else 6,600):
         raise ValueError("Too many attempts. Try again in ten minutes.")
+    if os.getenv("SMS_PROVIDER") == "msg91":
+        return msg91_verify(phone, code)
     service=Client(os.environ["TWILIO_ACCOUNT_SID"],os.environ["TWILIO_AUTH_TOKEN"],
                    http_client=TwilioHttpClient(timeout=6)).verify.v2.services(os.environ["TWILIO_VERIFY_SERVICE_SID"])
     try:
