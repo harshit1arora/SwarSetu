@@ -16,7 +16,12 @@ class ChatAccess(unittest.TestCase):
         with c.open(req) as resp:return json.load(resp)
     def test_private_history_and_fresh_chat(self):
         a,b=self.client(),self.client()
-        with a.open(f'http://127.0.0.1:{self.http.server_port}/') as r:self.assertTrue(r.url.endswith('/account'))
+        base = f'http://127.0.0.1:{self.http.server_port}'
+        with a.open(base + '/') as page:
+            self.assertIn(b'Open voice desk', page.read())
+        for route in ('/desk', '/bank', '/history'):
+            with a.open(base + route) as page:
+                self.assertTrue(page.url.endswith('/account'))
         with self.assertRaises(HTTPError):self.post(a,'start',lang='en')
         for client,name in [(a,'alice'),(b,'bob')]:self.post(client,'account/signup',name=name,password='temporary-password')
         first=self.post(a,'start',lang='en')['call']
