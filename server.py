@@ -3,6 +3,7 @@ from understand import CARDS, answer, retriever
 import argparse
 import os
 import chats
+import storage
 from neural_voice import render_recording
 import hashlib
 from http.cookies import SimpleCookie
@@ -23,7 +24,8 @@ token = secrets.token_urlsafe
 LANGUAGES=json.loads((ROOT/'languages.json').read_text(encoding='utf8'))
 
 def init():
-    with closing(sqlite3.connect(DB)) as db:
+    with closing(storage.connect(DB)) as db:
+        storage.begin_write(db)
         chats.create_tables(db)
         db.executescript("""
         CREATE TABLE IF NOT EXISTS operator_access(key TEXT PRIMARY KEY);
@@ -41,9 +43,9 @@ def init():
         """)
         if not db.execute("SELECT 1 FROM operator_access").fetchone():
             db.execute("INSERT INTO operator_access VALUES(?)", (token(32),))
-        db.execute("""INSERT OR IGNORE INTO cases(ref,call_id,language,issue,created)
+        db.execute("""INSERT INTO cases(ref,call_id,language,issue,created)
                    SELECT case_id,id,lang,coalesce(nullif(topic,''),'General assistance'),0
-                   FROM calls WHERE case_id IS NOT NULL""")
+                   FROM calls WHERE case_id IS NOT NULL ON CONFLICT DO NOTHING""")
         db.commit()
 
 def api(db, path, a):
@@ -131,7 +133,7 @@ def api(db, path, a):
         return dict(text={'en': en, 'hi': hi, 'mix': mix}[lang], **more)
     def handoff():
         case=c['case_id'] or 'CASE-'+secrets.token_hex(3).upper()
-        db.execute('INSERT OR IGNORE INTO cases(ref,call_id,language,issue,created) VALUES(?,?,?,?,?)',
+        db.execute('INSERT INTO cases(ref,call_id,language,issue,created) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING',
                    (case,cid,lang,'Lost debit card' if c['topic']=='lost' else 'Banking assistance',now))
         update(case_id=case,state='cancelled' if state=='pending' else state)
         return reply('handoff', 'Your sandbox support case is '+case+'. Please keep this reference. Your request is in the operator inbox.',
@@ -259,7 +261,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length',str(len(data)))
         self.send_header('Cache-Control','no-store')
         self.send_header('X-Content-Type-Options','nosniff')
-        if cookie: self.send_header("Set-Cookie", cookie)
+        if cookie: self.send_header("Set-Cookie", cookie + ("; Secure" if os.environ.get("PUBLIC_ORIGIN") else ""))
         self.end_headers()
         try:
             self.wfile.write(data)
@@ -270,7 +272,7 @@ class Handler(BaseHTTPRequestHandler):
         return account(db,'profile',{},self.headers.get('Cookie',''))[0]['name']
     def do_GET(self):
         if self.path in ('/','/history','/bank'):
-            with closing(sqlite3.connect(DB)) as db:
+            with closing(storage.connect(DB)) as db:
                 if not self.owner(db):
                     self.send_response(303)
                     self.send_header('Location','/account')
@@ -287,9 +289,18 @@ class Handler(BaseHTTPRequestHandler):
         mime={'jpg':'image/jpeg','html':'text/html','css':'text/css','js':'text/javascript'}[name.split('.')[-1]]
         self.send(200,(ROOT/name).read_bytes(),mime+'; charset=utf-8')
     def do_POST(self):
-        if self.headers.get('Host') not in (f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}'):
+        host = self.headers.get('Host', '')
+        public_origin = os.environ.get('PUBLIC_ORIGIN', '')
+        origin = 'https://' + host if public_origin else 'http://' + host
+        allowed = origin == public_origin if public_origin else host in (
+            f'127.0.0.1:{self.server.server_port}', f'localhost:{self.server.server_port}')
+        if os.environ.get("VERCEL") and public_origin:
+            # Vercel terminates TLS and may rewrite Host on the function hop.
+            origin = public_origin
+            allowed = True
+        if not allowed:
             return self.send_error(403)
-        if self.headers.get('Origin') not in (None,'http://'+self.headers['Host']): return self.send_error(403)
+        if self.headers.get('Origin') not in (None,origin): return self.send_error(403)
         cookie = None
         try:
             size=int(self.headers.get('Content-Length',0))
@@ -302,7 +313,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError('Unsupported voice locale.')
                 rate=a.get('rate',0.91)
                 if rate not in (0.78,0.91): raise ValueError('Unsupported playback speed.')
-                with closing(sqlite3.connect(DB)) as db:
+                with closing(storage.connect(DB)) as db:
                     if not self.owner(db):raise PermissionError('Sign in first.')
                 text=a.get('text','')
                 code=a.get('code') or language.split('-')[0]
@@ -311,9 +322,8 @@ class Handler(BaseHTTPRequestHandler):
                 pcm=render_recording(code,text,rate)
                 if pcm is None:raise ValueError('Recording unavailable.')
                 return self.send(200,pcm,'audio/wav')
-            with closing(sqlite3.connect(DB,timeout=8)) as db, db:
-                db.row_factory=sqlite3.Row
-                db.execute('BEGIN IMMEDIATE')
+            with closing(storage.connect(DB)) as db, db:
+                storage.begin_write(db)
                 if self.path.startswith('/api/account/'):
                     result,cookie=account(db,self.path.split('/')[-1],a,self.headers.get('Cookie',''))
                 elif self.path[5:] in ('inbox','case-update'):
@@ -337,8 +347,8 @@ if __name__=='__main__':
     DB=args.db
     init()
     if args.operator_key:
-        with closing(sqlite3.connect(DB)) as db:
+        with closing(storage.connect(DB)) as db:
             print(db.execute('SELECT key FROM operator_access').fetchone()[0])
         raise SystemExit
     retriever()  # Load and index before accepting calls.
-    ThreadingHTTPServer(('127.0.0.1',args.port),Handler).serve_forever()
+    ThreadingHTTPServer((os.environ.get('BIND_HOST','127.0.0.1'),args.port),Handler).serve_forever()
