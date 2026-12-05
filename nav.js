@@ -27,7 +27,7 @@ async function accountRequest(action, data={}) {
       ['.history-heading','history'],['.mainnav>a:nth-child(2)','desk'],['.mainnav summary','services'],
       ['a.account-link','signIn'],['.grid .bar h2','conversation'],['aside h2','cardApproval'],
       ['.audio-tools summary','audioTools'],['#sample','sampleLabel'],['#testmic','testLabel'],
-      ['.footer-inner nav a:nth-child(1)','desk'],['.footer-inner nav a:nth-child(2)','cardApproval'],
+      ['#footer-desk','desk'],['#footer-approval','cardApproval'],['#footer-history','history'],
       ['#signin','signIn'],['#signup','signup'],
       ['body:has(#start) .intro h1','desk'],['body:has(#wallet) .intro h1','cardApproval']
     ];
@@ -67,7 +67,17 @@ async function accountRequest(action, data={}) {
 document.addEventListener('DOMContentLoaded', () => {
   const footer = document.createElement('footer');
   footer.className = 'site-footer';
-  footer.innerHTML = '<div class="footer-inner"><div><b>SwarSetu</b><p>Voice banking sandbox</p></div><nav aria-label="Footer"><a href="/">Call desk</a><a href="/bank" target="_blank" rel="noopener">Card approval ↗</a><a href="/account">Account</a><a href="/operator" target="_blank" rel="noopener">Operator inbox ↗</a></nav><a class="back-top" href="#site-nav">Back to top ↑</a></div>';
+  footer.innerHTML = `
+    <div class="footer-shell">
+      <nav class="footer-directory" aria-label="Footer">
+        <div><h2>Voice desk</h2><a id="footer-desk" href="/">Call desk</a><a id="footer-history" href="/history">Chat history</a></div>
+        <div><h2>Card services</h2><a id="footer-approval" href="/bank">Card approval</a><a href="/operator">Operator inbox</a></div>
+        <div><h2>Account</h2><a href="/account">Account access</a><a href="#site-language">Language settings</a></div>
+        <div><h2>Resources</h2><a href="https://www.aubank.in/">AU Bank website ↗</a><a href="https://github.com/harshit1arora/AUreka-2026---AU-Bank">Project repository ↗</a></div>
+      </nav>
+      <div class="footer-signature"><span class="footer-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><strong>SwarSetu</strong></div>
+      <div class="footer-credit"><span>Voice banking sandbox</span><span>Powered by AU Bank <span class="credit-detail">public information</span></span><a href="#site-nav">Back to top ↑</a></div>
+    </div>`;
   document.body.append(footer);
 });
 
