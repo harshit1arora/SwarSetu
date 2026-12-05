@@ -63,7 +63,7 @@ async function accountRequest(action, data={}) {
     const profile=document.createElement('details');
     profile.className='profile-menu';
     profile.innerHTML='<summary><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg><b></b><span aria-hidden="true">▾</span></summary><div class="profile-options"><a href="/desk">Call desk</a><a href="/history">Chat history</a><button type="button">Sign out</button><small role="status"></small></div>';
-    profile.querySelector('b').textContent=displayName?'Hi, '+displayName:'Hi there';
+    profile.querySelector('b').textContent=displayName?'Hi '+displayName:'Hi there';
     profile.querySelector('button').onclick=async event=>{
       const button=event.currentTarget;
       button.disabled=true;

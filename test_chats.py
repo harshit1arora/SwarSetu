@@ -42,9 +42,9 @@ class ChatAccess(unittest.TestCase):
         c=self.client();info=self.post(c,'account/google-config')
         with patch('google.oauth2.id_token.verify_oauth2_token',return_value={'sub':'123','nonce':'wrong'}):
             with self.assertRaises(HTTPError):self.post(c,'account/google',credential='fixture')
-        with patch('google.oauth2.id_token.verify_oauth2_token',return_value={'sub':'123','nonce':info['nonce']}) as verify:
+        with patch('google.oauth2.id_token.verify_oauth2_token',return_value={'sub':'123','nonce':info['nonce'],'given_name':'Ananya','name':'Ananya Rao'}) as verify:
             self.post(c,'account/google',credential='fixture')
             self.assertEqual(verify.call_args.args[-1],info['client'])
-            self.assertEqual(self.post(c,'account/profile')['name'],'google:123')
+            self.assertEqual(self.post(c,'account/profile'),{'name':'google:123','displayName':'Ananya'})
             with self.assertRaises(HTTPError):self.post(c,'account/google',credential='fixture')
 if __name__=='__main__':unittest.main()

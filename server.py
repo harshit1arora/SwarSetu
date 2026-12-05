@@ -255,7 +255,10 @@ def account(db, action, data, cookie_header):
         owner='google:'+identity['sub']
         if db.execute("SELECT 1 FROM mobile_users WHERE owner=?",(owner,)).fetchone():
             raise ValueError("Sign in with your registered mobile and MPIN.")
-        display_name=identity.get('given_name') or identity.get('name')
+        display_name=identity.get('given_name')
+        if not isinstance(display_name,str) or not display_name.strip():
+            parts=str(identity.get('name') or '').split()
+            display_name=parts[0] if parts else None
         if isinstance(display_name,str) and display_name.strip():
             db.execute('INSERT INTO profile_names(owner,display_name) VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET display_name=excluded.display_name',
                        (owner,display_name.strip()[:100]))
