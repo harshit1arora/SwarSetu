@@ -409,3 +409,14 @@ button.submit-account,#approve,.desk #start,.desk #mic:enabled {background:#185f
 :root .site-footer,:root[data-theme=dark] .site-footer {--footer-paper:#10282e;--footer-type:#edf7ea;--footer-muted:#bed5ca;background:var(--footer-paper)}
 .footer-signature strong {font-size:17cqw}
 @media(max-width:720px){.landing-hero{gap:24px;padding:24px 18px}.call-preview{padding:16px}.hero-copy>p{font-size:1rem}.hero-copy .hero-kicker{margin-bottom:12px}.hero-actions{gap:14px}.voice-orbit{height:100px}}
+
+/* Set native picker foreground and background together, including its popup. */
+:root {--picker-bg:#edf5ef;--picker-ink:#133b39;--picker-border:#78988d}
+:root[data-theme=dark] {--picker-bg:#193a3c;--picker-ink:#edf8f0;--picker-border:#789e92}
+:root .utility #site-language,:root .desk #lang {
+  color-scheme:light;color:var(--picker-ink);background-color:var(--picker-bg);
+  border:1px solid var(--picker-border);cursor:pointer;
+}
+:root[data-theme=dark] :is(#site-language,#lang) {color-scheme:dark}
+:is(#site-language,#lang) option {color:var(--picker-ink);background-color:var(--picker-bg)}
+:is(#site-language,#lang):focus-visible {outline:3px solid #39ad91;outline-offset:2px}
