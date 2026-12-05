@@ -443,3 +443,7 @@ p a:any-link,.source a:any-link {font-weight:650}
 .footer-credit a {border:1px solid #57736d;border-radius:30px;padding-inline:15px}
 @media(max-width:840px){.footer-shell {grid-template-columns:minmax(0,1fr);gap:26px}}
 @media(max-width:700px){.footer-credit {display:flex;justify-content:space-between;gap:10px}.footer-identity img{width:43px;height:43px}}
+
+.mainnav .brand-lockup {display:grid;gap:3px;font:inherit;letter-spacing:inherit;line-height:1}
+.mainnav .brand-lockup small {color:#bed5ca;font-family:inherit;font-size:clamp(10px,1vw,12px);font-weight:550;line-height:1.2;letter-spacing:.015em;white-space:nowrap}
+

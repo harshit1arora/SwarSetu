@@ -6,7 +6,7 @@ async function accountRequest(action, data={}) {
 }
 (()=>{
   const nav=document.querySelector('#site-nav');
-  nav.innerHTML='<div class="utility"><div><a href="/">Personal banking</a><span>Independent banking demo</span><button id="theme" type="button"></button></div></div><nav class="mainnav" aria-label="Main navigation"><a class="wordmark" href="/"><img class="brand-glyph" src="/swarsetu.svg" alt="" width="40" height="40">SwarSetu</a><a href="/desk">Call desk</a><details><summary>Card services</summary><div class="drop"><a href="/desk">Report a lost card</a><a href="/bank" target="_blank" rel="noopener">Approve a card block ↗</a></div></details><a class="account-link" href="/account">Login</a></nav>';
+  nav.innerHTML='<div class="utility"><div><a href="/">Personal banking</a><span>Independent banking demo</span><button id="theme" type="button"></button></div></div><nav class="mainnav" aria-label="Main navigation"><a class="wordmark" href="/"><img class="brand-glyph" src="/swarsetu.svg" alt="" width="40" height="40"><span class="brand-lockup">SwarSetu<small>Powered by AU Bank</small></span></a><a href="/desk">Call desk</a><details><summary>Card services</summary><div class="drop"><a href="/desk">Report a lost card</a><a href="/bank" target="_blank" rel="noopener">Approve a card block ↗</a></div></details><a class="account-link" href="/account">Login</a></nav>';
   if (document.body.classList.contains('landing')) {
     const menu = nav.querySelector('.mainnav details');
     menu.querySelector('summary').textContent = 'Explore';
