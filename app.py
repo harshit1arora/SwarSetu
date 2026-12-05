@@ -3,10 +3,12 @@ from email.message import Message
 from io import BytesIO
 from flask import Flask, Response, request
 from server import Handler, init
+import inbound
 
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 8000
 init()
+inbound.install(app)
 
 
 class RequestAdapter(Handler):

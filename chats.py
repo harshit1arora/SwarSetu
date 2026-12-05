@@ -1,8 +1,13 @@
 """Account-owned, append-only chat transcripts for the local sandbox."""
 import time
+import hashlib
+import os
+import secrets
 
 def create_tables(db):
     db.executescript("""
+        CREATE TABLE IF NOT EXISTS phone_pairs(chat TEXT PRIMARY KEY, digest TEXT UNIQUE, expires REAL,
+            sid TEXT UNIQUE, next_step TEXT, last_step TEXT, response TEXT);
         CREATE TABLE IF NOT EXISTS chats(id TEXT PRIMARY KEY, owner TEXT NOT NULL, created REAL NOT NULL);
         CREATE INDEX IF NOT EXISTS chat_owner ON chats(owner,created DESC);
         CREATE TABLE IF NOT EXISTS messages(seq INTEGER PRIMARY KEY, chat TEXT NOT NULL, role TEXT NOT NULL,
@@ -31,6 +36,12 @@ def dispatch(db,action,data,owner,run,languages):
             'mix':'नमस्ते। मैं स्वरसेतु, आपकी demo banking assistant हूँ। बताइए, आपकी banking query में मैं कैसे मदद कर सकती हूँ?'
         }[data.get('lang','en')]
         record(db,result['call'],'assistant',greeting)
+        number=os.getenv('TWILIO_PHONE_NUMBER')
+        if number and os.getenv('TWILIO_AUTH_TOKEN') and data.get('lang','en') in ('en','hi','mix'):
+            code=f'{secrets.randbelow(10**10):010d}'
+            db.execute('INSERT INTO phone_pairs(chat,digest,expires) VALUES(?,?,?)',
+                       (result['call'],hashlib.sha256(code.encode()).hexdigest(),time.time()+300))
+            result.update(phoneNumber=number,phoneCode=code)
         result['greeting']=greeting
         return result
     if action=='login':

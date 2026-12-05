@@ -168,6 +168,8 @@ def api(db, path, a):
     explicit_request=re.search(r'(?:debit )?card (?:ko )?(?:rok|band|block|freeze) (?:do|karo|kar|dijiye|karwa)|(?:डेबिट )?कार्ड (?:को )?(?:बंद|ब्लॉक) (?:कर|कीजिए)',t)
     if explicit_request and not educational and not re.search(r'\b(?:mat|nahi|nahin)\b|नहीं|मत',t):
         intent='block'
+    if lang=='mix' and re.search(r'replacement|naya card',t) and re.search(r'kitne din|kab tak|kab milega',t):
+        intent='delivery'
     if regional:
         card_subject=card_subject or has('noun')
         educational=educational or has('how') or has('hypothetical')

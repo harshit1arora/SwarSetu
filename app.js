@@ -131,6 +131,9 @@ function callDesk() {
   el('start').onclick=async()=>{
     try{
       prepareAudio();el('start').disabled=true;const s=await api('start',{lang:el('lang').value});call=s.call;
+      const dial=el('dial-info');
+      dial.hidden=!s.phoneNumber;
+      if(s.phoneNumber)dial.textContent='Dial '+s.phoneNumber+' and enter '+s.phoneCode+' within 5 minutes. Keep this chat open.';
       el('code').textContent=s.code;el('pin').textContent=s.pin;el('log').replaceChildren();lastState='idle';
       controls(true);
       say(s.greeting);

@@ -38,3 +38,11 @@ Run a separate test server on port 8772 with a disposable SQLite database. Set S
 The call desk, wallet and history require an active account session. Use **＋ New chat** to close the active call and start a fresh one. **Chat history** contains the account’s greetings, turns, cited AU links and block receipts. The server stores these in the SQLite file passed to --db (sandbox.sqlite3 by default). Pre-login demo sessions have no verified owner and are not assigned to an account. Audio input is not recorded by the application.
 
 Google Identity Services is optional. Create a **Web application** OAuth client in your Google Cloud project, configure its consent screen, and add the exact sandbox origin under Authorized JavaScript origins (e.g. http://localhost:8765 when using localhost). Set GOOGLE_CLIENT_ID to the public web client ID before launching the server. No client secret is needed. Password login works independently. The server verifies Google’s signed ID token, audience, issuer, expiry and a one-use browser-bound nonce. It keys accounts by Google subject and keeps them separate from password accounts.
+
+## Dial-in demo
+
+Use a voice-capable Twilio number. In Vercel Production set `TWILIO_PHONE_NUMBER` to its E.164 number, `TWILIO_AUTH_TOKEN` to its owning account’s auth token (sensitive), and `PUBLIC_ORIGIN` to the exact public HTTPS origin with no trailing slash. Redeploy after changing environment variables.
+
+In the number’s Voice configuration set **A call comes in** to HTTP POST at `https://swarsetu-nine.vercel.app/phone/incoming`, and **Call status changes** to POST at `https://swarsetu-nine.vercel.app/phone/status`. Use the public domain that matches PUBLIC_ORIGIN. The server verifies Twilio's signature and called number before admitting the call.
+
+Sign in on the call desk, select English, Hindi or Hinglish and start a chat. Dial the displayed number and enter its single-use ten-digit phone code within five minutes. Keep the desk open. Speak your lost-card request, use **Open banking app** to approve the demo card, then return to the dialer and press **1** for the confirmation, receipt and replacement guidance. Caller ID alone does not identify or authorize a user. Hang up when finished. The browser desk remains available in all 13 languages.
