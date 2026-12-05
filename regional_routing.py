@@ -6,7 +6,7 @@ from pathlib import Path
 
 TERMS=json.loads(Path(__file__).with_name("routing_terms.json").read_text(encoding="utf8"))
 
-PRIORITY_LANGUAGES={"pa","ta","bn","as"}
+PRIORITY_LANGUAGES={"pa","ta","bn","as","te","gu","or"}
 
 def normalize(text):
     return unicodedata.normalize("NFC",text.casefold()).replace("\u200c","").replace("\u200d","")
