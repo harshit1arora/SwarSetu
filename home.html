@@ -1,33 +1,171 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="/swarsetu.svg" type="image/svg+xml"><title>SwarSetu · Personal banking guide</title><link rel="stylesheet" href="/style.css"></head>
-<body class="landing"><header id="site-nav"></header><script src="/languages.js"></script><script src="/home-locales.js"></script><script src="/nav.js"></script>
-<main class="portal">
-<div class="landing-hero"><div class="hero-copy"><p class="hero-kicker">SwarSetu / Voice banking</p>
-<h1>Your voice.<br><em>Your banking.</em></h1>
-<p>Ask about your balance, review a payment or report a lost demo card. Speak naturally in any of 13 languages.</p>
-<div class="hero-actions"><a class="portal-action" href="/desk">Open voice desk ↗</a><a href="#how">How it works ↓</a></div></div>
-<div class="call-stage"><div class="call-preview"><div class="preview-top"><img src="/swarsetu.svg" width="40" height="40" alt=""><span>SwarSetu<br><small>Sample conversation</small></span></div>
-<canvas class="voice-orbit" aria-hidden="true"></canvas>
-<div class="preview-script" aria-live="polite"><p id="sample-question">“I lost my debit card.”</p><p id="sample-answer">Open the sandbox wallet to select your card and approve the block.</p></div>
-<button type="button" id="next-sample">Next example →</button></div></div></div>
-<section id="services"><h2>Everyday services</h2><div class="service-links"><a href="/desk"><i aria-hidden="true" class="service-art art-debit"></i>Report a lost demo card <span>→</span></a><a href="/history"><i aria-hidden="true" class="service-art art-bubbles"></i>Open chat history <span>→</span></a><a href="https://www.au.bank.in/branch-locator"><i aria-hidden="true" class="service-art art-map"></i>Find an AU branch <span>↗</span></a></div></section>
-<section id="how" class="journey"><h2>From a call to a confirmation.</h2><ol>
-<li><strong>Open your desk</strong><p>Sign in to your sandbox account and choose your language.</p></li>
-<li><strong>Tell us what happened</strong><p>Use the microphone or type a message about your lost card.</p></li>
-<li><strong>Review the request</strong><p>Select the card in the separate wallet and approve the block.</p></li>
-<li><strong>Keep the receipt</strong><p>Get replacement guidance and revisit the confirmation in chat history.</p></li></ol></section>
-<section id="products"><div class="directory-head"><div><p class="folio">AU Bank directory</p><h2>Explore products</h2></div><label>Find a product<input type="search" id="product-search" placeholder="Try cards or deposits"></label></div>
-<div class="product-list">
-<a href="https://www.au.bank.in/personal-banking/savings-account"><small>Accounts</small><h3>Savings accounts ↗</h3><p>Explore everyday deposit accounts.</p></a>
-<a href="https://www.au.bank.in/personal-banking/term-deposits/fixed-deposits"><small>Deposits</small><h3>Fixed deposits ↗</h3><p>Compare term deposit options.</p></a>
-<a href="https://www.au.bank.in/personal-banking/debit-cards"><small>Cards</small><h3>Debit cards ↗</h3><p>Explore cards and their features.</p></a>
-<a href="https://www.au.bank.in/personal-banking/personal-loan"><small>Loans</small><h3>Personal loans ↗</h3><p>Review borrowing options and eligibility.</p></a>
-<a href="https://www.au.bank.in/personal-banking/digital-banking/au-0101-mobile-banking-app"><small>Digital banking</small><h3>AU 0101 ↗</h3><p>Explore mobile banking services.</p></a>
-<a href="https://www.au.bank.in/personal-banking/digital-banking/payments/upi"><small>Payments</small><h3>UPI payments ↗</h3><p>Learn about bank-to-bank payments.</p></a>
-<a href="https://www.au.bank.in/personal-banking/mutual-funds"><small>Investments</small><h3>Mutual funds ↗</h3><p>Browse investment information.</p></a>
-<a href="https://www.au.bank.in/personal-banking/life-insurance"><small>Insurance</small><h3>Life insurance ↗</h3><p>Explore protection and savings plans.</p></a>
-</div><p id="search-status" role="status"></p></section>
-<section id="calculator"><div><p class="folio">Planning tool</p><h2>Monthly EMI calculator</h2><p>Estimate a fixed-rate loan payment before fees. Enter an illustrative rate of your choice.</p></div>
-<form id="emi"><label>Loan amount (₹)<input name="principal" type="number" min="1" max="1000000000" step="1" value="500000" required></label><label>Annual rate (%)<input name="rate" type="number" min="0" max="100" step="any" value="10" required></label><label>Term (months)<input name="months" type="number" min="1" max="600" value="60" required></label><output aria-live="polite"></output></form></section>
-<section id="resources"><h2>Help and resources</h2><div class="service-links"><a href="https://www.au.bank.in/support/contact-us">Contact AU Bank ↗</a><a href="https://www.au.bank.in/blogs">Banking guides ↗</a><a href="https://www.au.bank.in/about-us/media-centre">Bank news ↗</a></div><p>Other banking services · <a href="https://www.au.bank.in/business-banking">Business</a> · <a href="https://www.au.bank.in/nri-banking">NRI</a> · <a href="https://www.au.bank.in/premium-banking">Premium</a></p></section>
-<section class="landing-faq"><h2>Before your first call</h2><details><summary>Can I try it without a microphone?</summary><p>Yes. Start a call and type into the conversation field. The assistant also lets you replay its last reply.</p></details><details><summary>Does a demo approval block my real card?</summary><p>The wallet contains sandbox cards. For a real lost card, contact AU Bank through its official support channels.</p></details><details><summary>Where can I find an earlier conversation?</summary><p>View saved conversations and receipts in your account. <a href="/history">Chat history</a></p></details></section></main><script src="/home.js"></script></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="/swarsetu.svg" type="image/svg+xml"><title>SwarSetu · Personal banking guide</title><meta name="description" content="Voice banking in your own language. Ask about a balance or block a lost demo card by speaking."><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/css/landing.css"></head>
+<body class="home"><header id="site-nav"></header><script src="/languages.js"></script><script src="/nav.js"></script>
+<main class="home-main">
+
+<div class="hero" id="top" role="region" aria-labelledby="hero-title">
+  <div class="hero-copy">
+    <h1 id="hero-title" class="display" data-i18n-accent="heroTitle" data-reveal>Bank in your own <em class="accent">voice</em>.</h1>
+    <p class="hero-lede" data-i18n="heroLede" data-reveal style="--d:1">Ask about a balance or block a lost demo card, just by speaking, in 13 Indian languages.</p>
+    <div class="hero-actions" data-reveal style="--d:2">
+      <a class="btn-primary" href="/desk" data-i18n="ctaDesk">Open voice desk</a>
+      <a class="text-link" href="#how" data-i18n="ctaHow">See how it works</a>
+    </div>
+  </div>
+  <div class="hero-visual" role="img" data-i18n-aria="heroAlt" aria-label="A phone handset sends letters from many Indian scripts into a debit card.">
+    <svg class="hero-fallback" viewBox="0 0 840 580" aria-hidden="true">
+      <g class="fb-handset" transform="translate(150 340) rotate(-28)">
+        <path d="M34 -96C-12 -52 -20 52 34 96"/>
+        <rect x="24" y="-122" width="58" height="42" rx="15"/>
+        <rect x="24" y="80" width="58" height="42" rx="15"/>
+      </g>
+      <polyline class="fb-path" points="245,395 290,340 330,392 372,330 414,378 456,318 500,358 545,300"/>
+      <g class="fb-letters">
+        <text x="290" y="328" font-size="34">अ</text>
+        <text x="334" y="420" font-size="30">ক</text>
+        <text x="372" y="316" font-size="36">த</text>
+        <text x="418" y="410" font-size="28">ગ</text>
+        <text x="458" y="304" font-size="32">ਪ</text>
+        <text x="504" y="392" font-size="26">ಕ</text>
+      </g>
+      <g transform="translate(470 150) rotate(-8)">
+        <rect class="fb-card" width="320" height="202" rx="22"/>
+        <rect x="34" y="62" width="50" height="38" rx="7" fill="#D8B878"/>
+        <g class="fb-mark"><path d="M104 70a14 14 0 0 1 0 22"/><path d="M114 63a24 24 0 0 1 0 36"/><path d="M124 56a34 34 0 0 1 0 50"/></g>
+        <g class="fb-dots"><circle cx="40" cy="150" r="5"/><circle cx="56" cy="150" r="5"/><circle cx="72" cy="150" r="5"/><circle cx="88" cy="150" r="5"/><circle cx="118" cy="150" r="5"/><circle cx="134" cy="150" r="5"/><circle cx="150" cy="150" r="5"/><circle cx="166" cy="150" r="5"/></g>
+        <text class="fb-rupee" x="262" y="104" font-size="64">₹</text>
+      </g>
+    </svg>
+    <canvas class="orb-canvas" aria-hidden="true"></canvas>
+  </div>
+</div>
+
+<div class="demo" id="demo" role="region" aria-labelledby="demo-title">
+  <div class="demo-head">
+    <h2 id="demo-title" class="section-title" data-i18n="demoTitle" data-reveal>Talk the way you talk.</h2>
+    <div class="demo-cases" role="tablist" data-i18n-aria="demoGroup" aria-label="Use cases" data-reveal style="--d:1">
+      <button type="button" role="tab" id="uc-lost" data-case="Lost" aria-controls="demo-panel" aria-selected="true" data-i18n="ucLost">Lost card</button>
+      <button type="button" role="tab" id="uc-balance" data-case="Balance" aria-controls="demo-panel" aria-selected="false" tabindex="-1" data-i18n="ucBalance">Balance</button>
+      <button type="button" role="tab" id="uc-txns" data-case="Txns" aria-controls="demo-panel" aria-selected="false" tabindex="-1" data-i18n="ucTxns">Last transactions</button>
+      <button type="button" role="tab" id="uc-emi" data-case="Emi" aria-controls="demo-panel" aria-selected="false" tabindex="-1" data-i18n="ucEmi">EMI / loan</button>
+      <button type="button" role="tab" id="uc-fd" data-case="Fd" aria-controls="demo-panel" aria-selected="false" tabindex="-1" data-i18n="ucFd">Fixed deposit</button>
+      <button type="button" role="tab" id="uc-human" data-case="Human" aria-controls="demo-panel" aria-selected="false" tabindex="-1" data-i18n="ucHuman">Talk to a person</button>
+    </div>
+  </div>
+  <div class="demo-body" data-reveal style="--d:2">
+    <div class="demo-script" id="demo-panel" role="tabpanel" aria-labelledby="uc-lost" aria-live="polite">
+      <p class="demo-line"><span class="demo-who" data-i18n="demoYou">You</span><span class="demo-text" id="demo-caller">I lost my debit card.</span></p>
+      <p class="demo-line demo-reply"><span class="demo-who">SwarSetu</span><span class="demo-text" id="demo-reply">I can help. Open your wallet, pick the card and confirm the block.</span></p>
+    </div>
+    <button type="button" class="demo-next" data-i18n="demoNext">Next example</button>
+  </div>
+</div>
+
+<div class="examples" id="examples" role="region" aria-labelledby="examples-title">
+  <div class="examples-pin">
+    <div class="examples-head">
+      <h2 id="examples-title" class="section-title" data-i18n="cardsTitle" data-reveal>Say it however it comes out.</h2>
+      <p class="examples-note" data-i18n="cardsNote" data-reveal style="--d:1">Example requests and promises, each in a different language.</p>
+    </div>
+    <div class="examples-stage">
+      <div class="examples-track">
+        <article class="ex-card" data-line="exBlock" data-topic="topicBlock" style="--r:-3deg;--tone:var(--tone-1)">
+          <div class="ex-visual ex-lock" aria-hidden="true">
+            <svg viewBox="0 0 160 110"><rect class="lk-card" x="8" y="30" width="104" height="66" rx="10"/><rect class="lk-chip" x="22" y="50" width="20" height="15" rx="3"/><path class="lk-shackle" d="M110 56v-12a14 14 0 0 1 28 0v12"/><rect class="lk-body" x="100" y="54" width="48" height="40" rx="8"/></svg>
+          </div>
+          <p class="ex-line" lang="hi">मेरा कार्ड ब्लॉक कर दीजिए।</p>
+          <p class="ex-label">हिन्दी · Card block</p>
+        </article>
+        <article class="ex-card" data-line="exBalance" data-topic="topicBalance" style="--r:2.5deg;--tone:var(--tone-2)">
+          <div class="ex-visual" aria-hidden="true"><p class="ex-count" data-to="48250">₹48,250</p></div>
+          <p class="ex-line" lang="en">What’s my available balance?</p>
+          <p class="ex-label">English · Balance</p>
+        </article>
+        <article class="ex-card" data-line="exEmi" data-topic="topicEmi" style="--r:-1.5deg;--tone:var(--tone-3)">
+          <div class="ex-visual ex-ring" aria-hidden="true">
+            <svg viewBox="0 0 120 120"><circle class="rg-track" cx="60" cy="60" r="44"/><circle class="rg-fill" cx="60" cy="60" r="44" pathLength="100" transform="rotate(-90 60 60)"/><text x="60" y="67">9/12</text></svg>
+          </div>
+          <p class="ex-line" lang="ta">என் அடுத்த EMI எவ்வளவு?</p>
+          <p class="ex-label">தமிழ் · EMI</p>
+        </article>
+        <article class="ex-card ex-info" data-line="infoLanguages" data-topic="topicLanguages" style="--r:3deg;--tone:var(--tone-4)">
+          <div class="ex-visual ex-morph" aria-hidden="true"><span lang="hi">नमस्ते</span><span lang="bn">নমস্কার</span><span lang="ta">வணக்கம்</span><span lang="gu">નમસ્તે</span><span lang="te">నమస్కారం</span><span lang="pa">ਸਤ ਸ੍ਰੀ ਅਕਾਲ</span></div>
+          <p class="ex-line" lang="mr">13 भारतीय भाषा, हिंग्लिशसारख्या मिश्र बोलीसह.</p>
+          <p class="ex-label">मराठी · Languages</p>
+        </article>
+        <article class="ex-card ex-info" data-line="infoApproval" data-topic="topicApproval" style="--r:-2.5deg;--tone:var(--tone-5)">
+          <div class="ex-visual ex-approve" aria-hidden="true">
+            <svg viewBox="0 0 200 120"><rect class="ap-panel" x="30" y="18" width="140" height="84" rx="16"/><rect class="ap-button" x="52" y="62" width="96" height="26" rx="13"/><path class="ap-check" d="M88 75l8 8 16-16" pathLength="1"/><circle class="ap-ring" cx="132" cy="75" r="16"/><path class="ap-finger" d="M140 112v-28a7 7 0 0 1 14 0v14"/><rect class="ap-line" x="50" y="34" width="80" height="6" rx="3"/><rect class="ap-line" x="50" y="46" width="52" height="6" rx="3"/></svg>
+          </div>
+          <p class="ex-line" lang="bn">আপনার অনুমোদন ছাড়া কিছুই হয় না।</p>
+          <p class="ex-label">বাংলা · Your approval</p>
+        </article>
+        <article class="ex-card ex-info" data-line="infoHuman" data-topic="topicHuman" style="--r:1.5deg;--tone:var(--tone-6)">
+          <div class="ex-visual ex-handoff" aria-hidden="true">
+            <svg viewBox="0 0 200 100"><line class="hf-line" x1="58" y1="50" x2="142" y2="50"/><g class="hf-phone"><path d="M40 24C26 38 26 62 40 76"/><rect x="34" y="14" width="22" height="16" rx="6"/><rect x="34" y="70" width="22" height="16" rx="6"/></g><circle class="hf-dot" cx="58" cy="50" r="5"/><g class="hf-head"><path d="M148 58v-10a22 22 0 0 1 44 0v10"/><rect x="142" y="52" width="12" height="22" rx="5"/><rect x="186" y="52" width="12" height="22" rx="5"/><path d="M192 74c0 9-8 13-20 13"/></g></svg>
+          </div>
+          <p class="ex-line" lang="hi-Latn">Kabhi bhi asli insaan se baat kariye, poore context ke saath.</p>
+          <p class="ex-label">Hinglish · Real person</p>
+        </article>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="ribbon" id="how" role="region" aria-labelledby="how-title">
+  <div class="ribbon-pin">
+    <div class="ribbon-head">
+      <div>
+        <h2 id="how-title" class="section-title" data-i18n="ribbonTitle" data-reveal>From a messy sentence to a clear request.</h2>
+        <p class="ribbon-lede" data-i18n="ribbonLede" data-reveal style="--d:1">Scroll to follow one call through SwarSetu.</p>
+      </div>
+    </div>
+    <div class="ribbon-band">
+      <div class="rb-in">
+        <p class="rb-label" data-i18n="ribbonCaller">Caller</p>
+        <canvas class="rb-wave" aria-hidden="true"></canvas>
+        <p class="rb-words">Yeah, my card... actually my debit card is lost, block it please</p>
+      </div>
+      <div class="rb-flow" aria-hidden="true"></div>
+      <div class="rb-engine">
+        <div class="rb-node"><img src="/swarsetu.svg" alt="" width="34" height="34"><span>SwarSetu</span></div>
+        <ul class="rb-tags">
+          <li data-at=".48"><span data-i18n="tagLanguage">Language</span>: <b class="rb-language">English</b></li>
+          <li data-at=".56"><span data-i18n="tagIntent">Intent</span>: <b data-i18n="valueBlock">Block card</b></li>
+          <li data-at=".64"><span data-i18n="tagCorrection">Correction</span>: <b data-i18n="valueDebit">Debit card</b></li>
+          <li data-at=".72" class="rb-tag-approval" data-i18n="tagApproval">Needs your approval</li>
+        </ul>
+      </div>
+      <div class="rb-flow rb-flow-out" aria-hidden="true"></div>
+      <div class="rb-out">
+        <div class="rb-confirm">
+          <p data-i18n="confirmBlock">Block debit card ending 4821?</p>
+          <div class="rb-actions"><span class="rb-approve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="approve">Approve</span></span><span class="rb-cancel" data-i18n="cancel">Cancel</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="closing" role="region" aria-labelledby="closing-title">
+  <h2 id="closing-title" class="display" data-i18n="closingTitle" data-reveal>Lost a card? Just say so.</h2>
+  <div class="closing-visual ex-lock" aria-hidden="true" data-reveal style="--d:1">
+    <svg viewBox="0 0 160 110"><rect class="lk-card" x="8" y="30" width="104" height="66" rx="10"/><rect class="lk-chip" x="22" y="50" width="20" height="15" rx="3"/><path class="lk-shackle" d="M110 56v-12a14 14 0 0 1 28 0v12"/><rect class="lk-body" x="100" y="54" width="48" height="40" rx="8"/></svg>
+  </div>
+  <a class="btn-primary" href="/desk" data-i18n="ctaDesk" data-reveal style="--d:2">Open voice desk</a>
+</div>
+
+</main>
+<footer class="home-footer">
+  <a class="home-footer-brand" href="/">SwarSetu</a>
+  <nav aria-label="Footer">
+    <a href="/explore#products" data-i18n="footProducts">Products</a>
+    <a href="/explore#calculator" data-i18n="footEmi">EMI calculator</a>
+    <a href="/explore#faq" data-i18n="footFaq">FAQ</a>
+    <a href="https://www.au.bank.in/branch-locator" data-i18n="footBranch">Find an AU branch</a>
+    <a href="https://www.au.bank.in/support/contact-us" data-i18n="footHelp">Help</a>
+    <a href="/history" data-i18n="footHistory">Chat history</a>
+  </nav>
+  <p data-i18n="footNote">A voice banking sandbox. All balances, cards and transactions are synthetic.</p>
+</footer>
+<script src="/home.js"></script></body></html>
