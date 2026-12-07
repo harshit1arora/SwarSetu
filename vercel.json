@@ -1,5 +1,5 @@
 {
   "framework": "flask",
   "buildCommand": "python3 setup_model.py",
-  "functions": {"app.py": {"includeFiles": "{model/**,voices/**,css/**,public/**,*.json,*.html,*.css,*.js,*.jpg,*.svg,au-bank.png}"}}
+  "functions": {"app.py": {"excludeFiles": "public/{fonts/**,three.module.min.js,three.LICENSE.txt}", "includeFiles": "{model/**,voices/**,css/**,public/speech-sdk.js,*.json,*.html,*.css,*.js,*.jpg,*.svg,au-bank.png}"}}
 }
