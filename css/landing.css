@@ -21,6 +21,7 @@ body:is(.home,.workspace) {
   --wrap:min(1200px,calc(100% - 2 * var(--gutter)));
   --edge:max(var(--gutter),calc((100% - 1200px) / 2));
   --nav-h:84px;
+  --section-space:clamp(24px,3vw,44px);
   --nav-bg:#FBF8F2;
   --ease:cubic-bezier(.25,.7,.25,1);
   --picker-bg:var(--bg); --picker-ink:var(--ink); --picker-border:var(--line);
@@ -41,7 +42,7 @@ body:is(.home,.workspace) :focus-visible {outline:2px solid var(--accent);outlin
 /* Navigation: the floating pill bar from the main site, in the cream palette.
    home.js moves the language picker and theme button into the bar. */
 body:is(.home,.workspace) #site-nav {
-  position:sticky;top:8px;z-index:20;width:var(--wrap);margin:8px auto 0;padding:0;
+  position:sticky;top:8px;z-index:20;width:fit-content;max-width:calc(100% - 20px);margin:8px auto 0;padding:0;
   background:var(--nav-bg);color:var(--ink);border:1px solid var(--line);border-radius:18px;
   box-shadow:0 6px 24px #3a2a1514;
 }
@@ -106,7 +107,7 @@ body.home .text-link:hover {text-decoration-color:var(--accent)}
 /* Hero: copy and scene side by side, sized to fit one screen. */
 body.home .hero {
   display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center;
-  gap:clamp(16px,3vw,48px);min-height:calc(100svh - var(--nav-h));
+  gap:clamp(16px,3vw,48px);min-height:0;
   padding-block:clamp(12px,3vh,40px);
 }
 body.home .hero-lede {max-width:34ch;margin-top:24px;font-size:clamp(18px,1.4vw,20px);line-height:1.5;color:var(--muted)}
@@ -130,7 +131,7 @@ body.home .fb-rupee {font-family:var(--sans);font-weight:600;text-anchor:middle}
    left, the conversation on the right (stacked below 1024px). */
 body.home .demo {
   display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(28px,4vw,48px) clamp(24px,4vw,64px);align-items:start;
-  padding-block:clamp(56px,8vw,128px);border-top:1px solid var(--line);
+  padding-block:var(--section-space);border-top:1px solid var(--line);
 }
 @media (min-width:1024px) {
   body.home .demo {grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
@@ -173,10 +174,10 @@ body.home .demo-next:hover {border-bottom-color:var(--accent)}
 /* Example cards. Base layout is a sideways-scrolling row (no JS, reduced motion).
    With motion, home.js pins the section and moves the track with scroll. */
 body.home .examples {position:relative;border-top:1px solid var(--line)}
-body.home .examples-pin {padding-top:clamp(72px,9vw,140px)}
+body.home .examples-pin {padding-top:var(--section-space)}
 body.home .examples-head {display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 48px}
 body.home .examples-note {color:var(--muted);max-width:30ch}
-body.home .examples-stage {overflow:hidden;padding-block:clamp(32px,5vw,80px) clamp(64px,8vw,120px)}
+body.home .examples-stage {overflow:hidden;padding-block:20px 12px}
 body.home .examples-track {
   display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;
   padding:12px var(--edge) 24px;scrollbar-width:none;
@@ -193,24 +194,6 @@ body.home .ex-line {font-family:var(--sans);font-size:clamp(24px,2.1vw,34px);lin
 body.home .ex-line:not(:lang(en)) {letter-spacing:0;line-height:1.32}
 body.home .ex-info .ex-line {font-size:clamp(22px,1.8vw,29px)}
 body.home .ex-label {font-size:.9rem;color:var(--muted)}
-
-html.pin-cards body.home .examples-pin {
-  position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;
-  display:flex;flex-direction:column;justify-content:center;padding-top:var(--nav-h);
-}
-html.pin-cards body.home .examples-stage {overflow:visible;padding-block:clamp(36px,5vh,64px) 0}
-html.pin-cards body.home .examples-track {
-  overflow:visible;scroll-snap-type:none;width:max-content;gap:clamp(22px,2.6vw,48px);
-  padding:40px var(--edge);will-change:transform;
-  transform:translate3d(var(--x,0px),var(--y,0px),0) rotate(-3deg);
-}
-html.pin-cards body.home .ex-card {
-  width:clamp(280px,24vw,370px);min-height:clamp(330px,46vh,430px);
-  transform:translateY(-34px) rotate(var(--r));transition:transform .22s var(--ease);
-}
-html.pin-cards body.home .ex-card:nth-child(even) {transform:translateY(34px) rotate(var(--r))}
-html.pin-cards body.home .ex-card.is-focus {transform:translateY(-44px) rotate(0deg)}
-html.pin-cards body.home .ex-card.is-focus:nth-child(even) {transform:translateY(24px) rotate(0deg)}
 
 /* a. Card block: the padlock closes. */
 body.home .ex-lock svg {width:min(100%,200px)}
@@ -248,7 +231,7 @@ body.home .hf-head {transform-box:fill-box;transform-origin:center}
 /* Voice ribbon: caller line -> SwarSetu -> confirmation. home.js drives --p with scroll;
    without it everything is shown in its final state. */
 body.home .ribbon {position:relative;border-top:1px solid var(--line)}
-body.home .ribbon-pin {padding-block:clamp(72px,9vw,140px)}
+body.home .ribbon-pin {padding-block:var(--section-space)}
 body.home .ribbon-head {display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:20px 48px}
 body.home .ribbon-lede {margin-top:14px;color:var(--muted)}
 body.home .ribbon-tabs {display:flex;gap:4px 22px}
@@ -299,18 +282,11 @@ body.home .ribbon.approved .rb-approve {box-shadow:0 0 0 5px color-mix(in srgb,v
 body.home .ribbon.approved .rb-approve svg {width:18px}
 
 /* Pinned ribbon: hidden pieces wait for their scroll position. */
-html.pin-ribbon body.home .ribbon-pin {
-  position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;padding-block:var(--nav-h) 0;
-  display:flex;flex-direction:column;justify-content:center;
-}
-html.pin-ribbon body.home .rb-words span.w-hidden {opacity:.12}
-html.pin-ribbon body.home .rb-tags li:not(.on) {opacity:0;transform:translateY(8px) scale(.96)}
-html.pin-ribbon body.home .ribbon:not(.confirm) .rb-confirm {opacity:0;transform:translateX(16px)}
 
 /* Closing call to action: big line left, button pushed right. */
 body.home .closing {
-  display:flex;flex-direction:column;align-items:center;text-align:center;gap:clamp(24px,3.5vw,40px);
-  padding-block:clamp(80px,12vw,200px);border-top:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:clamp(12px,2vw,24px);
+  padding-block:var(--section-space);border-top:1px solid var(--line);
 }
 body.home .closing .display {max-width:14ch}
 body.home .closing-visual svg {display:block;width:clamp(140px,14vw,190px)}
@@ -384,7 +360,7 @@ body.home .home-footer p {grid-column:1/-1;margin:0;padding-top:18px;border-top:
 @media (max-width:820px) {
   body:is(.home,.workspace) {font-size:16px}
   body:is(.home,.workspace) {--nav-h:128px}
-  body.home .hero {grid-template-columns:1fr;align-content:center;min-height:calc(100svh - var(--nav-h));padding-block:4px 24px;gap:4px}
+  body.home .hero {grid-template-columns:1fr;align-content:center;min-height:0;padding-block:4px 24px;gap:4px}
   body.home .hero-visual {order:-1;aspect-ratio:1.6}
   body:is(.home,.workspace) #site-nav .mainnav {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 4px;padding:7px 8px}
   body:is(.home,.workspace) #site-nav .wordmark {grid-area:1/1/2/3;font-size:clamp(21px,6vw,27px);gap:6px}
@@ -396,13 +372,10 @@ body.home .home-footer p {grid-column:1/-1;margin:0;padding-top:18px;border-top:
   body:is(.home,.workspace) #site-nav .nav-preferences {grid-area:2/3;gap:3px}
   body:is(.home,.workspace) #site-nav .mainnav>details summary {padding-left:0;max-width:none}
   /* Phones: the bar uses nearly the full width so its second row fits on one line. */
-  body:is(.home,.workspace) #site-nav {width:calc(100% - 16px)}
+  body:is(.home,.workspace) #site-nav {width:min(540px,calc(100% - 16px))}
   body:is(.home,.workspace) #site-nav #site-language {max-width:clamp(70px,22vw,110px);font-size:13px;padding-inline:4px}
   body:is(.home,.workspace) #site-nav #theme {width:36px;height:36px;min-height:36px;font-size:18px}
-  html.pin-cards body.home .ex-card {width:min(74vw,320px);min-height:min(52svh,380px);padding:22px}
-  html.pin-cards body.home .ex-card,html.pin-cards body.home .ex-card:nth-child(even) {transform:translateY(-14px) rotate(var(--r))}
-  html.pin-cards body.home .ex-card:nth-child(even) {transform:translateY(14px) rotate(var(--r))}
-  html.pin-cards body.home .ex-card.is-focus,html.pin-cards body.home .ex-card.is-focus:nth-child(even) {transform:translateY(0) rotate(0deg)}
+
   body.home .ex-visual {min-height:90px}
   body.home .ribbon-band {grid-template-columns:1fr;gap:0;padding-block:20px}
   body.home .rb-flow {width:2px;height:22px;justify-self:center;margin-block:6px;
@@ -418,10 +391,7 @@ body.home .home-footer p {grid-column:1/-1;margin:0;padding-top:18px;border-top:
   body.home .rb-confirm {padding:16px 18px}
   body.home .rb-confirm p {font-size:19px}
   body.home .rb-actions {margin-top:12px}
-  html.pin-ribbon body.home .ribbon-head .section-title {font-size:32px}
-  html.pin-ribbon body.home .ribbon-lede {display:none}
-  html.pin-ribbon body.home .ribbon-band {margin-top:16px}
-  html.pin-ribbon body.home .ribbon:not(.confirm) .rb-confirm {transform:translateY(12px)}
+
   body.home .home-footer {grid-template-columns:1fr}
   body.home .home-footer nav {justify-content:flex-start}
 }
@@ -503,3 +473,7 @@ body.workspace .desk .intro p {max-width:46ch;margin:14px 0 0;color:#e0cfc0;line
   .desk-resonator {inset:0 0 0 auto;width:20%;mask-image:linear-gradient(90deg,transparent,#000 38%)}
   .sound-disc {width:135px;left:120%;top:35%}
 }
+body.home :is(.hero,.demo,.ribbon-head,.examples-head,.closing) {overflow-wrap:anywhere}
+body.home :is(.hero,.demo,.ribbon-head,.examples-head)>* {min-width:0}
+body.home .examples-track {scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+body.home .examples-track::-webkit-scrollbar {display:block;height:6px}

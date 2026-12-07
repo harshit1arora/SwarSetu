@@ -351,73 +351,26 @@
     ribbon.style.setProperty('--flow', p.toFixed(3));
   }
 
-  // ---- Pinned sections: scroll position drives both, smoothed with rAF --------------
-  const pinned = motion;
-  let cardTravel = 0, cardTarget = 0, cardNow = 0, ribbonTarget = 0;
-  let running = false, ribbonOn = false;
-  const narrow = matchMedia('(max-width: 820px)');
-  const progress = section => {
-    const box = section.getBoundingClientRect();
-    const room = box.height - innerHeight;
-    return room > 0 ? Math.min(1, Math.max(0, -box.top / room)) : 0;
-  };
-  function measure() {
-    if (!pinned) return;
-    const visible = examples.querySelector('.examples-pin').clientWidth;
-    cardTravel = Math.max(0, track.scrollWidth - visible);
-    // Mobile pins for a shorter scroll distance; the cards still travel all the way.
-    examples.style.height = `calc(100svh + ${Math.round(cardTravel * (narrow.matches ? 0.55 : 0.85))}px)`;
-    ribbon.style.height = narrow.matches ? '230svh' : '280svh';
-    onScroll();
-  }
-  function onScroll() {
-    cardTarget = progress(examples);
-    ribbonTarget = progress(ribbon);
-    if (!running) { running = true; requestAnimationFrame(tick); }
-  }
-  function tick(now) {
-    // Light easing: close a quarter of the gap per frame, snap when near.
-    cardNow += (cardTarget - cardNow) * 0.25;
-    if (Math.abs(cardTarget - cardNow) < 0.0005) cardNow = cardTarget;
-    ribbonP += (ribbonTarget - ribbonP) * 0.25;
-    if (Math.abs(ribbonTarget - ribbonP) < 0.0005) ribbonP = ribbonTarget;
-
-    const x = -cardNow * cardTravel;
-    track.style.setProperty('--x', x.toFixed(1) + 'px');
-    // A gentle diagonal: the row rises as it travels.
-    track.style.setProperty('--y', ((0.5 - cardNow) * (narrow.matches ? 24 : 70)).toFixed(1) + 'px');
-    const middle = innerWidth / 2;
-    let focus = null, best = Infinity;
-    for (const card of cards) {
-      const box = card.getBoundingClientRect();
-      const d = Math.abs(box.left + box.width / 2 - middle);
-      if (d < best) { best = d; focus = card; }
-    }
-    cards.forEach(card => card.classList.toggle('is-focus', card === focus));
-
-    ribbonApply(false);
-    if (ribbonOn) ribbonDraw(now);
-    const settled = cardNow === cardTarget && ribbonP === ribbonTarget;
-    // Keep drawing while the ribbon is on screen so its live bars wiggle.
-    if (!settled || (ribbonOn && ribbonP > 0.03 && ribbonP < 0.38)) requestAnimationFrame(tick);
-    else running = false;
-  }
-  if (pinned) {
-    root.classList.add('pin-cards', 'pin-ribbon');
-    addEventListener('scroll', onScroll, {passive: true});
-    addEventListener('resize', measure);
-    new IntersectionObserver(([e]) => { ribbonOn = e.isIntersecting; if (ribbonOn) onScroll(); }).observe(ribbon);
-    new MutationObserver(() => ribbonDraw(performance.now())).observe(root, {attributes: true, attributeFilter: ['data-theme']});
-  }
-
-  // ---- First paint -------------------------------------------------------------------
+  // Play the walkthrough in place when it comes into view.
   render(code);
-  if (pinned) {
-    measure();
-    if (document.fonts) document.fonts.ready.then(measure);
-    rerenders.push(() => requestAnimationFrame(measure));   // Card widths change with language.
+  const redrawRibbon = () => ribbonDraw(performance.now());
+  new ResizeObserver(redrawRibbon).observe(wave);
+  new MutationObserver(redrawRibbon).observe(root, {attributes:true, attributeFilter:['data-theme']});
+  if (motion) {
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      const start = performance.now();
+      function advance(now) {
+        ribbonP = Math.min(1, (now - start) / 1800);
+        ribbonApply(false);
+        ribbonDraw(now);
+        if (ribbonP < 1) requestAnimationFrame(advance);
+      }
+      requestAnimationFrame(advance);
+    });
+    observer.observe(wave);
   }
-  if (!pinned) new ResizeObserver(() => ribbonDraw(performance.now())).observe(wave);
 
   // ---- Hero scene: load Three.js only when the hero is on screen and WebGL works ------
   const visual = document.querySelector('.hero-visual');
