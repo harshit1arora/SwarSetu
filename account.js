@@ -26,7 +26,7 @@ accountForm.onsubmit=async event=>{
 };
 
 function accountLabels(){
-  const pack=SWAR_LANGUAGES[document.querySelector('#site-language').value];
+  const pack=SWAR_LANGUAGES[document.querySelector('#site-language').value] || SWAR_LANGUAGES.en;
   accountForm.username.parentElement.firstChild.textContent=pack.username || 'Sandbox username';
   accountForm.password.parentElement.firstChild.textContent=pack.password || 'Password';
   const create=accountMode==='signup';
@@ -51,9 +51,15 @@ async function googleSignIn(){
   const sdk=document.createElement('script');
   sdk.src='https://accounts.google.com/gsi/client';sdk.async=true;
   sdk.onload=()=>{
-    google.accounts.id.initialize({client_id:config.client,nonce:config.nonce,callback:async ({credential})=>{
-      try{await accountRequest('google',{credential});location.assign('/desk');}
-      catch(e){document.getElementById('account-message').textContent=e.message;}
+    const status=document.getElementById('google-status');
+    google.accounts.id.initialize({client_id:config.client,nonce:config.nonce,use_fedcm_for_button:true,callback:async ({credential})=>{
+      status.textContent='Signing in…';
+      try{
+        const account=await accountRequest('google',{credential});
+        const profile=await accountRequest('profile');
+        if(!profile.name || profile.name!==account.name)throw Error('Your session could not be saved. Allow cookies for this site and try again.');
+        location.replace('/desk');
+      }catch(e){status.textContent=e.message;}
     }});
     google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'continue_with',shape:'pill'});
   };

@@ -300,6 +300,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Type',mime)
         self.send_header('Content-Length',str(len(data)))
         self.send_header('Cache-Control','no-store')
+        if self.path == '/account':
+            self.send_header('Cross-Origin-Opener-Policy','same-origin-allow-popups')
         self.send_header('X-Content-Type-Options','nosniff')
         if getattr(self,'public_audio',False): self.send_header('X-SwarSetu-Public-Audio','1')
         if cookie: self.send_header("Set-Cookie", cookie + ("; Secure" if os.environ.get("PUBLIC_ORIGIN","").startswith("https://") else ""))
