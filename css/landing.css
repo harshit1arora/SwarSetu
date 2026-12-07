@@ -492,3 +492,22 @@ body:is(.home,.workspace) #site-nav :is(.profile-options,.profile-menu summary) 
 }
 body:is(.home,.workspace) #site-nav .profile-options :is(b,button) {color:var(--ink);background:transparent}
 body:is(.home,.workspace) #site-nav #site-language {color-scheme:light}
+
+html.pin-cards body.home .examples-pin {
+  position:sticky;top:var(--card-top);overflow:hidden;
+  display:flex;flex-direction:column;justify-content:center;padding-top:12px;
+}
+html.pin-cards body.home .examples-stage {overflow:visible;padding-block:16px 0}
+html.pin-cards body.home .examples-track {
+  overflow:visible;scroll-snap-type:none;width:max-content;gap:clamp(22px,2.6vw,48px);
+  padding:40px var(--edge);will-change:transform;
+  transform:translate3d(var(--x,0px),var(--y,0px),0) rotate(-1deg);
+}
+html.pin-cards body.home .ex-card {
+  width:clamp(280px,24vw,370px);min-height:clamp(330px,46vh,430px);
+  transform:translateY(-34px) rotate(var(--r));transition:transform .22s var(--ease);
+}
+html.pin-cards body.home .ex-card:nth-child(even) {transform:translateY(34px) rotate(var(--r))}
+html.pin-cards body.home .ex-card.is-focus {transform:translateY(-44px) rotate(0deg)}
+html.pin-cards body.home .ex-card.is-focus:nth-child(even) {transform:translateY(24px) rotate(0deg)}
+

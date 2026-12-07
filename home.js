@@ -351,6 +351,38 @@
     ribbon.style.setProperty('--flow', p.toFixed(3));
   }
 
+  // Convert vertical travel through the pinned examples into horizontal travel.
+  if (motion) {
+    const pin = examples.querySelector('.examples-pin');
+    const nav = document.querySelector('#site-nav');
+    let travel = 0, runway = 0, top = 0, frame = 0;
+    function moveCards() {
+      frame = 0;
+      if (!runway) return;
+      const progress = Math.max(0, Math.min(1, (top - examples.getBoundingClientRect().top) / runway));
+      track.style.setProperty('--x', -travel * progress + 'px');
+      const center = pin.clientWidth / 2;
+      const distance = card => Math.abs(card.getBoundingClientRect().left + card.offsetWidth / 2 - center);
+      const focused = cards.reduce((best, card) => distance(card) < distance(best) ? card : best);
+      cards.forEach(card => card.classList.toggle('is-focus', card === focused));
+    }
+    function measureCards() {
+      root.classList.add('pin-cards');
+      top = Math.min(nav.offsetHeight + 12, innerHeight - pin.offsetHeight);
+      travel = Math.max(0, track.offsetWidth - pin.clientWidth);
+      runway = Math.round(travel * 0.65);
+      pin.style.setProperty('--card-top', top + 'px');
+      examples.style.height = pin.offsetHeight + runway + 1 + 'px';
+      moveCards();
+    }
+    addEventListener('scroll', () => {
+      if (!frame) frame = requestAnimationFrame(moveCards);
+    }, {passive:true});
+    new ResizeObserver(measureCards).observe(pin);
+    addEventListener('resize', measureCards);
+    rerenders.push(measureCards);
+  }
+
   // Play the walkthrough in place when it comes into view.
   render(code);
   const redrawRibbon = () => ribbonDraw(performance.now());
