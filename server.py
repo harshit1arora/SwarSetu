@@ -8,7 +8,6 @@ import chats
 import storage
 from neural_voice import render_recording
 import hashlib
-from http.cookies import SimpleCookie
 import json
 import re
 import secrets
@@ -225,9 +224,14 @@ def api(db, path, a):
                  'मेरे पास उपलब्ध एयू स्रोतों से जवाब की पुष्टि नहीं हुई। कृपया सवाल दूसरे तरीके से पूछिए या प्रतिनिधि के लिए कहिए।', 'AU sources से answer confirm नहीं हुआ। Please सवाल rephrase कीजिए या agent माँगिए।')
 
 def account(db, action, data, cookie_header):
-    cookie = SimpleCookie()
-    cookie.load(cookie_header)
-    sid = cookie['sw_session'].value if 'sw_session' in cookie else ''
+    # Google's g_state can contain raw JSON. Parsing the whole header as
+    # SimpleCookie discards even valid session cookies after that value.
+    cookie = {}
+    for part in cookie_header.split(';'):
+        name, sep, value = part.strip().partition('=')
+        if sep and name in ('sw_session', 'sw_google'):
+            cookie.setdefault(name, value)
+    sid = cookie.get('sw_session', '')
     session_hash = hashlib.sha256(sid.encode()).hexdigest()
     if action=='google-config':
         client=os.environ.get('GOOGLE_CLIENT_ID','')
@@ -241,7 +245,7 @@ def account(db, action, data, cookie_header):
         from google.auth.transport.requests import Request
         client=os.environ.get('GOOGLE_CLIENT_ID')
         if not client:raise ValueError('Google sign-in needs a configured Web client ID.')
-        browser=cookie['sw_google'].value if 'sw_google' in cookie else ''
+        browser=cookie.get('sw_google','')
         challenge=hashlib.sha256(browser.encode()).hexdigest()
         row=db.execute('SELECT nonce FROM google_challenges WHERE browser=? AND expiry>?',(challenge,time.time())).fetchone()
         if not row:raise ValueError('Reload the sign-in page to try Google again.')

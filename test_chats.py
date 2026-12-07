@@ -39,12 +39,25 @@ class ChatAccess(unittest.TestCase):
         self.assertTrue(any('PIN' in m['body'] and m['url'] for m in messages))
     @patch.dict(os.environ,{'GOOGLE_CLIENT_ID':'test.apps.googleusercontent.com'})
     def test_google_nonce_and_sessions(self):
-        c=self.client();info=self.post(c,'account/google-config')
+        jar=CookieJar()
+        c=build_opener(HTTPCookieProcessor(jar))
+        info=self.post(c,'account/google-config')
+        from copy import copy
+        google_state=copy(next(iter(jar)))
+        google_state.name='g_state'
+        google_state.value='{"i_l":0}'
+        # Insert the provider cookie before our own, as on a returning browser.
+        challenge=next(iter(jar))
+        jar.clear()
+        jar.set_cookie(google_state)
+        jar.set_cookie(challenge)
         with patch('google.oauth2.id_token.verify_oauth2_token',return_value={'sub':'123','nonce':'wrong'}):
             with self.assertRaises(HTTPError):self.post(c,'account/google',credential='fixture')
         with patch('google.oauth2.id_token.verify_oauth2_token',return_value={'sub':'123','nonce':info['nonce'],'given_name':'Ananya','name':'Ananya Rao'}) as verify:
             self.post(c,'account/google',credential='fixture')
             self.assertEqual(verify.call_args.args[-1],info['client'])
             self.assertEqual(self.post(c,'account/profile'),{'name':'google:123','displayName':'Ananya'})
+            with c.open(f'http://127.0.0.1:{self.http.server_port}/desk') as desk:
+                self.assertTrue(desk.url.endswith('/desk'))
             with self.assertRaises(HTTPError):self.post(c,'account/google',credential='fixture')
 if __name__=='__main__':unittest.main()

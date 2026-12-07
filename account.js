@@ -6,7 +6,7 @@ for(const mode of ['signin','signup']){
     for(const key of ['signin','signup']) document.getElementById(key).setAttribute('aria-pressed',String(key===mode));
     const create=mode==='signup';
     document.getElementById('account-title').textContent=create?'Create your account':'Welcome back';
-    document.getElementById('account-help').textContent=create?'Choose a sandbox username and a password of at least 10 characters.':'Sign in to your local sandbox account.';
+    document.getElementById('account-help').textContent=create?'Choose a username and a password of at least 10 characters.':'Sign in to your SwarSetu account.';
     accountForm.password.autocomplete=create?'new-password':'current-password';
     accountForm.password.value='';
     document.getElementById('submit-account').textContent=create?'Create account':'Sign in';
@@ -27,7 +27,7 @@ accountForm.onsubmit=async event=>{
 
 function accountLabels(){
   const pack=SWAR_LANGUAGES[document.querySelector('#site-language').value] || SWAR_LANGUAGES.en;
-  accountForm.username.parentElement.firstChild.textContent=pack.username || 'Sandbox username';
+  accountForm.username.parentElement.firstChild.textContent=pack.username || 'Username';
   accountForm.password.parentElement.firstChild.textContent=pack.password || 'Password';
   const create=accountMode==='signup';
   document.querySelector('#submit-account').textContent=create?(pack.signup || 'Create account'):(pack.signIn || 'Sign in');
