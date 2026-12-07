@@ -9,7 +9,7 @@
 
 /* Home page: warm paper, near-black type, one saffron accent.
    Loaded after style.css; every rule is scoped to body.home. */
-body.home {
+body:is(.home,.workspace) {
   --bg:#F6F2EA; --ink:#141414; --muted:#5E574D; --line:#E2DACB;
   --accent:#B5531B; --accent-hover:#9C4413; --accent-text:#9C4413; --on-accent:#FFFFFF;
   --orb-light:#E9A06A; --card-mark:#F6E7D6;
@@ -27,45 +27,45 @@ body.home {
   background:var(--bg); color:var(--ink); font-family:var(--sans);
   font-size:17px; line-height:1.6; -webkit-font-smoothing:antialiased; overflow-x:clip;
 }
-:root[data-theme=dark] body.home {
+:root[data-theme=dark] body:is(.home,.workspace) {
   --bg:#141210; --ink:#F3EEE5; --muted:#B3AA9C; --line:#2F2A24;
   --accent:#E8823A; --accent-hover:#F09A55; --accent-text:#F0A060; --on-accent:#141414;
   --orb-light:#F4B27C; --card-mark:#FBEBDB;
   --nav-bg:#1D1A17;
   --tone-1:#3A2A1F; --tone-2:#27302A; --tone-3:#222C34; --tone-4:#2D2735; --tone-5:#332C21; --tone-6:#372729;
 }
-html:has(body.home) {background:#F6F2EA}
-html[data-theme=dark]:has(body.home) {background:#141210}
-body.home :focus-visible {outline:2px solid var(--accent);outline-offset:4px}
+html:has(body:is(.home,.workspace)) {background:#F6F2EA}
+html[data-theme=dark]:has(body:is(.home,.workspace)) {background:#141210}
+body:is(.home,.workspace) :focus-visible {outline:2px solid var(--accent);outline-offset:4px}
 
 /* Navigation: the floating pill bar from the main site, in the cream palette.
    home.js moves the language picker and theme button into the bar. */
-body.home #site-nav {
+body:is(.home,.workspace) #site-nav {
   position:sticky;top:8px;z-index:20;width:var(--wrap);margin:8px auto 0;padding:0;
   background:var(--nav-bg);color:var(--ink);border:1px solid var(--line);border-radius:18px;
   box-shadow:0 6px 24px #3a2a1514;
 }
-body.home #site-nav .mainnav {
+body:is(.home,.workspace) #site-nav .mainnav {
   display:flex;align-items:center;max-width:none;width:auto;margin:0;
   min-height:64px;padding:7px 14px;gap:clamp(8px,1.6vw,24px);
 }
-body.home #site-nav .mainnav a,body.home #site-nav .mainnav summary {color:var(--ink)}
-body.home #site-nav .mainnav a:not(.account-link):hover,body.home #site-nav .mainnav summary:hover {color:var(--accent-text)}
-body.home #site-nav .wordmark {display:flex;align-items:center;gap:9px;margin-right:4px;font-family:var(--sans);font-weight:500;letter-spacing:-.02em;font-size:clamp(23px,2.2vw,30px);line-height:1}
-body.home #site-nav .brand-lockup {display:grid;gap:4px;line-height:1;font-size:inherit;letter-spacing:inherit}
-body.home #site-nav .brand-lockup>span {font-size:inherit;letter-spacing:inherit}
-body.home #site-nav .bank-credit {font-family:var(--sans);font-size:clamp(10px,1vw,12px);font-weight:550;letter-spacing:.015em;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:6px;margin:0}
-body.home #site-nav .bank-credit img {width:16px;height:16px;flex:none;border-radius:50%}
-body.home #site-nav .drop {top:calc(100% + 6px);background:var(--nav-bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 30px -24px #0000004d}
-body.home #site-nav .nav-preferences {display:flex;align-items:center;gap:6px;margin-left:auto}
-body.home #site-nav #site-language {
+body:is(.home,.workspace) #site-nav .mainnav a,body:is(.home,.workspace) #site-nav .mainnav summary {color:var(--ink)}
+body:is(.home,.workspace) #site-nav .mainnav a:not(.account-link):hover,body:is(.home,.workspace) #site-nav .mainnav summary:hover {color:var(--accent-text)}
+body:is(.home,.workspace) #site-nav .wordmark {display:flex;align-items:center;gap:9px;margin-right:4px;font-family:var(--sans);font-weight:500;letter-spacing:-.02em;font-size:clamp(23px,2.2vw,30px);line-height:1}
+body:is(.home,.workspace) #site-nav .brand-lockup {display:grid;gap:4px;line-height:1;font-size:inherit;letter-spacing:inherit}
+body:is(.home,.workspace) #site-nav .brand-lockup>span {font-size:inherit;letter-spacing:inherit}
+body:is(.home,.workspace) #site-nav .bank-credit {font-family:var(--sans);font-size:clamp(10px,1vw,12px);font-weight:550;letter-spacing:.015em;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:6px;margin:0}
+body:is(.home,.workspace) #site-nav .bank-credit img {width:16px;height:16px;flex:none;border-radius:50%}
+body:is(.home,.workspace) #site-nav .drop {top:calc(100% + 6px);background:var(--nav-bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 30px -24px #0000004d}
+body:is(.home,.workspace) #site-nav .nav-preferences {display:flex;align-items:center;gap:6px;margin-left:auto}
+body:is(.home,.workspace) #site-nav #site-language {
   margin:0;max-width:9em;min-height:44px;padding:6px 10px;border-radius:10px;font-size:15px;
   background-color:var(--bg);color:var(--ink);border:1px solid var(--line);
 }
-body.home #site-nav #theme {width:44px;height:44px;min-height:44px;padding:0;margin:0;border-radius:50%;font-size:21px;line-height:1;background:color-mix(in srgb,var(--ink) 7%,var(--bg));color:var(--ink)}
-body.home #site-nav .account-link {margin-left:0;padding:9px 23px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:650}
+body:is(.home,.workspace) #site-nav #theme {width:44px;height:44px;min-height:44px;padding:0;margin:0;border-radius:50%;font-size:21px;line-height:1;background:color-mix(in srgb,var(--ink) 7%,var(--bg));color:var(--ink)}
+body:is(.home,.workspace) #site-nav .account-link {margin-left:0;padding:9px 23px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:650}
 body.home .site-footer {display:none}
-html:has(body.home) {scroll-padding-top:92px}
+html:has(body:is(.home,.workspace)) {scroll-padding-top:92px}
 
 /* Layout: one centred container for every section, the navbar and the footer. */
 body.home main.home-main {max-width:none;margin:0;padding:0}
@@ -328,7 +328,7 @@ body.home .home-footer p {grid-column:1/-1;font-size:.85rem}
 
 /* Motion: only when the visitor allows it. Every step is 300ms or less. */
 @media (prefers-reduced-motion:no-preference) {
-  html:has(body.home) {scroll-behavior:smooth}
+  html:has(body:is(.home,.workspace)) {scroll-behavior:smooth}
   html.home-motion body.home [data-reveal] {
     opacity:0;transform:translateY(12px);
     transition:opacity .25s ease-out,transform .25s var(--ease);
@@ -364,23 +364,23 @@ body.home .home-footer p {grid-column:1/-1;font-size:.85rem}
 @keyframes ap-check {0%,40% {stroke-dashoffset:1} 52%,90% {stroke-dashoffset:0} 100% {stroke-dashoffset:1}}
 
 @media (max-width:820px) {
-  body.home {font-size:16px}
-  body.home {--nav-h:128px}
+  body:is(.home,.workspace) {font-size:16px}
+  body:is(.home,.workspace) {--nav-h:128px}
   body.home .hero {grid-template-columns:1fr;align-content:center;min-height:calc(100svh - var(--nav-h));padding-block:4px 24px;gap:4px}
   body.home .hero-visual {order:-1;aspect-ratio:1.6}
-  body.home #site-nav .mainnav {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 4px;padding:7px 8px}
-  body.home #site-nav .wordmark {grid-area:1/1/2/3;font-size:clamp(21px,6vw,27px);gap:6px}
-  body.home #site-nav .wordmark>img {width:30px;height:30px}
-  body.home #site-nav :is(.account-link,.profile-menu) {grid-area:1/3;justify-self:end;align-self:center;padding:8px 14px}
-  body.home #site-nav .mainnav>a:not(.wordmark):not(.account-link) {grid-area:2/1;font-size:13px;line-height:1.25;min-height:44px;align-content:center}
-  body.home #site-nav .mainnav>details {grid-area:2/2;font-size:13px}
-  body.home #site-nav .mainnav summary {font-size:13px;white-space:nowrap;min-height:44px;align-content:center}
-  body.home #site-nav .nav-preferences {grid-area:2/3;gap:3px}
-  body.home #site-nav .mainnav>details summary {padding-left:0;max-width:none}
+  body:is(.home,.workspace) #site-nav .mainnav {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 4px;padding:7px 8px}
+  body:is(.home,.workspace) #site-nav .wordmark {grid-area:1/1/2/3;font-size:clamp(21px,6vw,27px);gap:6px}
+  body:is(.home,.workspace) #site-nav .wordmark>img {width:30px;height:30px}
+  body:is(.home,.workspace) #site-nav :is(.account-link,.profile-menu) {grid-area:1/3;justify-self:end;align-self:center;padding:8px 14px}
+  body:is(.home,.workspace) #site-nav .mainnav>a:not(.wordmark):not(.account-link) {grid-area:2/1;font-size:13px;line-height:1.25;min-height:44px;align-content:center}
+  body:is(.home,.workspace) #site-nav .mainnav>details {grid-area:2/2;font-size:13px}
+  body:is(.home,.workspace) #site-nav .mainnav summary {font-size:13px;white-space:nowrap;min-height:44px;align-content:center}
+  body:is(.home,.workspace) #site-nav .nav-preferences {grid-area:2/3;gap:3px}
+  body:is(.home,.workspace) #site-nav .mainnav>details summary {padding-left:0;max-width:none}
   /* Phones: the bar uses nearly the full width so its second row fits on one line. */
-  body.home #site-nav {width:calc(100% - 16px)}
-  body.home #site-nav #site-language {max-width:clamp(70px,22vw,110px);font-size:13px;padding-inline:4px}
-  body.home #site-nav #theme {width:36px;height:36px;min-height:36px;font-size:18px}
+  body:is(.home,.workspace) #site-nav {width:calc(100% - 16px)}
+  body:is(.home,.workspace) #site-nav #site-language {max-width:clamp(70px,22vw,110px);font-size:13px;padding-inline:4px}
+  body:is(.home,.workspace) #site-nav #theme {width:36px;height:36px;min-height:36px;font-size:18px}
   html.pin-cards body.home .ex-card {width:min(74vw,320px);min-height:min(52svh,380px);padding:22px}
   html.pin-cards body.home .ex-card,html.pin-cards body.home .ex-card:nth-child(even) {transform:translateY(-14px) rotate(var(--r))}
   html.pin-cards body.home .ex-card:nth-child(even) {transform:translateY(14px) rotate(var(--r))}
@@ -406,4 +406,49 @@ body.home .home-footer p {grid-column:1/-1;font-size:.85rem}
   html.pin-ribbon body.home .ribbon:not(.confirm) .rb-confirm {transform:translateY(12px)}
   body.home .home-footer {grid-template-columns:1fr}
   body.home .home-footer nav {justify-content:flex-start}
+}
+
+/* Working screens share the landing palette, fonts and floating navigation. */
+body.workspace {
+  --page:var(--bg); --surface:var(--nav-bg); --paper:var(--bg); --cream:var(--bg);
+  --quiet:var(--muted); --paper-ink:var(--ink); --paper-line:var(--line);
+  --plum:var(--accent); --orange:var(--accent); --edition-serif:var(--sans);
+}
+body.workspace main {width:var(--wrap);max-width:1200px;padding-inline:0;margin-block:clamp(24px,4vw,64px)}
+body.workspace main.narrow {max-width:780px}
+body.workspace :is(.intro,.account-photo) {
+  background:var(--tone-1);color:var(--ink);border:0;border-radius:24px;box-shadow:none;
+  padding:clamp(24px,4vw,56px);overflow:hidden
+}
+body.workspace :is(.intro h1,.account-photo h1,.account-inner h2) {
+  color:var(--ink);font:560 clamp(36px,5vw,72px)/1.12 var(--sans);letter-spacing:-.035em
+}
+body.workspace .account-photo h1 {font-family:var(--accent-serif);font-style:italic;font-weight:400}
+body.workspace .intro p {color:var(--muted);max-width:60ch}
+body.workspace :is(.grid section,.grid aside,.account-panel,.narrow section,.portal section) {
+  background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:none
+}
+body.workspace h2 {font:560 clamp(23px,2.6vw,36px)/1.22 var(--sans);letter-spacing:-.025em}
+body.workspace :is(button,.link,#start,#mic:enabled,#approve,.submit-account) {background:var(--accent);color:var(--on-accent)}
+body.workspace :is(.light,.switcher button,#cards label,aside dl,.history-entry) {background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+body.workspace .switcher button[aria-pressed=true] {background:var(--ink);color:var(--bg)}
+html:root body.workspace :is(input,select,#log,.desk #log) {background:var(--bg);color:var(--ink);border-color:var(--line)}
+html:root body.workspace #log p:not(.muted) {background:var(--surface);color:var(--ink);border-color:var(--line)}
+html:root body.workspace #log p.caller,body.workspace #cards label:has(:checked) {background:var(--tone-1)}
+body.workspace :is(#state,#log strong,#hint,small,dt,.muted,aside p) {color:var(--muted)}
+body.workspace .card-art,body.workspace #launch-screen {background:#30241d;color:#fff4e8}
+body.workspace .card-art b {color:#f2b783}
+body.workspace .launch-wave i {background:#f2b783}
+body.workspace .profile-options {background:var(--nav-bg);border-color:var(--line)}
+body.workspace .profile-options :is(b,a,button) {background:transparent;color:var(--ink);border-color:var(--line)}
+body.workspace .site-footer {
+  --footer-type:var(--ink);--footer-muted:var(--muted);background:var(--bg);color:var(--ink);border-top:1px solid var(--line)
+}
+body.workspace .site-footer :is(a,h2,strong) {color:var(--ink)}
+body.workspace .site-footer :is(.footer-credit,.back-top) {border-color:var(--line)}
+body.workspace .voice-field {filter:sepia(.9);opacity:.6}
+@media(max-width:700px){
+  body.workspace main {width:calc(100% - 24px)}
+  body.workspace #site-nav .mainnav summary {white-space:normal}
+  body.workspace #site-nav .profile-menu {padding:0}
 }
