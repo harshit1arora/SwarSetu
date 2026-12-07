@@ -147,7 +147,7 @@
   }
 
   // ---- Conversation demo: one use case at a time, in the navbar language ------------
-  // Cycles every 3s while on screen; Next or a tab switches instantly.
+  // Cycles every 3.5s while on screen; Next or a tab switches right away (no fade-out first).
   const demo = document.querySelector('#demo');
   const script = demo.querySelector('.demo-script');
   const caller = demo.querySelector('#demo-caller');
@@ -171,16 +171,34 @@
     }
     const apply = () => {
       setText(caller, t('q' + tab.dataset.case));
-      setText(reply, t('a' + tab.dataset.case));
+      setDemoText(reply, t('a' + tab.dataset.case));
       script.classList.remove('is-out');
     };
     clearTimeout(swapTimer);
-    if (animate && motion) { script.classList.add('is-out'); swapTimer = setTimeout(apply, 140); }
+    // 'auto': fade the old example out (180ms), then the new one in. 'now': swap at once and fade in.
+    if (animate === 'auto' && motion) { script.classList.add('is-out'); swapTimer = setTimeout(apply, 180); }
+    else if (animate && motion) {
+      script.classList.add('is-snap', 'is-out');
+      void script.offsetWidth;
+      script.classList.remove('is-snap');
+      apply();
+    }
     else apply();
+  }
+  // The answer's ₹ amounts get the brand highlight.
+  function setDemoText(node, text) {
+    if (!node || !text || node.textContent === text) return;
+    node.replaceChildren(...text.split(/(₹\s?[\d,]+(?:\.\d+)?)/).filter(Boolean).map(part => {
+      if (!part.startsWith('₹')) return part;
+      const mark = document.createElement('span');
+      mark.className = 'demo-rupee';
+      mark.textContent = part;
+      return mark;
+    }));
   }
   function schedule() {
     clearInterval(demoTimer);
-    if (autoplay && demoVisible) demoTimer = setInterval(() => showDemo(demoIndex + 1, true), 3000);
+    if (autoplay && demoVisible) demoTimer = setInterval(() => showDemo(demoIndex + 1, 'auto'), 3500);
   }
   // Reserve the height of the tallest example so the page never jumps when it changes.
   function fitDemo() {

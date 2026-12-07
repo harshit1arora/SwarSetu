@@ -327,7 +327,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200,payload.encode(),'text/javascript; charset=utf-8')
         files={'/au-bank.png':'au-bank.png','/swarsetu.svg':'swarsetu.svg','/':'home.html','/desk':'index.html','/home.js':'home.js','/home-locales.js':'home-locales.js','/bank':'bank.html','/app.js':'app.js','/style.css':'style.css'}
         files.update({'/history':'history.html','/history.js':'history.js','/operator':'operator.html','/operator.js':'operator.js','/account':'account.html','/nav.js':'nav.js','/account.js':'account.js','/banking.jpg':'banking.jpg'})
-        files.update({"/cloud-voice.js":"cloud-voice.js","/speech-sdk.js":"public/speech-sdk.js","/css/landing.css":"css/landing.css","/explore":"explore.html","/explore.js":"explore.js","/home-scene.js":"home-scene.js","/three.module.min.js":"public/three.module.min.js"})
+        files.update({"/cloud-voice.js":"cloud-voice.js","/speech-sdk.js":"public/speech-sdk.js","/css/landing.css":"css/landing.css","/css/base.css":"css/base.css","/css/pages.css":"css/pages.css","/site.js":"site.js","/account-ui.js":"account-ui.js","/account-scene.js":"account-scene.js","/explore":"explore.html","/explore.js":"explore.js","/home-scene.js":"home-scene.js","/three.module.min.js":"public/three.module.min.js"})
         files.update({'/fonts/'+font.name:'public/fonts/'+font.name for font in (ROOT/'public'/'fonts').glob('*.woff2')})
         name=files.get(self.path)
         if not name: return self.send_error(404)

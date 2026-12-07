@@ -51,7 +51,7 @@ export async function start({canvas, container, lite}) {
   const rig = new THREE.Group();
   scene.add(rig);
 
-  // Debit card: matte accent body, chip, contactless mark, a row of dots and a hidden ₹.
+  // Debit card: matte brand-purple body, chip, contactless mark, a row of dots and a hidden ₹.
   const W = 3.4, H = W / 1.586, DEPTH = 0.07;
   const card = new THREE.Group();
   card.position.set(1.45, 0.15, 0);
@@ -136,7 +136,7 @@ export async function start({canvas, container, lite}) {
     const css = getComputedStyle(document.body);
     const read = (name, fallback) => (css.getPropertyValue(name).trim() || fallback);
     const accent = read('--accent', '#B5531B'), ink = read('--ink', '#141414'), paper = read('--card-mark', '#F6E7D6');
-    cardMaterial.color.set(accent);
+    cardMaterial.color.set(read('--brand-card', '#42265E'));
     cardMaterial.emissive.set(read('--orb-light', '#E9A06A'));
     handsetMaterial.color.set(ink);
     markMaterial.color.set(paper);

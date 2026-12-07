@@ -60,8 +60,8 @@ function renderExplore() {
   }
   filterProducts(); estimate();
 }
-bindRoot(document.querySelector('#site-nav'));
+// The navbar and footer are translated by site.js, the same way as on every other page.
 bindRoot(document.querySelector('main'));
 document.addEventListener('swar-language', renderExplore);
-document.addEventListener('DOMContentLoaded', () => { bindRoot(document.querySelector('footer')); renderExplore(); });
+document.addEventListener('DOMContentLoaded', renderExplore);
 renderExplore();

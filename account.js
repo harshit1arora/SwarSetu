@@ -17,13 +17,20 @@ for(const mode of ['signin','signup']){
 accountForm.onsubmit=async event=>{
   event.preventDefault();
   const submit=document.getElementById('submit-account');
-  submit.disabled=true;
+  submit.disabled=true;submit.setAttribute('aria-busy','true');
   try{
     await accountRequest(accountMode,{name:accountForm.username.value,password:accountForm.password.value});
+    await lockOpens();
     location.assign('/desk');
-  } catch(error){document.getElementById('account-message').textContent=error.message;}
-  finally{submit.disabled=false;}
+  } catch(error){document.getElementById('account-message').textContent=error.message;lockShakes();}
+  finally{submit.disabled=false;submit.removeAttribute('aria-busy');}
 };
+// The padlock scene (account-ui.js) opens before redirects and shakes on errors; capped so sign-in never waits long.
+function lockOpens(){
+  const lock=window.SwarLock;
+  return Promise.race([Promise.resolve(lock&&lock.unlock()),new Promise(done=>setTimeout(done,1200))]).catch(()=>{});
+}
+function lockShakes(){if(window.SwarLock)window.SwarLock.shake();}
 
 function accountLabels(){
   const pack=SWAR_LANGUAGES[document.querySelector('#site-language').value] || SWAR_LANGUAGES.en;
@@ -66,8 +73,9 @@ async function googleSignIn(){
         const account=await accountRequest('google',{credential});
         const profile=await accountRequest('profile');
         if(!profile.name || profile.name!==account.name)throw Error('Your session could not be saved. Allow cookies for this site and try again.');
+        await lockOpens();
         location.replace('/desk');
-      }catch(e){status.textContent=e.message;}
+      }catch(e){status.textContent=e.message;lockShakes();}
     }});
     google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'continue_with',shape:'pill'});
   };
@@ -76,16 +84,18 @@ async function googleSignIn(){
 }
 googleSignIn().catch(e=>document.getElementById('account-message').textContent=e.message);
 const mobileForm=document.querySelector('#mobile-form');
-async function mobileAction(action){
+async function mobileAction(action,button){
   const status=document.querySelector('#mobile-status');
+  if(button)button.setAttribute('aria-busy','true');
   try{
     const data=Object.fromEntries(new FormData(mobileForm));
     const res=await fetch('/api/mobile/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action==='send'?{phone:data.phone}:data)});
     const result=await res.json();
     if(!res.ok)throw Error(result.error || 'Verification failed');
     if(action==='send')status.textContent='Check your registered mobile for the SMS code.';
-    else location.assign('/desk');
-  }catch(err){status.textContent=err.message;}
+    else{await lockOpens();location.assign('/desk');}
+  }catch(err){status.textContent=err.message;lockShakes();}
+  finally{if(button)button.removeAttribute('aria-busy');}
 }
-document.querySelector('#send-otp').onclick=()=>mobileAction('send');
-mobileForm.onsubmit=e=>{e.preventDefault();mobileAction(e.submitter.value);};
+document.querySelector('#send-otp').onclick=e=>mobileAction('send',e.currentTarget);
+mobileForm.onsubmit=e=>{e.preventDefault();mobileAction(e.submitter.value,e.submitter);};
