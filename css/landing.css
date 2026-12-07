@@ -315,16 +315,34 @@ body.home .closing {
 body.home .closing .display {max-width:14ch}
 body.home .closing-visual svg {display:block;width:clamp(140px,14vw,190px)}
 
-/* Footer */
+/* Footer navigation */
 body.home .home-footer {
-  display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:18px 40px;
-  padding-block:40px 56px;border-top:1px solid var(--line);color:var(--muted);font-size:.95rem;
+  display:grid;grid-template-columns:minmax(180px,.8fr) minmax(0,1.6fr);align-items:center;
+  gap:24px clamp(24px,4vw,64px);padding:clamp(22px,4vw,48px);margin-bottom:24px;
+  color:#f8efe3;background:radial-gradient(ellipse at 0 0,#553c2c,transparent 53%),#241e19;
+  border:1px solid #604c3a;border-radius:26px;
 }
-body.home .home-footer-brand {font-family:var(--sans);font-size:1.6rem;color:var(--ink);text-decoration:none;letter-spacing:-.02em}
-body.home .home-footer nav {display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:flex-end}
-body.home .home-footer nav a {color:var(--ink);text-decoration:none;padding-block:6px}
-body.home .home-footer nav a:hover {text-decoration:underline;text-underline-offset:5px}
-body.home .home-footer p {grid-column:1/-1;font-size:.85rem}
+body.home .home-footer-brand {
+  display:inline-flex;align-items:center;justify-self:start;gap:12px;
+  color:inherit;font:560 clamp(26px,3vw,44px)/1.1 var(--sans);letter-spacing:-.05em
+}
+body.home .home-footer-brand img {border-radius:14px}
+body.home .home-footer nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 14px}
+body.home .home-footer nav a {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;
+  padding:8px 4px;border-bottom:1px solid #594a3c;color:#f8efe3;font-size:.94rem;
+  line-height:1.4;overflow-wrap:anywhere;text-decoration:none
+}
+body.home .home-footer nav a::after {
+  content:"";width:7px;height:7px;flex:none;border:solid #e8a978;border-width:1.5px 1.5px 0 0;
+  transform:rotate(45deg);margin-inline-end:4px
+}
+body.home .home-footer nav a[href^="https"]::after {transform:none}
+body.home .home-footer a:hover {color:#ffc59a;text-decoration:none}
+body.home .home-footer a:focus-visible {outline-color:#ffc59a}
+body.home .home-footer p {grid-column:1/-1;margin:0;padding-top:18px;border-top:1px solid #594a3c;color:#dbcabb;font-size:.85rem}
+@media(max-width:850px){body.home .home-footer {grid-template-columns:1fr}}
+@media(max-width:550px){body.home .home-footer nav {grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Motion: only when the visitor allows it. Every step is 300ms or less. */
 @media (prefers-reduced-motion:no-preference) {
