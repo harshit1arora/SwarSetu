@@ -40,6 +40,14 @@ async function googleSignIn(){
   const box=document.getElementById('google-auth');
   const config=await accountRequest('google-config');
   if(!config.enabled){
+    if(['localhost','127.0.0.1'].includes(location.hostname)){
+      const link=document.createElement('a');
+      link.className='link';
+      link.href='https://swarsetu-nine.vercel.app/account';
+      link.textContent='Use Google on live SwarSetu ↗';
+      box.append(link);
+      return;
+    }
     const button=document.createElement('button');
     button.type='button';button.disabled=true;button.className='light';
     button.textContent='Continue with Google';
@@ -52,7 +60,7 @@ async function googleSignIn(){
   sdk.src='https://accounts.google.com/gsi/client';sdk.async=true;
   sdk.onload=()=>{
     const status=document.getElementById('google-status');
-    google.accounts.id.initialize({client_id:config.client,nonce:config.nonce,use_fedcm_for_button:true,callback:async ({credential})=>{
+    google.accounts.id.initialize({client_id:config.client,nonce:config.nonce,ux_mode:'popup',use_fedcm_for_button:false,callback:async ({credential})=>{
       status.textContent='Signing in…';
       try{
         const account=await accountRequest('google',{credential});
