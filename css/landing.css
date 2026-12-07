@@ -50,6 +50,9 @@ body:is(.home,.workspace) #site-nav .mainnav {
   display:flex;align-items:center;max-width:none;width:auto;margin:0;
   min-height:64px;padding:7px 14px;gap:clamp(8px,1.6vw,24px);
 }
+@media (min-width:901px) {
+  body:is(.home,.workspace) #site-nav .mainnav {padding-inline:42px}
+}
 body:is(.home,.workspace) #site-nav .mainnav a,body:is(.home,.workspace) #site-nav .mainnav summary {color:var(--ink)}
 body:is(.home,.workspace) #site-nav .mainnav a:not(.account-link):hover,body:is(.home,.workspace) #site-nav .mainnav summary:hover {color:var(--accent-text)}
 body:is(.home,.workspace) #site-nav .wordmark {display:flex;align-items:center;gap:9px;margin-right:4px;font-family:var(--sans);font-weight:500;letter-spacing:-.02em;font-size:clamp(23px,2.2vw,30px);line-height:1}
