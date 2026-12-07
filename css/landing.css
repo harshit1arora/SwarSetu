@@ -452,3 +452,36 @@ body.workspace .voice-field {filter:sepia(.9);opacity:.6}
   body.workspace #site-nav .mainnav summary {white-space:normal}
   body.workspace #site-nav .profile-menu {padding:0}
 }
+
+/* A copper acoustic diaphragm gives the desk its own visual identity. */
+body.workspace .desk .intro {
+  position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);
+  align-items:center;min-height:clamp(210px,21vw,285px);padding:clamp(28px,4.5vw,64px);
+  background:radial-gradient(ellipse at 89% 110%,#743a24,transparent 52%),linear-gradient(115deg,#211d1a 20%,#34251e 80%);
+  border:1px solid #594237;border-radius:26px;
+}
+body.workspace .desk .intro>div:first-child {width:auto}
+body.workspace .desk .intro h1 {
+  margin:0;color:#fff4e6;font:italic 400 clamp(42px,5.6vw,82px)/1.12 var(--accent-serif);
+  letter-spacing:-.035em;text-wrap:balance;
+}
+body.workspace .desk .intro p {max-width:46ch;margin:14px 0 0;color:#e0cfc0;line-height:1.5}
+.desk-resonator {position:absolute;inset:0 0 0 59%;overflow:hidden;pointer-events:none}
+.sound-disc {
+  position:absolute;left:47%;top:55%;width:clamp(245px,28vw,408px);aspect-ratio:1;border-radius:50%;
+  display:grid;place-items:center;transform:translate(-50%,-50%) rotate(-22deg) scaleX(.81);
+  background:repeating-radial-gradient(circle,transparent 0 3px,#170d0955 3.8px 5px,#ffdfae66 5.4px 6px),
+    conic-gradient(from 40deg,#522b1b,#e9a377 13%,#79432a 29%,#381d15 41%,#e8ad82 60%,#895032 72%,#f2bf94 87%,#522b1b);
+  border:1px solid #e0a37b;box-shadow:8px 9px 0 #492a1d,16px 18px 28px #0e090882;
+}
+.sound-core {width:38%;height:38%;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:5%;
+  background:linear-gradient(140deg,#44352b,#201a16 62%);border:2px solid #cc916b;box-shadow:0 0 0 5px #6b432e,inset 0 1px 3px #ffddae55}
+.sound-core i {width:5%;height:18%;border-radius:8px;background:#ffd4a7}
+.sound-core i:nth-child(even){height:34%}.sound-core i:nth-child(3){height:49%}
+@media(max-width:650px){
+  body.workspace .desk .intro {grid-template-columns:1fr;padding:24px 20px;min-height:0}
+  body.workspace .desk .intro h1 {max-width:76%;font-size:clamp(32px,7vw,45px)}
+  body.workspace .desk .intro p {max-width:84%;font-size:15px}
+  .desk-resonator {inset:0 0 0 auto;width:20%;mask-image:linear-gradient(90deg,transparent,#000 38%)}
+  .sound-disc {width:135px;left:120%;top:35%}
+}
