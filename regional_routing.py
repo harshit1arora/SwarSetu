@@ -19,6 +19,10 @@ def recognized(text,lang):
             return re.search(r"(?<![a-z])"+re.escape(word)+(r"(?![a-z])" if len(word)<4 else ""),text) is not None
         return word in text
     found={key for key,words in TERMS.get(lang,{}).items() if any(contains(w) for w in words)}
+    if {"atm","pin"} <= found and not found.intersection({"fee","arrival"}):
+        return "pin"
+    if {"card","status"} <= found and not found.intersection({"replace","fee","eta","overseas"}):
+        return "card_status"
     if lang in PRIORITY_LANGUAGES:
         found.update(key for key,words in TERMS["en"].items() if any(contains(w) for w in words))
         if {"handoff","talk"}<=found:return "handoff"

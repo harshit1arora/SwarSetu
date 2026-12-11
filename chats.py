@@ -8,6 +8,7 @@ def create_tables(db):
     db.executescript("""
         CREATE TABLE IF NOT EXISTS phone_pairs(chat TEXT PRIMARY KEY, digest TEXT UNIQUE, expires REAL,
             sid TEXT UNIQUE, next_step TEXT, last_step TEXT, response TEXT);
+        CREATE TABLE IF NOT EXISTS chat_focus(chat TEXT PRIMARY KEY, intent TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS chats(id TEXT PRIMARY KEY, owner TEXT NOT NULL, created REAL NOT NULL);
         CREATE INDEX IF NOT EXISTS chat_owner ON chats(owner,created DESC);
         CREATE TABLE IF NOT EXISTS messages(seq INTEGER PRIMARY KEY, chat TEXT NOT NULL, role TEXT NOT NULL,
@@ -78,8 +79,11 @@ def dispatch(db,action,data,owner,run,languages):
     if action=='approve':previous=db.execute('SELECT state FROM calls WHERE id=?',(cid,)).fetchone()[0]
     result=run(db,action,data)
     if action=='turn':
+        db.execute("INSERT INTO chat_focus(chat,intent) VALUES(?,?) ON CONFLICT(chat) DO UPDATE SET intent=excluded.intent",
+                   (cid,result.pop('_focus', result.get('intent') or '')))
         record(db,cid,'caller',str(data.get('text',''))[:1200])
         record(db,cid,'assistant',result['text'],result.get('source'),result.get('url'))
     elif action=='approve' and previous!='succeeded' and result.get('receipt'):
+        db.execute("DELETE FROM chat_focus WHERE chat=?", (cid,))
         record(db,cid,'receipt','Card •••• '+str(data['card'])+' · '+result['receipt'])
     return result

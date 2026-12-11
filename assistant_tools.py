@@ -55,16 +55,18 @@ def pick(text):
             return "block_card"
     return next((k for k,p in PATTERNS.items() if re.search(p,text,re.I)),None)
 
-def read(db,tool,owner,call,pack):
+def read(db,tool,owner,call,pack,*,latest=False,digits=None):
     words=pack["tools"]
     seed=int.from_bytes(hashlib.sha256(owner.encode()).digest()[:4],"big")
     if tool=="get_balance":
         text=words["balance"].format(amount=f"{1000+seed%90000:,}")
     elif tool=="last_transactions":
         entries=[f"{merchant}: ₹{50+(seed>>(i*4))%950}" for i,merchant in enumerate(words["merchants"])]
-        text=words["transactions"]+". "+", ".join(entries)+"."
+        text=entries[0]+"." if latest else words["transactions"]+". "+", ".join(entries)+"."
     else:
         rows=db.execute("SELECT last4,blocked FROM cards WHERE owner=? ORDER BY last4",(call,))
-        entries=[f"{r['last4']} — {pack['ui']['blocked' if r['blocked'] else 'active']}" for r in rows]
+        entries=[f"{r['last4']} — {pack['ui']['blocked' if r['blocked'] else 'active']}" for r in rows if digits is None or digits==r["last4"]]
+        if not entries and digits:
+            return None
         text=words["cards"]+": "+", ".join(entries)+"."
     return {"intent":tool,"text":text}
