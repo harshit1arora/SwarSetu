@@ -26,9 +26,13 @@ accountForm.onsubmit=async event=>{
 };
 
 function accountLabels(){
-  const pack=SWAR_LANGUAGES[document.querySelector('#site-language').value] || SWAR_LANGUAGES.en;
+  const language = localStorage.getItem('swarsetu-call-language') || 'en';
+  const pack = SWAR_LANGUAGES[language] || SWAR_LANGUAGES.en;
+  document.documentElement.lang = pack.locale || 'en';
+  document.querySelector('#signin').textContent = pack.signIn || 'Sign in';
+  document.querySelector('#signup').textContent = pack.signup || 'Sign up';
   const headlines = {en:'Voice banking in your language.', mix:'Voice banking, aapki bhasha mein.', hi:'अपनी भाषा में वॉइस बैंकिंग।', gu:'તમારી ભાષામાં વૉઇસ બેન્કિંગ.', mr:'तुमच्या भाषेत व्हॉइस बँकिंग.', ta:'உங்கள் மொழியில் குரல் வழி வங்கிச் சேவை.', te:'మీ భాషలో వాయిస్ బ్యాంకింగ్.', kn:'ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಧ್ವನಿ ಬ್ಯಾಂಕಿಂಗ್.', ml:'നിങ്ങളുടെ ഭാഷയിൽ വോയ്‌സ് ബാങ്കിങ്.', bn:'আপনার ভাষায় ভয়েস ব্যাংকিং।', pa:'ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ ਵੌਇਸ ਬੈਂਕਿੰਗ।', as:'আপোনাৰ ভাষাত ভইচ বেংকিং।', or:'ଆପଣଙ୍କ ଭାଷାରେ ଭଏସ୍ ବ୍ୟାଙ୍କିଙ୍ଗ୍।'};
-  document.getElementById('account-tagline').textContent = headlines[document.querySelector('#site-language').value] || headlines.en;
+  document.getElementById('account-tagline').textContent = headlines[language] || headlines.en;
   accountForm.username.parentElement.firstChild.textContent=pack.username || 'Username';
   accountForm.password.parentElement.firstChild.textContent=pack.password || 'Password';
   const create=accountMode==='signup';

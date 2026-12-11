@@ -6,6 +6,10 @@ async function accountRequest(action, data={}) {
 }
 (()=>{
   const nav=document.querySelector('#site-nav');
+  if (!nav) {
+    document.documentElement.dataset.theme = localStorage.getItem('swarsetu-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    return;
+  }
   nav.innerHTML='<nav class="mainnav" aria-label="Main navigation"><a class="wordmark" href="/"><img class="brand-glyph" src="/swarsetu.svg" alt="" width="40" height="40"><span class="brand-lockup">SwarSetu<small class="bank-credit"><img src="/au-bank.png" alt="" width="20" height="20">Powered by AU Bank</small></span></a><a href="/desk">Call desk</a><details><summary>Card services</summary><div class="drop"><a href="/desk">Report a lost card</a><a href="/bank" target="_blank" rel="noopener">Approve a card block ↗</a></div></details><div class="nav-preferences"><button id="theme" type="button"></button></div><a class="account-link" href="/account">Login</a></nav>';
   if (document.body.classList.contains('landing')) {
     const menu = nav.querySelector('.mainnav details');
@@ -113,6 +117,7 @@ async function accountRequest(action, data={}) {
 
 // One shared footer for the call desk, wallet and account pages.
 document.addEventListener('DOMContentLoaded', () => {
+  if (document.body.classList.contains('auth-page')) return;
   const footer = document.createElement('footer');
   footer.className = 'site-footer';
   footer.innerHTML = `
