@@ -19,3 +19,16 @@
 2. **Verified cited answers — partial.** Fixture answers are rendered verbatim with their reviewed conditions and source. Model-generated paraphrasing and organizer-source numeric and citation fidelity have not been certified.
 3. **Scale changes — partial.** The public-asset database optimization was measured locally. The shared PostgreSQL write lock still exists. Per-owner locking needs a concurrency test against PostgreSQL across both IVR and browser writers.
 4. **CI and judge evidence — partial.** The workflow runs the regression suite and JavaScript syntax checks. Benchmarks and interaction traces are available locally. Release qualification still requires organizer-backed assertions, a remote CI run and real call measurements.
+
+## Official judging weights and acceptance evidence
+
+| Area | Weight | Evidence level | Outstanding acceptance |
+|---|---:|---|---|
+| Customer experience | 30% | Simulated signed correction and clarification | Human task completion, interruption, effort |
+| Multilingual understanding | 20% | Verified locally on synthetic audio, see HINDI-MIC | Six Hindi and six Hinglish carrier calls |
+| Banking outcomes | 20% | Verified locally with fixture and independent state reads | Reconcile the originals and verify answer key |
+| Security and audit | 15% | Verified locally with ownership, replay, race, receipt and rollback tests | Live masked trace review |
+| Latency and operations | 10% | Verified locally for recorded backend/PCM boundaries | Audible carrier latency and actual cost |
+| Innovation and demo | 5% | Simulated four-journey walkthrough and contextual inbox | Live demonstration with a consenting caller |
+
+Official UC3 brief SHA-256: 9e9e9dbfe944ef374e6cfa35f519523bcff90bfd5512cadf6c26e0a52e1a6477. No organizer customer or transaction counts have been observed. The expected 100 and 1,742 come from the brief. Original workbook and approved source answer key are pending delivery.

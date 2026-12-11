@@ -97,7 +97,8 @@ def dispatch(db,action,data,owner,run,languages):
         if confidence is not None and (type(confidence) not in (int,float) or not 0.55<=confidence<=1):
             judge_bank.event(db,cid,'clarify','low speech confidence')
             db.execute("UPDATE calls SET misses=misses+1 WHERE id=?",(cid,))
-            result=dict(intent='clarify',text=languages[lang]['agentHelp'])
+            prompt = 'कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?' if lang in ('hi','mix') else languages[lang]['agentHelp']
+            result=dict(intent='clarify',text=prompt)
             record(db,cid,'assistant',result['text'])
             return result
         secret=re.search(r'(?<!\d)(?:\d[ -]?){6,}|(?:otp|cvv|mpin|pin|password|पासवर्ड|ओटीपी|पिन)\s*(?:(?:is|hai|है|हैं|[:=])\s*\S+|\d{3,})',text,re.I)
@@ -127,7 +128,12 @@ def dispatch(db,action,data,owner,run,languages):
         elif result.get('intent') in ('balance','fd','loan','credit','transactions','card','summary'):
             scope=db.execute("SELECT account FROM bank_context WHERE chat=?",(cid,)).fetchone()
             masked=' · •••• '+scope[0][-4:] if scope and scope[0] and result['intent'] in ('balance','transactions','card') else ''
-            judge_bank.event(db,cid,'bank lookup',result['intent']+' · authorized dataset record'+masked)
+            dataset = db.execute("SELECT kind,version FROM bank_dataset WHERE id=1").fetchone()
+            if dataset:
+                record_ref = db.execute("SELECT s.location FROM bank_customer_source s JOIN bank_pair p ON p.customer=s.customer WHERE p.owner=?", (owner,)).fetchone()
+                location = result.get("source") or (record_ref[0] if record_ref else "paired customer")
+                result['source'] = f"{dataset[0]} · {dataset[1]} · {location} · {result['intent']}{masked}"
+            judge_bank.event(db,cid,'bank lookup',result['intent']+' · '+result.get('source','authorized dataset record'))
     if action in ('turn','approve','decline','retry','end'):
         name=result.get('intent') or ('handoff' if result.get('case') else action)
         detail=result.get('source') or result.get('operation') or result.get('case') or ''

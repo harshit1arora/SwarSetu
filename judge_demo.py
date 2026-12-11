@@ -61,6 +61,7 @@ def workbook(path, mapping):
     customers = []
     for row in rows(mapping["customer_sheet"]):
         person = extract(row, {"id": mapping["customer_id"]})
+        person["source_row"] = f"{mapping['customer_sheet']}!{row[mapping['customer_id']].row}"
         person["accounts"] = []
         for columns in mapping["accounts"]:
             account = extract(row, columns)
@@ -81,6 +82,7 @@ def workbook(path, mapping):
             entry["id"] = hashlib.sha256(
                 json.dumps(entry, sort_keys=True, default=str).encode()
             ).hexdigest()
+        entry["source_row"] = f"{mapping['transaction_sheet']}!{row[mapping['transaction_columns']['account']].row}"
         tx.append(entry)
     book.close()
     return dict(
@@ -90,6 +92,23 @@ def workbook(path, mapping):
         transactions=tx,
         articles=mapping.get("reviewed_articles", []),
     )
+
+
+def reconciliation(data):
+    """Report snapshot integrity using counts only; never export customer identifiers."""
+    from collections import Counter
+    customers = [c["id"] for c in data["customers"]]
+    accounts = [a["id"] for c in data["customers"] for a in c["accounts"]]
+    transactions = data["transactions"]
+    known = set(accounts)
+    ids = Counter(row["id"] for row in transactions)
+    unlinked = sum(row["account"] not in known for row in transactions)
+    rejected = sum(row["account"] not in known or ids[row["id"]] > 1 for row in transactions)
+    return dict(customers=len(customers), expected_customers=100, accounts=len(accounts),
+                transactions=len(transactions), expected_transactions=1742,
+                linked_transactions=len(transactions)-unlinked, unlinked_transactions=unlinked,
+                ambiguous_or_unlinked_rows=rejected, duplicate_customer_rows=len(customers)-len(set(customers)),
+                duplicate_account_rows=len(accounts)-len(known), duplicate_transaction_rows=len(transactions)-len(ids))
 
 
 def main():
@@ -124,6 +143,9 @@ def main():
                 data = read_json(ROOT / "judge" / "fixture.json")
             elif args.workbook and args.mapping:
                 data = workbook(args.workbook, read_json(args.mapping))
+                print(json.dumps(dict(workbook_sha256=hashlib.sha256(args.workbook.read_bytes()).hexdigest(),
+                                      mapping_sha256=hashlib.sha256(args.mapping.read_bytes()).hexdigest(),
+                                      **reconciliation(data)), indent=2))
             else:
                 parser.error(
                     "Organizer import requires the original workbook and reviewed header mapping"

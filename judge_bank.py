@@ -36,10 +36,12 @@ def schema(db):
     db.executescript("""
     CREATE TABLE IF NOT EXISTS bank_dataset(id INTEGER PRIMARY KEY,version TEXT,kind TEXT,digest TEXT);
     CREATE TABLE IF NOT EXISTS bank_customer(id TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS bank_customer_source(customer TEXT PRIMARY KEY,location TEXT);
     CREATE TABLE IF NOT EXISTS bank_pair(owner TEXT PRIMARY KEY,customer TEXT UNIQUE);
     CREATE TABLE IF NOT EXISTS bank_account(id TEXT PRIMARY KEY,customer TEXT,kind TEXT,balance TEXT,card TEXT);
     CREATE TABLE IF NOT EXISTS bank_detail(customer TEXT,topic TEXT,value TEXT,PRIMARY KEY(customer,topic));
     CREATE TABLE IF NOT EXISTS bank_tx(id TEXT PRIMARY KEY,account TEXT,day TEXT,description TEXT,direction TEXT,amount TEXT);
+    CREATE TABLE IF NOT EXISTS bank_tx_source(id TEXT PRIMARY KEY,location TEXT);
     CREATE INDEX IF NOT EXISTS bank_tx_account ON bank_tx(account,day,id);
     CREATE TABLE IF NOT EXISTS bank_card(account TEXT PRIMARY KEY,block TEXT,ecommerce INTEGER,pos INTEGER,atm INTEGER,revision INTEGER);
     CREATE TABLE IF NOT EXISTS bank_article(topic TEXT PRIMARY KEY,source TEXT,version TEXT,body TEXT);
@@ -76,9 +78,12 @@ def load(db, data, digest):
     if data["kind"] != mode() or mode() not in ("fixture", "organizer"):
         raise ValueError("Wrong dataset mode")
     accounts = set()
-    for c in data["customers"]:
+    for index, c in enumerate(data["customers"]):
         customer = ident(c["id"])
         db.execute("INSERT INTO bank_customer VALUES(?)", (customer,))
+        location = c.get("source_row") or ("fixture.json · customers[" + str(index) + "]" if mode() == "fixture" else None)
+        if location:
+            db.execute("INSERT INTO bank_customer_source VALUES(?,?)", (customer, location))
         cards = set()
         if len(c["accounts"]) > 3:
             raise ValueError("More than three savings accounts")
@@ -133,7 +138,7 @@ def load(db, data, digest):
                 "INSERT INTO bank_detail VALUES(?,?,?)",
                 (customer, group, json.dumps(values)),
             )
-    for t in data["transactions"]:
+    for index, t in enumerate(data["transactions"]):
         if t["account"] not in accounts or t["direction"] not in ("credit", "debit"):
             raise ValueError("Invalid transaction ownership or direction")
         db.execute(
@@ -147,6 +152,9 @@ def load(db, data, digest):
                 amount(t["amount"]),
             ),
         )
+        location = t.get("source_row") or ("fixture.json · transactions[" + str(index) + "]" if mode() == "fixture" else None)
+        if location:
+            db.execute("INSERT INTO bank_tx_source VALUES(?,?)", (t["id"], location))
     for a in data.get("articles", []):
         db.execute(
             "INSERT INTO bank_article VALUES(?,?,?,?)",
@@ -278,6 +286,11 @@ def handle(db, cid, owner, lang, text, languages):
             case=case,
         )
     correction = bool(re.search(r"sorry|instead|other|doosr|dusre|दूसर|नहीं वो", t))
+    # A spoken correction can name both targets. Match the last explicit clause.
+    corrected = re.split(r"(?:\bsorry\b|\bactually\b|\bnahi[, ]+|नहीं[, ]+)", t)[-1].strip()
+    if corrected and corrected != t and previous == "control":
+        correction = True
+        t = corrected
     if correction or re.search(r"cancel|रद्द|mat karo", t):
         db.execute(
             "UPDATE calls SET state='cancelled' WHERE id=? AND state='pending'", (cid,)
@@ -295,7 +308,7 @@ def handle(db, cid, owner, lang, text, languages):
         return reply("denied", languages[lang]["tools"]["denied"])
     articles = db.execute("SELECT topic,source,version,body FROM bank_article")
     for article in articles:
-        if article[0] in t:
+        if article[0] in text.casefold() or article[0] in t:
             body = json.loads(article[3]).get(lang)
             if body:
                 return reply("knowledge", body, source=article[1] + " · " + article[2])
@@ -375,6 +388,8 @@ def handle(db, cid, owner, lang, text, languages):
                     t += " latest"
         if not topic:
             return reply("clarify", languages[lang]["agentHelp"])
+    if topic is None and hi and selected:
+        return clarify("What would you like to check for that account?", "उस खाते के बारे में आप क्या जानना चाहते हैं?")
     if topic is None:
         topic = judge_router.route(t)
     if topic is None:
@@ -397,6 +412,8 @@ def handle(db, cid, owner, lang, text, languages):
             fields = ("due", "remaining")
         elif topic == "fd" and re.search(r"matur|परिपक्व", t):
             fields = ("maturity",)
+        if hi and fields == ("due", "remaining") and all(v[k] is not None for k in fields):
+            return reply(topic, f"आपकी अगली किस्त {v['due']} को है। अभी {v['remaining']} किस्तें बाकी हैं।")
         names = {
             "due": "अगली देय तारीख",
             "remaining": "बाकी किस्तें",
@@ -484,6 +501,9 @@ def handle(db, cid, owner, lang, text, languages):
                 "Should the debit card block be temporary or permanent?",
                 "कार्ड अस्थायी या स्थायी रूप से ब्लॉक करना है?",
             )
+    if correction and topic == "control" and not selected and not re.search(r"other|doosr|dusre|दूसर|temporary|permanent|enable|disable|स्थायी", t):
+        context(None, topic, operation)
+        return clarify("Which card should I use?", "कृपया कार्ड का खाता प्रकार या अंतिम चार अंक बताइए।")
     if selected and len(selected) == 1:
         account = selected[0][0]
     elif re.search(r"other|doosr|dusre|दूसर", t) and len(acs) == 2 and account:
@@ -523,7 +543,7 @@ def handle(db, cid, owner, lang, text, languages):
         return reply(topic, a[1] + " •••• " + account[-4:] + ". " + localized)
     if topic == "transactions":
         rows = db.execute(
-            "SELECT day,description,direction,amount FROM bank_tx WHERE account=? ORDER BY day DESC,id DESC LIMIT 5",
+            "SELECT day,description,direction,amount,s.location FROM bank_tx t LEFT JOIN bank_tx_source s ON s.id=t.id WHERE account=? ORDER BY day DESC,t.id DESC LIMIT 5",
             (account,),
         ).fetchall()
         if re.search(r"latest|last one|आखिरी", t):
@@ -531,6 +551,7 @@ def handle(db, cid, owner, lang, text, languages):
         return reply(
             topic,
             ". ".join(f"{r[0]}, {r[1]}, {r[2]}, ₹{r[3]}" for r in rows) or unavailable,
+            source=", ".join(r[4] for r in rows if r[4]),
         )
     state = db.execute("SELECT * FROM bank_card WHERE account=?", (account,)).fetchone()
     if not state:

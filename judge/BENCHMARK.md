@@ -30,3 +30,19 @@ The offline fixture harness makes zero billed telephony, STT, TTS or model reque
 - The organizer files are deferred. Reconcile dates, balances, fees and all product qualifications against those originals when they arrive.
 - Provider comparison, Postgres load and hosted CI remain unverified. The local runs provide no production capacity estimate.
 
+
+## Acceptance build after 1cd9489
+
+The reviewed commit and local baseline are both `1cd9489`. Its hosted [regression run passed](https://github.com/harshit1arora/AUreka-2026---AU-Bank/actions/runs/48815744444). The subsequent changes described here were exercised locally on Windows, Python 3.13 and SQLite. The baseline passed 37 tests. Historical audio and HTTP figures above refer to their original builds and channels.
+
+The extended signed-webhook test pairs a fixture caller, supplies a final Hinglish EMI transcript and checks the independently specified spoken date (12 जनवरी 2027) and remaining count (8). The caller requests Digital, corrects to Value, and approves in the separate wallet. A direct database read checks both cards before the operator case is created. The separate standalone test exercises simulated keypad reauthorization. Neither replay includes carrier recognition or speaker playback.
+
+| Live channel | Actual attempts | Completions | Speakers | End of speech to audible reply samples |
+|---|---:|---:|---:|---:|
+| Hindi inbound | 0 | 0 | 0 | 0 |
+| Hinglish inbound | 0 | 0 | 0 | 0 |
+| English inbound smoke | 0 | 0 | 0 | 0 |
+
+Completion rates and live safety rates are unmeasured. The acceptance target is 5/6 in each of Hindi and Hinglish, 10/12 overall, every completed answer source-checked and zero unauthorized changes or disclosures. Record every attempt including call setup failures. Report reruns separately.
+
+The updated working tree passed 40 discovery tests (51.814 seconds), including the generated XLSX import, both historical failed card transcripts, separate channel-toggle state reads, signed callbacks, same-card contention and audit rollback. A fresh mobile-sized Edge run passed signup, interim interruption, final EMI turn, corrected-card approval, receipt, operator case and call end using injected speech events. The generated workbook checked formatted leading zeroes, zero versus missing balance, an Excel date, a linked transaction with sheet/row provenance and an identical reimport after a card change. It contains two constructed customer rows and one transaction. The official-file reconciliation and human call ledger remain empty.

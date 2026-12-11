@@ -25,3 +25,9 @@ On the host, connect the phone by USB and authorize USB debugging. Run `./tools/
 2. Ask to temporarily block a debit card. If asked which one, say the account type. Check both the transcript and the masked identifier. Digital ends in 4101 and Value ends in 4102.
 3. Try correcting the selection before approval. Open the wallet, review the temporary operation and the corrected masked digits, then approve. A receipt should appear only after the wallet confirms success.
 4. Return to the desk to hear the outcome, end the call and reopen the transcript. For an incorrect transcript or wrong card, cancel the request in the wallet and record the failure.
+
+## Phone recognition and the two unresolved card requests
+
+Dialled speech goes to Twilio Gather. The application requests hi-IN for both Hindi and Hinglish and leaves the underlying recognizer/model selection to Twilio. Spoken output requests Polly.Aditi. The Vosk endpoint receives browser PCM only. The dialled path now supplies Hindi banking phrase hints. Their acoustic effect needs carrier trials. [Gather configuration](https://www.twilio.com/docs/voice/twiml/gather#hints)
+
+The historical Hindi decoder produced “मेरा रास्ता रूप से थी” (confidence 0.80), losing the card, action and duration. Hinglish produced “मेरा वैल्यू था” (0.44), retaining only the account label. These failures originated in recognition before selection or approval. Both transcripts are now regression inputs: they must clarify and leave the call idle. Inferring a block from either would be unsafe. Fresh real-speaker recovery and pronunciation remain open.

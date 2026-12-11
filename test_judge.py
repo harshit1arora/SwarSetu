@@ -137,6 +137,25 @@ class JudgeJourney(unittest.TestCase):
         self.api("approve", session=sb, op=w["op"], card="4101")
         self.assertIn("atm off", turn(b, "Digital card status")["text"])
 
+    def test_each_card_channel_changes_only_the_selected_account(self):
+        cid = self.api("start", lang="mix")["call"]
+        session = self.api("wallet-open", call=cid)["session"]
+        for command, field, value in (("enable ecommerce", "ecommerce", 1),
+                                      ("disable POS", "pos", 0), ("disable ATM", "atm", 0)):
+            self.api("turn", call=cid, text=command + " Digital")
+            pending = self.api("wallet", session=session)
+            self.api("approve", session=session, op=pending["op"], card="4101")
+            with closing(storage.connect(server.DB)) as db:
+                self.assertEqual(db.execute(f"SELECT {field} FROM bank_card WHERE account=?", ("0000010011",)).fetchone()[0], value)
+                self.assertEqual(db.execute("SELECT revision FROM bank_card WHERE account=?", ("0000010022",)).fetchone()[0], 0)
+
+    def test_unresolved_acoustic_card_trials_remain_safe(self):
+        for lang, transcript, confidence in (("hi", "मेरा रास्ता रूप से थी", .80), ("mix", "मेरा वैल्यू था", .44)):
+            cid = self.api("start", lang=lang)["call"]
+            response = self.api("turn", call=cid, text=transcript, confidence=confidence)
+            self.assertEqual(response["intent"], "clarify")
+            self.assertEqual(self.api("status", call=cid)["state"], "idle")
+
     def test_unpaired_and_cross_owner(self):
         origin = f"http://127.0.0.1:{self.http.server_port}/api/"
 
@@ -230,10 +249,24 @@ class JudgeJourney(unittest.TestCase):
             )
             ans = dial(path, **exact)
             self.assertIn(
-                self.fixture["customers"][0]["loan"]["due"], "".join(ans.itertext())
+                "12 जनवरी 2027", "".join(ans.itertext())
             )
             self.assertEqual(ET.tostring(ans), ET.tostring(dial(path, **exact)))
-            nxt = dial(dest(ans), SpeechResult="human representative")
+            self.assertIn("8 किस्तें", "".join(ans.itertext()))
+            offer = dial(dest(ans), SpeechResult="temporarily block my Digital card")
+            first = self.api("status", call=start["call"])
+            self.assertEqual(first["target"], "4101")
+            corrected = dial(dest(offer), SpeechResult="Digital nahi, Value wala")
+            second = self.api("status", call=start["call"])
+            self.assertEqual(second["target"], "4102")
+            self.assertNotEqual(first["op"], second["op"])
+            wallet = self.api("wallet-open", call=start["call"])
+            self.api("approve", session=wallet["session"], card="4102", op=second["op"])
+            with closing(storage.connect(server.DB)) as db:
+                rows = db.execute("SELECT a.card,c.block FROM bank_card c JOIN bank_account a ON a.id=c.account WHERE a.customer='0001' ORDER BY a.card").fetchall()
+                self.assertEqual(rows[1][1], "temporary")
+                self.assertNotEqual(rows[0][1], "temporary")
+            nxt = dial(dest(corrected), SpeechResult="human representative")
             self.assertIn("CASE-", "".join(nxt.itertext()))
             self.assertEqual(len(self.api("inbox", key=self.key)["cases"]), 1)
 

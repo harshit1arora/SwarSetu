@@ -1,4 +1,5 @@
 """Inbound Twilio calls paired with an authenticated browser chat."""
+from datetime import date
 import hashlib
 import judge_bank
 import os
@@ -31,6 +32,17 @@ def uncertain(value):
 
 
 def say(node, text, lang="en"):
+    if lang in ("hi", "mix"):
+        months = "जनवरी फरवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर".split()
+
+        def spoken_date(match):
+            try:
+                day = date.fromisoformat(match[0])
+            except ValueError:
+                return match[0]
+            return f"{day.day} {months[day.month - 1]} {day.year}"
+
+        text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", spoken_date, text)
     add(node, "Say", text, voice="Polly.Aditi", language="en-IN" if lang=="en" else "hi-IN")
 
 
@@ -115,7 +127,7 @@ def install(app):
                     if action=="pair":
                         msg="How may I help you?" if lang=="en" else "बताइए, मैं आपकी क्या मदद कर सकती हूँ?"
                     elif (spoken and uncertain(request.form.get("Confidence"))) or (action=="turn" and not spoken and not request.form.get("Digits")):
-                        msg=server.LANGUAGES[lang]["agentHelp"]
+                        msg=("Please repeat just the banking task you need help with." if lang=="en" else "कृपया एक बार फिर बताइए, आपको कौन सा बैंकिंग काम करना है?")
                         db.execute("UPDATE calls SET misses=misses+1 WHERE id=?",(cid,))
                         failures=db.execute("SELECT misses FROM calls WHERE id=?",(cid,)).fetchone()[0]
                         if failures>=2:msg+=(" You can say human representative to create a support case." if lang=="en" else " सहायता केस के लिए प्रतिनिधि कह सकते हैं।")
@@ -123,7 +135,11 @@ def install(app):
                     elif spoken:
                         msg=chats.dispatch(db,"turn",{"call":cid,"text":spoken},row["owner"],server.api,server.LANGUAGES)["text"]
                     elif status["state"]=="succeeded" and status.get("operation"):
-                        msg=status["operationLabel"]+" · "+status["last4"]+" · "+status["receipt"]
+                        digits = " ".join(status["last4"])
+                        label = status["operationLabel"]
+                        receipt = status["receipt"]
+                        msg = (f"The change is complete for card ending {digits}: {label}. Your receipt is {receipt}."
+                               if lang == "en" else f"{digits} वाले कार्ड पर बदलाव पूरा हुआ। {label}। आपकी रसीद है {receipt}।")
                     elif status["state"]=="succeeded":
                         card=" ".join(status["last4"])
                         receipt=" ".join(status["receipt"])
@@ -132,6 +148,8 @@ def install(app):
                         msg="Please speak, or press one after approving in the app." if lang=="en" else "कृपया बोलिए, या ऐप में मंज़ूरी देने के बाद एक दबाइए।"
                     next_step=secrets.token_hex(12)
                     menu=add(root,"Gather",input="dtmf speech",numDigits="1",language=server.LANGUAGES[lang]["locale"],speechTimeout="auto",actionOnEmptyResult="true" if spoken or action=="pair" else "false",timeout="15",method="POST",action=origin+"/phone/turn?step="+next_step)
+                    if lang in ("hi", "mix"):
+                        menu.set("hints", "ईएमआई,किस्त,डेबिट कार्ड,अस्थायी,स्थायी,डिजिटल,वैल्यू,ब्लॉक,एटीएम,एफडी")
                     say(menu,msg,lang)
                     if server.api(db,"status",{"call":cid})["state"]=="pending":
                         if mobile_auth.configured():say(menu,"Press two to review the card request." if lang=="en" else "कार्ड अनुरोध की समीक्षा के लिए दो दबाएँ।",lang)
