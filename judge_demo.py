@@ -114,7 +114,7 @@ def reconciliation(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", required=True, type=Path)
-    parser.add_argument("--mode", choices=["fixture", "organizer"], required=True)
+    parser.add_argument("--mode", choices=judge_bank.DATA_MODES, required=True)
     subs = parser.add_subparsers(dest="command", required=True)
     load = subs.add_parser("import-data")
     load.add_argument("--workbook", type=Path)
@@ -141,8 +141,14 @@ def main():
         if args.command == "import-data":
             if args.mode == "fixture":
                 data = read_json(ROOT / "judge" / "fixture.json")
-            elif args.workbook and args.mapping:
+            elif args.mode == "standin" and not args.workbook:
+                parser.error("Stand-in import requires --workbook PATH to the rehearsal XLSX")
+            elif args.workbook and (args.mapping or args.mode == "standin"):
+                args.mapping = args.mapping or ROOT / "judge" / "standin_mapping.json"
+                if not args.workbook.is_file():
+                    parser.error("Workbook unavailable at the supplied path")
                 data = workbook(args.workbook, read_json(args.mapping))
+                data["kind"] = args.mode
                 print(json.dumps(dict(workbook_sha256=hashlib.sha256(args.workbook.read_bytes()).hexdigest(),
                                       mapping_sha256=hashlib.sha256(args.mapping.read_bytes()).hexdigest(),
                                       **reconciliation(data)), indent=2))

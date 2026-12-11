@@ -137,6 +137,30 @@ class JudgeJourney(unittest.TestCase):
         self.api("approve", session=sb, op=w["op"], card="4101")
         self.assertIn("atm off", turn(b, "Digital card status")["text"])
 
+    def test_correct_then_cancel_or_approve(self):
+        for lang, cancel in (("hi", True), ("mix", False)):
+            cid = self.api("start", lang=lang)["call"]
+            def turn(q):
+                return self.api("turn", call=cid, text=q)
+            self.assertEqual(turn("temporary block my debit card")["intent"], "clarify")
+            turn("Digital")
+            session = self.api("wallet-open", call=cid)["session"]
+            first = self.api("wallet", session=session)
+            corrected = turn("Nahi, doosre account wala card. Pehla wala mat block karna.")
+            self.assertIn("4102", corrected["text"])
+            final = self.api("wallet", session=session)
+            self.assertEqual(final["operation"], "temporary block")
+            with self.assertRaises(HTTPError):
+                self.api("approve", session=session, op=first["op"], card="4101")
+            if cancel:
+                self.api("decline", session=session, op=final["op"])
+            else:
+                self.api("approve", session=session, op=final["op"], card="4102")
+            with closing(storage.connect(server.DB)) as db:
+                states = dict(db.execute("SELECT a.card,c.block FROM bank_account a JOIN bank_card c ON a.id=c.account WHERE a.customer='0001'"))
+                self.assertEqual(states, {"4101":"active", "4102":"active" if cancel else "temporary"})
+                self.assertEqual(db.execute("SELECT count(*) FROM audit").fetchone()[0], int(not cancel))
+
     def test_each_card_channel_changes_only_the_selected_account(self):
         cid = self.api("start", lang="mix")["call"]
         session = self.api("wallet-open", call=cid)["session"]

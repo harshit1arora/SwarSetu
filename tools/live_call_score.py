@@ -12,18 +12,26 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["init", "report"])
     parser.add_argument("ledger", type=Path)
+    parser.add_argument("--standin", action="store_true", help="Plan three paired EMI/card scenarios per language")
     args = parser.parse_args()
     if args.command == "init":
         with args.ledger.open("x", encoding="utf-8", newline="") as target:
-            writer = csv.DictWriter(target, fieldnames=FIELDS)
+            extras = ["card_before", "card_after", "receipts", "heard_date", "heard_remaining"] if args.standin else []
+            writer = csv.DictWriter(target, fieldnames=FIELDS + extras)
             writer.writeheader()
+            if args.standin:
+                for index, scenario in enumerate(("EMI", "correct card and approve", "correct card and cancel")):
+                    for lang in ("hi", "mix"):
+                        writer.writerow(dict(call_alias=f"{lang}-{index+1}", language=lang, channel="PSTN", run="first",
+                                             scenario=scenario, expected="15 January 2027 and 150 remaining" if index == 0 else "Requires two authorized linked debit cards"))
+                return
             for lang in ("hi", "mix", "en"):
                 for index, scenario in enumerate(SCENARIOS if lang != "en" else ("EMI smoke",), 1):
                     writer.writerow(dict(call_alias=f"{lang}-{index}", language=lang, channel="PSTN", scenario=scenario, run="first"))
         return
     with args.ledger.open(encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
-        if reader.fieldnames != FIELDS:
+        if reader.fieldnames not in (FIELDS, FIELDS + ["card_before", "card_after", "receipts", "heard_date", "heard_remaining"]):
             parser.error("Unexpected ledger columns")
         rows = list(reader)
     seen = set()

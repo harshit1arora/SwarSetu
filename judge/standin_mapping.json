@@ -1,0 +1,64 @@
+{
+  "version": "team-synthetic-standin-v1",
+  "customer_sheet": "Customer_Master",
+  "customer_id": "CIF_ID",
+  "transaction_sheet": "Last_5_Transactions",
+  "accounts": [
+    {
+      "id": "SA1_Account_Number",
+      "type": "SA1_Account_Type",
+      "balance": "SA1_Balance",
+      "card": "Debit_Card_Last4",
+      "card_type": "Debit_Card_Type",
+      "ecommerce": "Debit_ECOM_Status",
+      "pos": "Debit_POS_Status",
+      "atm": "Debit_ATM_Status"
+    },
+    {
+      "id": "SA2_Account_Number",
+      "type": "SA2_Account_Type",
+      "balance": "SA2_Balance"
+    },
+    {
+      "id": "SA3_Account_Number",
+      "type": "SA3_Account_Type",
+      "balance": "SA3_Balance"
+    }
+  ],
+  "products": {
+    "loan": {
+      "balance": "Loan_Balance",
+      "emi": "EMI_Amount",
+      "paid": "EMIs_Paid",
+      "remaining": "EMIs_Left",
+      "due": "EMI_Due_Date"
+    },
+    "fd": {
+      "balance": "FD_Balance",
+      "rate": "FD_Interest_Rate_Pct",
+      "maturity": "FD_Maturity_Date"
+    },
+    "credit": {
+      "type": "Credit_Card_Type",
+      "outstanding": "CC_Outstanding",
+      "limit": "CC_Limit",
+      "bill": "CC_Bill_Date",
+      "due": "CC_Due_Date"
+    }
+  },
+  "flags": {
+    "ON": true,
+    "OFF": false
+  },
+  "directions": {
+    "CR": "credit",
+    "DR": "debit"
+  },
+  "transaction_columns": {
+    "account": "Account_Number",
+    "date": "Txn_Date",
+    "description": "Description",
+    "direction": "Credit_Debit",
+    "amount": "Amount"
+  }
+}

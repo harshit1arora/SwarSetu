@@ -39,7 +39,7 @@ def dispatch(db,action,data,owner,run,languages):
             'hi':'नमस्ते। मैं स्वरसेतु, आपकी डेमो बैंकिंग सहायक हूँ। बताइए, बैंकिंग के बारे में मैं आपकी क्या मदद कर सकती हूँ?',
             'mix':'नमस्ते। मैं स्वरसेतु, आपकी demo banking assistant हूँ। बताइए, आपकी banking query में मैं कैसे मदद कर सकती हूँ?'
         }[data.get('lang','en')]
-        if judge_bank.mode() in ('fixture','organizer'):
+        if judge_bank.mode() in judge_bank.DATA_MODES:
             greeting = ("Practice fixture. " if judge_bank.mode()=="fixture" else "Organizer demo. ") + greeting
             db.execute("DELETE FROM cards WHERE owner=?",(result['call'],))
         judge_bank.event(db,result['call'],'start',data.get('lang','en')+' · signed in')
@@ -86,7 +86,7 @@ def dispatch(db,action,data,owner,run,languages):
     previous=None
     if action=='approve':previous=db.execute('SELECT state FROM calls WHERE id=?',(cid,)).fetchone()[0]
     start=time.perf_counter()
-    judge=judge_bank.mode() in ('fixture','organizer')
+    judge=judge_bank.mode() in judge_bank.DATA_MODES
     if action=='turn':
         lang=data.get('lang') or db.execute("SELECT lang FROM calls WHERE id=?",(cid,)).fetchone()[0]
         if lang not in languages:raise ValueError("Unknown language")

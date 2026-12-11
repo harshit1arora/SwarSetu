@@ -16,6 +16,7 @@ def mode():
     return os.environ.get("SWARSETU_DATA_MODE", "sandbox")
 
 
+DATA_MODES = ("fixture", "organizer", "standin")
 CHANNELS = ("ecommerce", "pos", "atm")
 GROUPS = {
     "fd": ("balance", "rate", "maturity"),
@@ -75,7 +76,7 @@ def load(db, data, digest):
         if existing[0] == digest:
             return
         raise ValueError("Use a new judge database for a different dataset")
-    if data["kind"] != mode() or mode() not in ("fixture", "organizer"):
+    if data["kind"] != mode() or mode() not in DATA_MODES:
         raise ValueError("Wrong dataset mode")
     accounts = set()
     for index, c in enumerate(data["customers"]):
@@ -460,6 +461,9 @@ def handle(db, cid, owner, lang, text, languages):
             + ", ".join(products),
         )
     if topic == "control":
+        if correction and operation and re.search(r"doosr|dusre|दूसर", t):
+            # The second clause explicitly excludes the previously selected card.
+            t = re.sub(r"[.,।]?\s*(?:pehl[ae] wal[ae] (?:ko )?mat block karna|पहल[ेा] वाल[ेा] (?:को )?ब्लॉक मत करना)[.!।]?\s*$", "", t)
         revised = re.split(r"\b(?:sorry|actually|instead|no,|nahi)\b|नहीं,", t)
         if len(revised) > 1 and re.search(
             r"enable|disable|temporary|permanent|अस्थायी|स्थायी", revised[-1]
@@ -504,6 +508,21 @@ def handle(db, cid, owner, lang, text, languages):
     if correction and topic == "control" and not selected and not re.search(r"other|doosr|dusre|दूसर|temporary|permanent|enable|disable|स्थायी", t):
         context(None, topic, operation)
         return clarify("Which card should I use?", "कृपया कार्ड का खाता प्रकार या अंतिम चार अंक बताइए।")
+    if topic in ("card", "control"):
+        acs = [a for a in acs if a[2]]
+        if not acs or (selected and not any(a in acs for a in selected)):
+            context(None, topic, operation)
+            return reply("unavailable", msg("No linked debit card is available for that account.", "इस खाते के लिए कोई जुड़ा हुआ डेबिट कार्ड उपलब्ध नहीं है।"))
+        selected = [a for a in selected if a in acs]
+        if correction and not selected and re.search(r"other|doosr|dusre|दूसर", t):
+            alternatives = [a for a in acs if a[0] != account]
+            if not alternatives:
+                context(None, topic, operation)
+                return reply("unavailable", msg("There is no other linked debit card. The earlier request was cancelled.", "दूसरा जुड़ा हुआ डेबिट कार्ड उपलब्ध नहीं है। पिछला अनुरोध रद्द हो गया है।"))
+            if account is None or len(alternatives) != 1:
+                context(None, topic, operation)
+                return clarify("Which card? Please give its last four digits.", "कौन सा कार्ड? कृपया उसके अंतिम चार अंक बताइए।")
+            selected = alternatives
     if selected and len(selected) == 1:
         account = selected[0][0]
     elif re.search(r"other|doosr|dusre|दूसर", t) and len(acs) == 2 and account:

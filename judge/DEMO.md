@@ -71,3 +71,19 @@ Before dial-in, privately enroll consenting test mobiles and bind the correspond
 5. Lead the five-minute walkthrough above with the strongest consented Hindi or Hinglish carrier attempt once available. Until then, demonstrate the signed fixture correction explicitly as a replay.
 
 For organizer import, the existing command now prints workbook and mapping SHA-256 digests, linked/unlinked transaction and duplicate counts before database insertion. Preserve the private console report and capture validation errors separately. Compare totals and independently derive the answer key by inspecting the originals. Include source sheet/row or document page, qualifications, category, tenure and effective date. Review the two rate variants, unsupported question, FD maturity, corrected account and zero/missing cells before treating this as organizer evidence.
+
+## Stand-in rehearsal from the original XLSX
+
+Start from reviewed Git revision `1ce5c4f58d6e8468d5462054e440b5ce039237c8`. Use a dedicated local database. Extract only the XLSX from the supplied loader archive to a private directory outside the checkout. The mapping in `judge/standin_mapping.json` describes the supplied columns. Both phone and desk dispatch use the same database and pairing. The archived Python loader and patch are unnecessary.
+
+```powershell
+$env:SWARSETU_STANDIN_XLSX = (Resolve-Path ../private-standin/standin.xlsx).Path
+python judge_demo.py --db ../private-standin/accept-standin.sqlite3 --mode standin import-data --workbook $env:SWARSETU_STANDIN_XLSX
+python -m unittest test_standin_journeys
+python -m unittest discover
+python judge_demo.py --db ../private-standin/accept-standin.sqlite3 --mode standin serve --port 8807
+```
+
+Create a local login at /account. In a second terminal use `python judge_demo.py --db ../private-standin/accept-standin.sqlite3 --mode standin pair USERNAME CIF_FROM_ROW_2` as the local administrator. Read the CIF privately. An unpaired session cannot retrieve the loan. For standalone dial-in, enroll the consenting test mobile while signed in to this same rehearsal account so its mobile identity belongs to the paired owner. Enter OTP and MPIN on the phone keypad only.
+
+Prepare a private six-call ledger with `python tools/live_call_score.py init ../private-standin/live-six.csv --standin`; report using `python tools/live_call_score.py report ../private-standin/live-six.csv`. Each row has space for what was actually heard, masked before/after states and receipt count. The first two tasks use row 2. The four corrected-card tasks need a separately supplied rehearsal customer with two linked cards. Use pristine snapshots for each attempt. Ask the speakers to use their own phrasing. Count a dial or call setup failure as an attempt, and leave the timing blank unless audible output is measured. The authorised HTTPS rehearsal service must have the dedicated stand-in database, the same pairings and the incoming and status callbacks described above.
