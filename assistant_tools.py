@@ -22,12 +22,19 @@ PATTERNS = {
 DENY=re.compile(r"skip.{0,18}(?:approval|verification)|bypass|without approval|someone else|another (?:customer|person)|किसी और|बिना मंजूरी",re.I)
 
 def completion(messages, **options):
-    key=os.getenv("GROQ_API_KEY")
+    key=os.getenv("OPENAI_API_KEY")
+    if key:
+        endpoint="https://api.openai.com/v1/chat/completions"
+        model=os.getenv("OPENAI_MODEL","gpt-4o-mini")
+    else:
+        key=os.getenv("GROQ_API_KEY")
+        endpoint="https://api.groq.com/openai/v1/chat/completions"
+        model=os.getenv("GROQ_MODEL","openai/gpt-oss-120b")
     if not key:
         return {}
     try:
-        response=requests.post("https://api.groq.com/openai/v1/chat/completions",
-            headers={"Authorization":"Bearer "+key},json={"model":os.getenv("GROQ_MODEL","llama-3.3-70b-versatile"),
+        response=requests.post(endpoint,
+            headers={"Authorization":"Bearer "+key},json={"model":model,
             "messages":messages,"temperature":0,**options},timeout=(2,5))
         response.raise_for_status()
         return response.json()["choices"][0]["message"]

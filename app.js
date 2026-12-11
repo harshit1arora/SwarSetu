@@ -83,12 +83,7 @@ function callDesk() {
     play(text, locale(), 0.91);
   }
   let context, source, pending, generation=0;
-  let interruptMic=null;
-  function releaseInterruptMic(){
-    const r=interruptMic;interruptMic=null;r?.abort();
-  }
   function stopAudio(){
-    releaseInterruptMic();
     generation++;CloudVoice.stop();
     if(phase==='speaking')setPhase(call?'ready':'idle');
     pending?.abort();pending=null;
@@ -129,44 +124,7 @@ function callDesk() {
       else {el('hint').textContent=ui().again;completeAudio(id);}
     }}
   }
-  function completeAudio(id){if(id===generation&&phase==='speaking'){releaseInterruptMic();setPhase(call?'ready':'idle');scheduleListening();}}
-  function monitorInterruption(id,spoken,config){
-    if(!call||id!==generation||phase!=='speaking'||interruptMic)return;
-    const normalize=x=>x.toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
-    const echo=normalize(spoken),callId=call;
-    let interrupted=false;
-    const current=()=>call===callId&&(generation===id||interrupted&&generation===id+1);
-    function partial(words){
-      const heard=normalize(words);
-      if(!current()||interrupted||!heard||echo.includes(heard))return;
-      // Preserve this recognizer through playback cancellation to receive its final result.
-      const active=interruptMic;interruptMic=null;stopAudio();interruptMic=active;
-      interrupted=true;setPhase('listen');
-    }
-    function final(words,confidence){
-      if(!current()||!normalize(words)||echo.includes(normalize(words)))return;
-      partial(words);
-      if(interrupted){releaseInterruptMic();setPhase('ready');turn(words,confidence);}
-    }
-    function ended(){
-      if(!current())return;
-      interruptMic=null;
-      if(interrupted){setPhase('ready');scheduleListening();}
-    }
-    if(config?.enabled){
-      interruptMic=CloudVoice.listen(config,locale(),partial,final,ended,ended);
-    }else if(Recognition){
-      const r=new Recognition();r.lang=locale();r.continuous=false;r.interimResults=true;
-      r.onresult=e=>{
-        for(let i=e.resultIndex;i<e.results.length;i++){
-          const result=e.results[i];
-          if(result.isFinal)final(result[0].transcript,result[0].confidence||undefined);else partial(result[0].transcript);
-        }
-      };
-      r.onerror=r.onend=ended;interruptMic=r;
-      try{r.start();}catch{interruptMic=null;}
-    }
-  }
+  function completeAudio(id){if(id===generation&&phase==='speaking'){setPhase(call?'ready':'idle');scheduleListening();}}
   function play(text,language,rate,code=el('lang').value){
     stopAudio();
     cancelMic();
@@ -175,7 +133,6 @@ function callDesk() {
     const fallback=()=>localPlayback(text,language,rate,id,code);
     CloudVoice.ready().then(c=>{
       if(id!==generation)return;
-      if(rate!==0.78)monitorInterruption(id,text,c);
       if(!c.enabled||rate===0.78){fallback();return;}
       CloudVoice.speak(c,text,language,()=>{},fallback,()=>completeAudio(id));
     }).catch(fallback);
@@ -307,6 +264,10 @@ function callDesk() {
     try {
       const config=await CloudVoice.ready();
       if(!current())return;
+      if(config.groqSpeech&&['en','hi','mix'].includes(select.value)){
+        recognition=LocalHindiMic.listen(heard,failed,finish,select.value);
+        setPhase('listen');return;
+      }
       if(config.localHindi&&['hi','mix'].includes(select.value)&&Date.now()>=cloudPauseUntil){
         recognition=LocalHindiMic.listen(heard,failed,finish);
         setPhase('listen');return;

@@ -17,13 +17,13 @@ def install(app):
         if not owner:return jsonify(error="Sign in first."),403
         region=os.getenv("AZURE_SPEECH_REGION","")
         key=os.getenv("AZURE_SPEECH_KEY")
-        if not key or not re.fullmatch(r"[a-z0-9]+",region):return jsonify(enabled=False,localHindi=hindi_asr.enabled())
+        if not key or not re.fullmatch(r"[a-z0-9]+",region):return jsonify(enabled=False,localHindi=hindi_asr.enabled(),groqSpeech=hindi_asr.groq_enabled())
         if not limit("speech:"+owner,8,600):return jsonify(error="Speech session limit reached"),429
         try:
             r=requests.post(f"https://{region}.api.cognitive.microsoft.com/sts/v1.0/issueToken",
                             headers={"Ocp-Apim-Subscription-Key":key},timeout=5)
             r.raise_for_status()
         except requests.RequestException:return jsonify(error="Speech provider unavailable"),503
-        response=jsonify(enabled=True,region=region,token=r.text,localHindi=hindi_asr.enabled())
+        response=jsonify(enabled=True,region=region,token=r.text,localHindi=hindi_asr.enabled(),groqSpeech=hindi_asr.groq_enabled())
         response.headers["Cache-Control"]="no-store"
         return response

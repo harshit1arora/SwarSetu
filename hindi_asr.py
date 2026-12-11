@@ -2,6 +2,9 @@
 
 import json
 import os
+import io
+import wave
+import requests
 from functools import lru_cache
 from pathlib import Path
 from threading import Lock
@@ -44,7 +47,47 @@ def transcribe(pcm):
     )
 
 
+def groq_enabled():
+    return os.getenv("SWARSETU_GROQ_SPEECH") == "1" and bool(os.getenv("GROQ_API_KEY"))
+
+
 def install(app):
+    @app.post("/api/groq-asr")
+    def groq_listen():
+        if not groq_enabled():
+            return jsonify(error="Speech provider unavailable"), 503
+        if request.headers.get("Origin") not in (None, request.host_url.rstrip("/")):
+            return jsonify(error="Invalid origin"), 403
+        with closing(storage.connect(server.DB)) as db:
+            if not server.account(db, "profile", {}, request.headers.get("Cookie", ""))[0]["name"]:
+                return jsonify(error="Sign in first"), 403
+        lang = request.args.get("lang")
+        if lang not in ("hi", "en", "mix"):
+            return jsonify(error="Unknown language"), 400
+        request.max_content_length = 964096
+        if request.mimetype != "application/octet-stream":
+            return jsonify(error="Expected PCM audio"), 400
+        pcm = request.get_data()
+        if not pcm or len(pcm) % 2:
+            return jsonify(error="Invalid PCM"), 400
+        audio = io.BytesIO()
+        with wave.open(audio, "wb") as writer:
+            writer.setparams((1, 2, 16000, 0, "NONE", ""))
+            writer.writeframes(pcm)
+        data = {"model": "whisper-large-v3", "temperature": "0"}
+        data["language"] = "hi" if lang == "mix" else lang
+        if lang == "mix":
+            data["prompt"] = "हिंदी और English में बैंकिंग बातचीत। शब्दावली: EMI, due date, balance, instalment, debit card."
+        try:
+            result = requests.post("https://api.groq.com/openai/v1/audio/transcriptions",
+                headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]},
+                files={"file": ("turn.wav", audio.getvalue(), "audio/wav")},
+                data=data, timeout=(3, 12))
+            result.raise_for_status()
+            return jsonify(text=result.json()["text"]), 200, {"Cache-Control": "no-store"}
+        except (requests.RequestException, KeyError, ValueError):
+            return jsonify(error="Speech recognition unavailable"), 503
+
     @app.post("/api/local-hindi-asr")
     def listen():
         if not enabled():

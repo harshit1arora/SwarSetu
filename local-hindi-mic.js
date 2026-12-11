@@ -1,6 +1,6 @@
 // Dedicated mic stream with endpointing after the caller finishes a phrase.
 const LocalHindiMic=(()=>{
-  function listen(final,failed,end){
+  function listen(final,failed,end,groqLanguage){
     const controller=new AbortController();
     let stream,context,node,stopped=false;
     function release(){
@@ -15,7 +15,7 @@ const LocalHindiMic=(()=>{
         await context.audioWorklet.addModule('/hindi-capture.js');
         if(stopped)return;
         await context.resume();
-        node=new AudioWorkletNode(context,'hindi-capture');
+        node=new AudioWorkletNode(context,'hindi-capture',{processorOptions:{limit:groqLanguage?30:12}});
         const mic=context.createMediaStreamSource(stream);
         mic.connect(node);node.connect(context.destination);
         node.port.onmessage=async({data})=>{
@@ -23,7 +23,7 @@ const LocalHindiMic=(()=>{
           release();
           try{
             if(!data.length){failed('no-speech');return;}
-            const resp=await fetch('/api/local-hindi-asr',{method:'POST',headers:{'Content-Type':'application/octet-stream'},signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]),body:data});
+            const resp=await fetch(groqLanguage?'/api/groq-asr?lang='+encodeURIComponent(groqLanguage):'/api/local-hindi-asr',{method:'POST',headers:{'Content-Type':'application/octet-stream'},signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]),body:data});
             if(!resp.ok)throw Error();
             const r=await resp.json();
             if(!stopped){if(r.text)final(r.text,r.confidence);else failed('no-speech');}
