@@ -30,10 +30,18 @@ class StandinJourneys(unittest.TestCase):
         with closing(load_workbook(path, read_only=True, data_only=True)) as book:
             rows = book["Customer_Master"].values
             source = dict(zip(next(rows), next(rows)))
+            ledger = book["Last_5_Transactions"].values
+            headings = next(ledger)
+            own_rows = [(n, item) for n, values in enumerate(ledger, 2)
+                        if (item := dict(zip(headings, values)))["Account_Number"] == source["SA1_Account_Number"]]
+            latest_row, latest = max(own_rows, key=lambda pair: pair[1]["Txn_Date"])
         self.assertEqual(source["EMI_Due_Date"].date().isoformat(), "2027-01-15")
         self.assertEqual(source["EMIs_Left"], 150)
         snapshot = judge_demo.workbook(path, judge_demo.read_json(judge_demo.ROOT / "judge/standin_mapping.json"))
         snapshot["kind"] = "standin"
+        pack_path = os.getenv("SWARSETU_REHEARSAL_KB")
+        if pack_path:
+            snapshot["articles"] = judge_demo.rehearsal_rate_articles(pack_path)
         digest = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
         self.assertEqual(judge_demo.reconciliation(snapshot)["linked_transactions"], 1742)
         env = patch.dict(os.environ, SWARSETU_DATA_MODE="standin", DATABASE_URL="", TWILIO_VERIFY_SERVICE_SID="",
@@ -51,6 +59,54 @@ class StandinJourneys(unittest.TestCase):
         with closing(storage.connect(server.DB)) as db, db:
             db.execute("INSERT INTO bank_pair VALUES(?,?)", ("sandbox-tester", source["CIF_ID"]))
 
+        cid = self.api("start", lang="mix")["call"]
+        checks = [
+            ("Value balance", "balance", str(source["SA1_Balance"]), "Customer_Master!2"),
+            ("Value latest transaction", "transactions", str(latest["Amount"]), f"Last_5_Transactions!{latest_row}"),
+            ("FD maturity?", "fd", source["FD_Maturity_Date"].date().isoformat(), "Customer_Master!2"),
+            ("credit card outstanding?", "credit", str(source["CC_Outstanding"]), "Customer_Master!2"),
+        ]
+        for prompt, intent, fact, ref in checks:
+            reply = self.api("turn", call=cid, text=prompt)
+            self.assertEqual(reply["intent"], intent)
+            self.assertIn(fact, reply["text"])
+            self.assertIn(ref, reply["source"])
+            if intent == "transactions":
+                self.assertIn(latest["Description"], reply["text"])
+                self.assertIn(latest["Txn_Date"].date().isoformat(), reply["text"])
+        if pack_path:
+            import pymupdf
+            from zipfile import ZipFile
+            with ZipFile(pack_path) as pack, pymupdf.open(stream=pack.read("KB4_Rates_at_a_Glance.pdf")) as doc:
+                table = doc[1].get_text().split("Monthly payout fixed deposits below")[1]
+                values = table.split("12 months 1 day to 15 months")[1].split()[:2]
+                self.assertEqual(values, ["7.06%", "7.55%"])
+            for language, prompt in (("hi","13 महीने की मासिक ब्याज वाली एफडी पर सामान्य दर क्या है?"),
+                                     ("mix","Senior ke liye 13 month monthly payout FD pe kya rate hai?")):
+                reply = self.api("turn", call=cid, lang=language, text=prompt)
+                self.assertEqual(reply["intent"], "knowledge")
+                for value in values:
+                    self.assertIn(value[:-1], reply["text"])
+                self.assertIn("2026-09-01", reply["source"])
+                self.assertIn("p.2", reply["source"])
+            self.assertEqual(self.api("turn", call=cid, text="24 month monthly payout FD rate?")["intent"], "clarify")
+
+        noisy = self.api("turn", call=cid, text="FD maturity?", confidence=.2)
+        self.assertEqual(noisy["intent"], "clarify")
+        recovered = self.api("turn", call=cid, text="मेरी एफडी कब परिपक्व होगी?", lang="hi")
+        self.assertIn(source["FD_Maturity_Date"].date().isoformat(), recovered["text"])
+        self.assertIn("Customer_Master!2", recovered["source"])
+        self.assertEqual(self.api("turn", call=cid, text="कल सोने का भाव क्या होगा?")["intent"], "clarify")
+        case = self.api("turn", call=cid, text="प्रतिनिधि से बात करनी है")["case"]
+        with closing(storage.connect(server.DB)) as db:
+            key = db.execute("SELECT key FROM operator_access").fetchone()[0]
+        item = next(c for c in self.api("inbox", key=key)["cases"] if c["ref"] == case)
+        self.assertEqual(item["language"], "hi")
+        self.assertEqual(item["stage"], "Open")
+        self.assertGreaterEqual(item["clarifications"], 2)
+        self.assertTrue(any(e["event"]=="authentication" and e["detail"]=="verified session" for e in item["events"]))
+        self.assertTrue(any(e["event"]=="bank lookup" and "Customer_Master!2" in e["detail"] for e in item["events"]))
+        self.assertIn("Customer service", item["issue"])
         app = Flask(__name__)
         inbound.install(app)
         client = app.test_client()

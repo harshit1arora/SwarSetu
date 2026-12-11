@@ -32,6 +32,8 @@ def uncertain(value):
 
 
 def say(node, text, lang="en"):
+    # Read the last four individually; bullets and a four-digit integer are display notation.
+    text = re.sub(r"••••\s*([0-9]{4})(?![0-9])", lambda m: " ".join(m[1]), text)
     if lang in ("hi", "mix"):
         months = "जनवरी फरवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर".split()
 

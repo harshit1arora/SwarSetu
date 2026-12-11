@@ -40,7 +40,11 @@ def dispatch(db,action,data,owner,run,languages):
             'mix':'नमस्ते। मैं स्वरसेतु, आपकी demo banking assistant हूँ। बताइए, आपकी banking query में मैं कैसे मदद कर सकती हूँ?'
         }[data.get('lang','en')]
         if judge_bank.mode() in judge_bank.DATA_MODES:
-            greeting = ("Practice fixture. " if judge_bank.mode()=="fixture" else "Organizer demo. ") + greeting
+            data_mode = judge_bank.mode()
+            label = {"fixture":"Practice fixture.", "standin":"Team rehearsal data.", "organizer":"Organizer demo."}[data_mode]
+            if data.get("lang") in ("hi", "mix"):
+                label = {"fixture":"अभ्यास डेटा।", "standin":"टीम का अभ्यास डेटा।", "organizer":"आयोजक का डेमो डेटा।"}[data_mode]
+            greeting = label + " " + greeting
             db.execute("DELETE FROM cards WHERE owner=?",(result['call'],))
         judge_bank.event(db,result['call'],'start',data.get('lang','en')+' · signed in')
         judge_bank.event(db,result['call'],'authentication','verified session')

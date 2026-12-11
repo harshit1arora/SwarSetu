@@ -94,6 +94,22 @@ def workbook(path, mapping):
     )
 
 
+def rehearsal_rate_articles(archive):
+    """Translations reviewed against one specific table in the private December PDF."""
+    from zipfile import ZipFile
+    name = "KB4_Rates_at_a_Glance.pdf"
+    with ZipFile(archive) as pack:
+        digest = hashlib.sha256(pack.read(name)).hexdigest()
+    if digest != "827772dfb2397f894de452e54ce69afa9d2210f9c0aabda8f3e1bc316422cfeb":
+        raise ValueError("Rate PDF changed; review its conditions and translations before import")
+    answer = dict(source=f"{name} · p.2 · monthly payout · 12 months 1 day to 15 months",
+                  version="Team rehearsal · effective 2026-09-01",
+                  en="For a monthly-payout FD below ₹3 crore, from 12 months and one day to 15 months, the September 1, 2026 table lists 7.06% for resident/NRO and 7.55% for senior citizens.",
+                  hi="1 सितंबर 2026 की तालिका में, तीन करोड़ रुपये से कम की मासिक ब्याज वाली एफडी पर, 12 महीने एक दिन से 15 महीने तक, निवासी या एनआरओ के लिए 7.06 प्रतिशत और वरिष्ठ नागरिक के लिए 7.55 प्रतिशत है।",
+                  mix="1 September 2026 ke schedule mein, 3 crore se kam ki monthly payout FD par, 12 months 1 day se 15 months tak, resident/NRO rate 7.06 percent aur senior citizen rate 7.55 percent hai.")
+    return [dict(answer, topic="rate:monthly-payout-13-month")]
+
+
 def reconciliation(data):
     """Report snapshot integrity using counts only; never export customer identifiers."""
     from collections import Counter
@@ -119,6 +135,7 @@ def main():
     load = subs.add_parser("import-data")
     load.add_argument("--workbook", type=Path)
     load.add_argument("--mapping", type=Path)
+    load.add_argument("--rehearsal-pack", type=Path)
     pair = subs.add_parser("pair")
     pair.add_argument("username")
     pair.add_argument("customer")
@@ -156,6 +173,10 @@ def main():
                 parser.error(
                     "Organizer import requires the original workbook and reviewed header mapping"
                 )
+            if args.rehearsal_pack:
+                if args.mode != "standin":
+                    parser.error("--rehearsal-pack requires standin mode")
+                data["articles"].extend(rehearsal_rate_articles(args.rehearsal_pack))
             digest = hashlib.sha256(
                 json.dumps(data, sort_keys=True).encode()
             ).hexdigest()

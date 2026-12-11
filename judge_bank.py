@@ -309,7 +309,23 @@ def handle(db, cid, owner, lang, text, languages):
         return reply("denied", languages[lang]["tools"]["denied"])
     articles = db.execute("SELECT topic,source,version,body FROM bank_article")
     for article in articles:
-        if article[0] in text.casefold() or article[0] in t:
+        topic_key = article[0]
+        if topic_key == "rate:monthly-payout-13-month":
+            utterance = text.casefold()
+            monthly = re.search(r"monthly[ -]?(?:interest|pay ?out)|मासिक (?:ब्याज|भुगतान)", utterance)
+            deposit = re.search(r"\bfd\b|fixed deposit|एफडी|सावधि जमा", utterance)
+            if not monthly or not deposit:
+                continue
+            tenure = re.search(r"(?<![\d.])(?:13|thirteen|तेरह|१३)[ -]*(?:months?|महीन[ेो])", utterance)
+            # Extra amounts, tenures or dated schedules need a different reviewed answer.
+            rest = utterance[:tenure.start()] + utterance[tenure.end():] if tenure else utterance
+            if not tenure or re.search(r"\d|crore|करोड़|lakh|लाख|non.?callable|nre|एनआरई|cumulative|quarterly|above|below|से अधिक|से कम", rest):
+                return clarify("I need a verified table for that combination of conditions.",
+                               "इन शर्तों के लिए मुझे सत्यापित दर तालिका चाहिए।")
+            matches = True
+        else:
+            matches = topic_key in text.casefold() or topic_key in t
+        if matches:
             body = json.loads(article[3]).get(lang)
             if body:
                 return reply("knowledge", body, source=article[1] + " · " + article[2])
