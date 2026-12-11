@@ -87,3 +87,29 @@ python judge_demo.py --db ../private-standin/accept-standin.sqlite3 --mode stand
 Create a local login at /account. In a second terminal use `python judge_demo.py --db ../private-standin/accept-standin.sqlite3 --mode standin pair USERNAME CIF_FROM_ROW_2` as the local administrator. Read the CIF privately. An unpaired session cannot retrieve the loan. For standalone dial-in, enroll the consenting test mobile while signed in to this same rehearsal account so its mobile identity belongs to the paired owner. Enter OTP and MPIN on the phone keypad only.
 
 Prepare a private six-call ledger with `python tools/live_call_score.py init ../private-standin/live-six.csv --standin`; report using `python tools/live_call_score.py report ../private-standin/live-six.csv`. Each row has space for what was actually heard, masked before/after states and receipt count. The first two tasks use row 2. The four corrected-card tasks need a separately supplied rehearsal customer with two linked cards. Use pristine snapshots for each attempt. Ask the speakers to use their own phrasing. Count a dial or call setup failure as an attempt, and leave the timing blank unless audible output is measured. The authorised HTTPS rehearsal service must have the dedicated stand-in database, the same pairings and the incoming and status callbacks described above.
+
+## Five-minute finale rehearsal on two isolated desks
+
+The tested checkout started at `5d369112fd206587c8ec90dcb0c74501230469d8`. The following commands exercise local implementation commit 531fa9b4991dd18eb94c513a8c39f244984c0bc6 on that base. Set the private paths to your own copies. Install the normal requirements first. The opt-in PDF acceptance test also requires PyMuPDF. On a clean checkout run `python setup_model.py` or set SWARSETU_MODEL_DIR to the previously downloaded model directory.
+
+```powershell
+python -m pip install -r requirements.txt
+python -m pip install pymupdf
+$env:SWARSETU_STANDIN_XLSX = (Resolve-Path ../private-standin/standin.xlsx).Path
+$env:SWARSETU_REHEARSAL_KB = (Resolve-Path "$env:USERPROFILE/Downloads/SwarSetu-knowledge-base.zip").Path
+python judge_demo.py --db ../private-standin/finale-standin.sqlite3 --mode standin import-data --workbook $env:SWARSETU_STANDIN_XLSX --rehearsal-pack $env:SWARSETU_REHEARSAL_KB
+python judge_demo.py --db ../private-standin/finale-fixture.sqlite3 --mode fixture import-data
+python -m unittest discover
+python tools/live_call_score.py report judge/acceptance-ledger.csv
+```
+
+Start each server in its own terminal. Use `python judge_demo.py --db ../private-standin/finale-standin.sqlite3 --mode standin serve --port 8808` and `python judge_demo.py --db ../private-standin/finale-fixture.sqlite3 --mode fixture serve --port 8809`. Open the first on 127.0.0.1 and the second on localhost so their session cookies stay separate. Pair their local logins using the earlier pairing command with the row-2 CIF and fixture customer 0001 respectively. Use a fresh fixture database per approval/cancellation attempt. The held-out acoustic trials and Twilio callback simulations have separate benchmark entries.
+
+| Time | Show | Independent evidence |
+|---|---|---|
+| 0:00–1:00 | Stand-in desk, Hindi. Ask about a 13-month monthly-payout FD. Compare general and senior rates. | Open the supplied December KB4 PDF at page 2. Point to amount ceiling, effective date and the 12-month-one-day to 15-month row. |
+| 1:00–2:05 | Same desk, personalized EMI lookup and short follow-up. | In the private workbook inspect Customer_Master row 2, EMI_Due_Date and EMIs_Left. The reply cites this row and gives 15 January 2027 and 150. |
+| 2:05–3:40 | Explicitly switch to the two-card practice desk. Request a temporary block, select Digital, correct to Value, review the new request and approve. | Show the invalidated first request, A active, B temporarily blocked, one receipt. The regression independently reads bank_card and audit. For cancellation use a pristine copy. |
+| 3:40–5:00 | Ask an unsupported question, then request a representative. Open the matching local operator inbox. | Show language, verified-session event, clarifications, earlier lookups, action state and case stage. Case creation and operator claim are observable. A staffed voice bridge requires separate connected-call evidence. |
+
+For the field run copy the blank [planned ledger](acceptance-ledger.csv) to private storage. Update build to the actual deployment SHA and dataset to the isolated snapshot used on that call. Assign three consenting speakers; give them the task in the scenario column. Record every dial including setup failures, with a separate row and unique alias for every rerun. If using one rehearsal number, switch between authorized isolated dataset deployments between call groups while the line is idle. Re-enroll/pair callers in each isolated environment. Never attach the two-card fixture to an organizer or stand-in customer. Record actual acoustic measurements only with consent and outside authentication.

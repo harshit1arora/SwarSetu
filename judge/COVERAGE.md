@@ -32,3 +32,17 @@
 | Innovation and demo | 5% | Simulated four-journey walkthrough and contextual inbox | Live demonstration with a consenting caller |
 
 Official UC3 brief SHA-256: 9e9e9dbfe944ef374e6cfa35f519523bcff90bfd5512cadf6c26e0a52e1a6477. No organizer customer or transaction counts have been observed. The expected 100 and 1,742 come from the brief. Original workbook and approved source answer key are pending delivery.
+
+## Evidence-weighted rehearsal estimate
+
+| Official area | Estimated points | Evidence and channel | Outstanding evidence |
+|---|---:|---|---|
+| Customer experience | 22/30 | Verified locally: clarification, corrected target, cancellation, accurate follow-up, receiving-side case context | Natural caller effort, interruptions and successful human transfer |
+| Multilingual performance | 13/20 | Simulated Hindi/Hinglish signed turns, separate synthetic speech measurements and actual localized text | Human recognition, pronunciation and conversation completion |
+| Banking outcomes | 16/20 | Authenticated stand-in lookups independently compared with private workbook/PDF; two-card fixture state and receipt verified | Organizer provenance and spoken banking outcomes |
+| Security and audit | 13/15 | Local ownership, stale and duplicate approval checks, concurrent update, rollback, secure keypad simulation and trace inspection | Deployed provider logging and live identity/consent evidence |
+| Latency and operations | 7/10 | Measured localhost HTTP and historical first-PCM samples, isolated setup and reproducible regression suite | Carrier first-audible latency, deployment revision, field reliability and cost |
+| Innovation and demo | 4/5 | Four-outcome local walkthrough with evidence beside the answer, separate wallet and traceable correction | Completed live demonstration |
+| **Total** | **75/100** | Engineering estimate based on observed evidence | Actual marks belong to the judges |
+
+The live goals are five of six in each target language and ten of twelve overall. No observed denominator yet permits estimating either rate. The locally passing tests do not qualify as live passes.
