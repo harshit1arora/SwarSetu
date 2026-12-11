@@ -1,10 +1,10 @@
 /* Short-lived provider tokens stay in memory. The SDK streams mic audio and playback. */
 const CloudVoice=(()=>{
-  let config, expiry=0, loading, sdkLoad, speaker, synth;
+  let config, expiry=0, loading, sdkLoad, speaker, synth, speechDeadline;
   async function ready(){
     if(Date.now()<expiry)return config;
     loading ||= (async()=>{
-      const r=await fetch('/api/cloud-speech',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+      const r=await fetch('/api/cloud-speech',{method:'POST',signal:AbortSignal.timeout(5000),headers:{'Content-Type':'application/json'},body:'{}'});
       if(!r.ok)throw Error('Speech provider unavailable');
       const c=await r.json();
       if(c.enabled&&!window.SpeechSDK){
@@ -23,27 +23,30 @@ const CloudVoice=(()=>{
   function setup(c,locale){
     const sc=SpeechSDK.SpeechConfig.fromAuthorizationToken(c.token,c.region);
     sc.speechRecognitionLanguage=locale;
+    sc.outputFormat=SpeechSDK.OutputFormat.Detailed;
     sc.speechSynthesisVoiceName=locale+'-'+voices[locale]+'Neural';
     return sc;
   }
-  function stop(){const output=speaker,engine=synth;speaker=synth=null;output?.pause();engine?.close();output?.close();}
+  function stop(){clearTimeout(speechDeadline);const output=speaker,engine=synth;speaker=synth=null;output?.pause();engine?.close();output?.close();}
   function speak(c,text,locale,onStart,onError,onEnd){
     const dest=new SpeechSDK.SpeakerAudioDestination();
-    speaker=dest;dest.onAudioStart=onStart;
+    speaker=dest;dest.onAudioStart=()=>{clearTimeout(speechDeadline);onStart();};
     const t=new SpeechSDK.SpeechSynthesizer(setup(c,locale),SpeechSDK.AudioConfig.fromSpeakerOutput(dest));
     synth=t;
+    speechDeadline=setTimeout(()=>{if(synth===t){stop();onError();}},5500);
     dest.onAudioEnd=()=>{if(synth===t){stop();onEnd();}};
     t.speakTextAsync(text,r=>{if(r.reason===SpeechSDK.ResultReason.Canceled&&synth===t){stop();onError();}},()=>{if(synth===t){stop();onError();}});
   }
   function listen(c,locale,partial,final,error,end){
     const rec=new SpeechSDK.SpeechRecognizer(setup(c,locale),SpeechSDK.AudioConfig.fromDefaultMicrophoneInput());
-    let closed=false, stopping=false, result='';
+    let closed=false, stopping=false, result='', confidence;
+    const watchdog=setTimeout(()=>{if(!closed){close(false);error('timeout');}},25000);
     function close(deliver) {
       if(closed)return;
-      closed=true;
+      closed=true;clearTimeout(watchdog);
       rec.close();
+      if(deliver){if(result)final(result,confidence);else error('no-speech');}
       end();
-      if(deliver){if(result)final(result);else error('no-speech');}
     }
     function finish(){
       if(closed||stopping)return;
@@ -54,6 +57,10 @@ const CloudVoice=(()=>{
     rec.recognized=(_,e)=>{
       if(e.result.reason===SpeechSDK.ResultReason.RecognizedSpeech){
         result=e.result.text;
+        try{
+          const detail=e.result.properties.getProperty(SpeechSDK.PropertyId.SpeechServiceResponse_JsonResult);
+          confidence=JSON.parse(detail).NBest?.[0]?.Confidence;
+        }catch{confidence=undefined;}
         finish();
       }
     };

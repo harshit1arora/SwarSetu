@@ -35,7 +35,7 @@ def detail_for(text, language):
 ACCOUNT_QUESTIONS = {
     'en': ('(?:could you )?(?:say that again|repeat that)', 'how much is available|how much is left', 'which was the (?:last|latest) one|just the latest one', 'what about|and the one ending in', 'where (?:can|do) i reset it'),
     'hi': ('(?:ज़रा )?फिर से बताइए', 'कितना बचा है', 'सबसे हाल वाला कौन सा था|आखिरी वाला कौन सा था', 'और|जिसके आखिर में', 'इसे कहाँ बदलूँ'),
-    'mix': ('(?:ek baar )?phir (?:bata do|batana)|एक बार फिर बता दो', 'kitna bacha hai', 'last wala kaunsa tha', 'aur|ending in', 'isko kahan reset karun'),
+    'mix': ('(?:ek baar )?phir (?:bata do|batana)|एक बार फिर बता दो', 'kitna bacha hai', 'last wala kaunsa tha', 'aur|ending in', '(?:isko|usse|usko) (?:kahan|kidhar) reset (?:karun|karoon|karna hai|karan|karte hain)|(?:isko|usko) reset (?:kidhar|kahan) (?:karun|karte hain)'),
     'gu': ('ફરી (?:એક વાર )?કહેશો', 'કેટલું બાકી છે', 'છેલ્લું કયું હતું', 'અને', 'તે ક્યાં બદલવું'),
     'mr': ('पुन्हा (?:एकदा )?सांगाल का', 'किती शिल्लक आहे', 'शेवटचा कोणता होता', 'आणि', 'तो कुठे बदलू'),
     'ta': ('மறுபடியும் சொல்ல முடியுமா', 'எவ்வளவு மீதம் உள்ளது', 'கடைசியாக எது நடந்தது', 'அப்படியானால்', 'அதை எங்கே மாற்றலாம்'),

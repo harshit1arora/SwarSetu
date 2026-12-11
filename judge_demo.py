@@ -1,0 +1,168 @@
+"""Load reviewed synthetic data, bind an existing sandbox login, or run the local judge desk."""
+
+import argparse
+from contextlib import closing
+import hashlib
+import json
+import os
+from pathlib import Path
+from datetime import date, datetime
+
+import judge_bank
+import server
+import storage
+
+ROOT = Path(__file__).parent
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def workbook(path, mapping):
+    """A reviewed mapping names source headers. Never infer identities or monetary units."""
+    from openpyxl import load_workbook
+
+    book = load_workbook(path, read_only=True, data_only=True)
+
+    def rows(sheet):
+        it = iter(book[sheet].iter_rows())
+        header = [c.value for c in next(it)]
+        used = [h for h in header if h is not None]
+        if len(set(used)) != len(used):
+            raise ValueError("Duplicate headers in " + sheet)
+        for row in it:
+            if any(c.value is not None for c in row):
+                yield dict(zip(header, row))
+
+    def extract(row, spec):
+        result = {}
+        for key, column in spec.items():
+            cell = row[column]
+            v = cell.value
+            if isinstance(v, (datetime, date)):
+                v = v.strftime("%Y-%m-%d")
+            if key in ("id", "account", "card") and isinstance(v, int):
+                fmt = cell.number_format
+                if fmt and set(fmt) == {"0"}:
+                    v = str(v).zfill(len(fmt))
+                else:
+                    raise ValueError(
+                        "Numeric identifier without explicit zero format in " + column
+                    )
+            if key in judge_bank.CHANNELS and v is not None:
+                flags = mapping["flags"]
+                if str(v) not in flags:
+                    raise ValueError("Unmapped channel status")
+                v = flags[str(v)]
+            result[key] = v
+        return result
+
+    customers = []
+    for row in rows(mapping["customer_sheet"]):
+        person = extract(row, {"id": mapping["customer_id"]})
+        person["accounts"] = []
+        for columns in mapping["accounts"]:
+            account = extract(row, columns)
+            if account["id"] is not None:
+                person["accounts"].append(account)
+            elif any(x is not None for x in account.values()):
+                raise ValueError("Account fields present without identifier")
+        for group, columns in mapping["products"].items():
+            product = extract(row, columns)
+            if any(x is not None for x in product.values()):
+                person[group] = product
+        customers.append(person)
+    tx = []
+    for row in rows(mapping["transaction_sheet"]):
+        entry = extract(row, mapping["transaction_columns"])
+        entry["direction"] = mapping["directions"][entry["direction"]]
+        if "id" not in entry:
+            entry["id"] = hashlib.sha256(
+                json.dumps(entry, sort_keys=True, default=str).encode()
+            ).hexdigest()
+        tx.append(entry)
+    book.close()
+    return dict(
+        version=mapping["version"],
+        kind="organizer",
+        customers=customers,
+        transactions=tx,
+        articles=mapping.get("reviewed_articles", []),
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--db", required=True, type=Path)
+    parser.add_argument("--mode", choices=["fixture", "organizer"], required=True)
+    subs = parser.add_subparsers(dest="command", required=True)
+    load = subs.add_parser("import-data")
+    load.add_argument("--workbook", type=Path)
+    load.add_argument("--mapping", type=Path)
+    pair = subs.add_parser("pair")
+    pair.add_argument("username")
+    pair.add_argument("customer")
+    serve = subs.add_parser("serve")
+    serve.add_argument("--port", type=int, default=8802)
+    subs.add_parser("operator-key")
+    args = parser.parse_args()
+    if os.getenv("DATABASE_URL") or os.getenv("VERCEL"):
+        parser.error("Local judge setup requires a dedicated SQLite database")
+    if args.mode not in args.db.name:
+        parser.error("Include the dataset mode in the dedicated database filename")
+    os.environ["SWARSETU_DATA_MODE"] = args.mode
+    server.DB = args.db.resolve()
+    server.init()
+    with closing(storage.connect(server.DB)) as db, db:
+        storage.begin_write(db)
+        existing = db.execute("SELECT kind FROM bank_dataset WHERE id=1").fetchone()
+        if existing and existing[0] != args.mode:
+            parser.error("Database belongs to a different data mode")
+        if args.command == "import-data":
+            if args.mode == "fixture":
+                data = read_json(ROOT / "judge" / "fixture.json")
+            elif args.workbook and args.mapping:
+                data = workbook(args.workbook, read_json(args.mapping))
+            else:
+                parser.error(
+                    "Organizer import requires the original workbook and reviewed header mapping"
+                )
+            digest = hashlib.sha256(
+                json.dumps(data, sort_keys=True).encode()
+            ).hexdigest()
+            judge_bank.load(db, data, digest)
+            print(
+                f"{args.mode} {data['version']} {digest[:12]}: {len(data['customers'])} customers, {len(data['transactions'])} transactions. Organizer reference: 100 / 1742."
+            )
+        if args.command == "pair":
+            if not db.execute(
+                "SELECT 1 FROM users WHERE name=? UNION SELECT 1 FROM user_sessions WHERE name=?",
+                (args.username, args.username),
+            ).fetchone():
+                parser.error("Sign in first")
+            if not db.execute(
+                "SELECT 1 FROM bank_customer WHERE id=?", (args.customer,)
+            ).fetchone():
+                parser.error("Unknown synthetic customer")
+            db.execute(
+                "INSERT INTO bank_pair VALUES(?,?) ON CONFLICT(owner) DO NOTHING",
+                (args.username, args.customer),
+            )
+            if (
+                db.execute(
+                    "SELECT customer FROM bank_pair WHERE owner=?", (args.username,)
+                ).fetchone()[0]
+                != args.customer
+            ):
+                parser.error("Account already paired")
+        if args.command == "operator-key":
+            print(db.execute("SELECT key FROM operator_access").fetchone()[0])
+    if args.command == "serve":
+        from app import app
+
+        app.run(host="127.0.0.1", port=args.port)
+
+
+if __name__ == "__main__":
+    main()

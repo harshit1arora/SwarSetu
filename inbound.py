@@ -1,5 +1,6 @@
 """Inbound Twilio calls paired with an authenticated browser chat."""
 import hashlib
+import judge_bank
 import os
 import re
 import secrets
@@ -21,6 +22,12 @@ def add(parent, tag, text=None, **attrs):
     node = ET.SubElement(parent, tag, attrs)
     node.text = text
     return node
+
+
+def uncertain(value):
+    if value is None or value == "":return False
+    try:return not (0.55 <= float(value) <= 1)
+    except ValueError:return True
 
 
 def say(node, text, lang="en"):
@@ -69,7 +76,7 @@ def install(app):
                     add(root,"Hangup")
                 elif action=="status":
                     if request.form.get("CallStatus") in ("completed","failed","busy","no-answer","canceled"):
-                        server.api(db,"end",{"call":row["chat"]})
+                        chats.dispatch(db,"end",{"call":row["chat"]},row["owner"],server.api,server.LANGUAGES)
                 elif action in ("pair","turn","review","confirm"):
                     step=request.args.get("step","initial")
                     if step==row["last_step"] and row["response"]:
@@ -77,21 +84,23 @@ def install(app):
                     if (action!="pair" and step!=row["next_step"]) or (action=="pair" and row["next_step"]):
                         abort(409)
                     cid,lang=row["chat"],row["lang"]
-                    status=server.api(db,"status",{"call":cid})
+                    status=chats.dispatch(db,"status",{"call":cid},row["owner"],server.api,server.LANGUAGES)
                     spoken=request.form.get("SpeechResult","").strip()
                     if action=="turn" and request.form.get("Digits")=="2" and status["state"]=="pending" and mobile_auth.configured():
                         next_step=secrets.token_hex(12)
                         menu=add(root,"Gather",input="dtmf",numDigits="4",action=origin+"/phone/review?step="+next_step,method="POST")
-                        say(menu,"Enter the last four digits of the demo card you want to block.",lang)
+                        say(menu,"Enter the last four digits of the debit card for this request." if lang=="en" else "इस अनुरोध वाले कार्ड के अंतिम चार अंक डालें।",lang)
                         add(root,"Hangup")
                         db.execute("UPDATE phone_pairs SET next_step=?,last_step=?,response=? WHERE chat=?",(next_step,step,ET.tostring(root,encoding="unicode"),cid))
                         return Response(ET.tostring(root,encoding="unicode"),mimetype="text/xml")
                     if action=="review":
                         card=request.form.get("Digits","")
-                        if status["state"]!="pending" or not db.execute("SELECT 1 FROM cards WHERE owner=? AND last4=? AND blocked=0",(cid,card)).fetchone():abort(400)
+                        if status["state"]!="pending" or (card!=status["target"] if status.get("target") else not db.execute("SELECT 1 FROM cards WHERE owner=? AND last4=? AND blocked=0",(cid,card)).fetchone()):abort(400)
                         next_step=secrets.token_hex(12)
                         menu=add(root,"Gather",input="dtmf",numDigits="6",action=origin+"/phone/confirm?step="+next_step+"&card="+card+"&op="+status["op"],method="POST")
-                        say(menu,"To approve blocking card ending "+" ".join(card)+", enter your MPIN. Hang up to cancel.",lang)
+                        label=status.get("operationLabel") or ("block" if lang=="en" else "ब्लॉक")
+                        review=("To approve "+label+" for card ending "+" ".join(card)+", enter your MPIN. Hang up to cancel." if lang=="en" else "कार्ड "+" ".join(card)+" के लिए "+label+" की पुष्टि हेतु एम पिन डालें। रद्द करने के लिए कॉल समाप्त करें।")
+                        say(menu,review,lang)
                         add(root,"Hangup")
                         db.execute("UPDATE phone_pairs SET next_step=?,last_step=?,response=? WHERE chat=?",(next_step,step,ET.tostring(root,encoding="unicode"),cid))
                         return Response(ET.tostring(root,encoding="unicode"),mimetype="text/xml")
@@ -102,11 +111,19 @@ def install(app):
                             wallet=chats.dispatch(db,"wallet-open",{"call":cid},owner,server.api,server.LANGUAGES)
                             chats.dispatch(db,"approve",dict(session=wallet["session"],card=request.args.get("card"),op=request.args.get("op")),owner,server.api,server.LANGUAGES)
                         except ValueError:abort(403)
-                        status=server.api(db,"status",{"call":cid})
+                        status=chats.dispatch(db,"status",{"call":cid},row["owner"],server.api,server.LANGUAGES)
                     if action=="pair":
                         msg="How may I help you?" if lang=="en" else "बताइए, मैं आपकी क्या मदद कर सकती हूँ?"
+                    elif (spoken and uncertain(request.form.get("Confidence"))) or (action=="turn" and not spoken and not request.form.get("Digits")):
+                        msg=server.LANGUAGES[lang]["agentHelp"]
+                        db.execute("UPDATE calls SET misses=misses+1 WHERE id=?",(cid,))
+                        failures=db.execute("SELECT misses FROM calls WHERE id=?",(cid,)).fetchone()[0]
+                        if failures>=2:msg+=(" You can say human representative to create a support case." if lang=="en" else " सहायता केस के लिए प्रतिनिधि कह सकते हैं।")
+                        judge_bank.event(db,cid,"clarify","low speech confidence" if spoken else "no final speech")
                     elif spoken:
                         msg=chats.dispatch(db,"turn",{"call":cid,"text":spoken},row["owner"],server.api,server.LANGUAGES)["text"]
+                    elif status["state"]=="succeeded" and status.get("operation"):
+                        msg=status["operationLabel"]+" · "+status["last4"]+" · "+status["receipt"]
                     elif status["state"]=="succeeded":
                         card=" ".join(status["last4"])
                         receipt=" ".join(status["receipt"])
@@ -114,10 +131,10 @@ def install(app):
                     else:
                         msg="Please speak, or press one after approving in the app." if lang=="en" else "कृपया बोलिए, या ऐप में मंज़ूरी देने के बाद एक दबाइए।"
                     next_step=secrets.token_hex(12)
-                    menu=add(root,"Gather",input="dtmf speech",numDigits="1",language=server.LANGUAGES[lang]["locale"],speechTimeout="auto",timeout="30",method="POST",action=origin+"/phone/turn?step="+next_step)
+                    menu=add(root,"Gather",input="dtmf speech",numDigits="1",language=server.LANGUAGES[lang]["locale"],speechTimeout="auto",actionOnEmptyResult="true" if spoken or action=="pair" else "false",timeout="15",method="POST",action=origin+"/phone/turn?step="+next_step)
                     say(menu,msg,lang)
                     if server.api(db,"status",{"call":cid})["state"]=="pending":
-                        if mobile_auth.configured():say(menu,"Press two to review and authorize a card on this call.",lang)
+                        if mobile_auth.configured():say(menu,"Press two to review the card request." if lang=="en" else "कार्ड अनुरोध की समीक्षा के लिए दो दबाएँ।",lang)
                         say(menu,"After approving in the app, press one." if lang=="en" else "ऐप में मंज़ूरी देने के बाद एक दबाइए।",lang)
                     add(root,"Hangup")
                     db.execute("UPDATE phone_pairs SET next_step=?,last_step=?,response=? WHERE chat=?",(next_step,step,ET.tostring(root,encoding="unicode"),cid))

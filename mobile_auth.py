@@ -77,6 +77,13 @@ def verify_pin(db,phone,pin):
 def install(app):
     @app.before_request
     def budget():
+        # These exact public static handlers never authenticate or call banking tools.
+        if request.method == "GET" and request.path in {
+            "/style.css", "/css/landing.css", "/nav.js", "/app.js", "/languages.js",
+            "/home.js", "/home-locales.js", "/swarsetu.svg", "/au-bank.png",
+            "/cloud-voice.js", "/speech-sdk.js", "/home-scene.js", "/three.module.min.js"
+        }:
+            return
         ip=(request.headers.get("X-Vercel-Forwarded-For") if os.getenv("VERCEL") else None) or request.remote_addr or "unknown"
         auth=request.path.startswith(("/api/account/","/api/mobile/","/phone/"))
         if not limit(("auth:" if auth else "web:")+ip,35 if auth else 360,60):

@@ -1,0 +1,5 @@
+{
+  "en":[["My payment is coming up. When is my loan due?","loan","2027-01-12"],["Can I check the maturity of my fixed deposit?","fd","2027-08-14"],["Could I speak to a human, please?","handoff","CASE-"]],
+  "hi":[["मेरी अगली किस्त कब है?","loan","2027-01-12"],["एफडी की परिपक्वता कब है?","fd","2027-08-14"],["मुझे प्रतिनिधि से बात करनी है।","handoff","CASE-"]],
+  "mix":[["मेरी नेक्स्ट ईएमआई कब है?","loan","2027-01-12"],["एफडी की मैच्योरिटी डेट बताओ।","fd","2027-08-14"],["प्लीज़ ह्यूमन एजेंट से बात कराओ।","handoff","CASE-"]]
+}

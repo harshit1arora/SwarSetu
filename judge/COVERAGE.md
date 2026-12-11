@@ -1,0 +1,21 @@
+# Challenge coverage
+
+| Requirement | Implementation | Evidence and current status |
+|---|---|---|
+| Inbound call and authentication | inbound.py, phone_identity.py, mobile_auth.py | Signed webhook replay and simulated OTP/MPIN exercised. The phone menu offers English, Hindi and Hinglish. Real carrier connection, SMS and caller accents need a configured number and human callers. |
+| Browser voice and corrections | app.js, cloud-voice.js, chats.dispatch | Mobile-sized browser harness runs the actual page, submits only a final result after interruption and reviews a corrected card. Low-confidence input cannot open approval. Echo handling, acoustic barge-in and device-specific TTS need live-speaker validation. |
+| Customer-specific lookups | judge_demo.py, judge_bank.handle | Local authenticated fixture paths for balances, transactions, FD, EMI, credit and summary. Independent expected values in test_judge.py. Official reconciliation deferred until delivery of the source material. |
+| Product QA | bank_article, judge_bank.handle | Complete reviewed answer, document location and version in desk and event log. Fixture examples cover eligibility and general/senior variants. Official pack indexing, coverage and span validation pending. |
+| Safe operations | judge_bank.approve, separate /bank wallet | Temporary/permanent block, e-commerce, POS and ATM state overlays, expiry, cancellation, revision checks, retries and receipt rollback. Two calls racing on one card cannot both commit. All operations are simulated. |
+| Handoff | cases, /operator, operator.js | A team-labelled case reaches a local operator with context and an event timeline. Operator can claim or resolve. Live agent bridge and connection to a staffed queue are unverified. |
+| Audit and friction | chats.dispatch, bank_event, protected inbox | Operator can inspect recent interactions and repeated clarifications. Events exclude authentication values and the raw caller text. Separate authenticated chat history contains conversation content; credential filtering is heuristic. Production retention and external audit export are pending. |
+| Grounded routing | Existing local classifier, judge_router.py | Judge mode reads from a paired dataset and approved fixture articles. Optional Claude classifier is read-only. Timeout, malformed output, unauthorized arguments and unwanted actions are regression tested. |
+| Scale and reliability | mobile_auth.budget, storage.py, tools/bench_static.py | Public stylesheet no longer causes DB rate-limit writes. Concurrent localhost HTTP reads and overlapping controls measured. Postgres contention under production workloads, replica behavior and provider outages need a staging environment. |
+| CI and demonstration | .github/workflows/regression.yml, tests/judge-browser.cjs | Local regression suite and judge browser test are reproducible. Remote CI execution, real phone audio and deployment are pending. |
+
+## Architecture milestones
+
+1. **Claude router — partial.** The optional classifier is restricted to read-only topics. Set `SWARSETU_ROUTER=claude`, `ANTHROPIC_API_KEY` and a model ID permitted for your account in `ANTHROPIC_MODEL`. Run `python tools/bench_judge_http.py --claude` against the same holdout as the local mode. The optional provider is used when local routing abstains. No live quality or latency advantage has been established. [Provider tool interface](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools)
+2. **Verified cited answers — partial.** Fixture answers are rendered verbatim with their reviewed conditions and source. Model-generated paraphrasing and organizer-source numeric and citation fidelity have not been certified.
+3. **Scale changes — partial.** The public-asset database optimization was measured locally. The shared PostgreSQL write lock still exists. Per-owner locking needs a concurrency test against PostgreSQL across both IVR and browser writers.
+4. **CI and judge evidence — partial.** The workflow runs the regression suite and JavaScript syntax checks. Benchmarks and interaction traces are available locally. Release qualification still requires organizer-backed assertions, a remote CI run and real call measurements.

@@ -41,7 +41,7 @@ async function show(chat){
       const message=document.createElement('article');
       message.append(element('strong',({caller:p.ui.you,assistant:'SwarSetu',receipt:p.ui.receipt})[item.role]),
         element('p',item.role==='receipt' && data.block?'•••• '+data.block.last4+' · '+data.block.receipt:item.body));
-      if(item.url){const a=element('a',item.source);a.href=item.url;a.target='_blank';a.rel='noopener';message.append(a);}
+      if(item.source){const a=element(item.url?'a':'span',item.source);a.href=item.url;a.target='_blank';a.rel='noopener';message.append(a);}
       panel.append(message);
     }
   }catch{if(version===requestVersion)$('history-status').textContent=p.ui.again;}
@@ -54,7 +54,7 @@ function render(){
   for(const chat of list){
     const b=document.createElement('button');
     b.className='history-entry light';
-    b.append(element('b',chat.title||p.newChat),element('small',[formatTime(chat.created),SWAR_LANGUAGES[chat.lang].name,chat.state==='succeeded'?p.ui.blocked:''].filter(Boolean).join(' · ')));
+    b.append(element('b',chat.title||p.newChat),element('small',[formatTime(chat.created),SWAR_LANGUAGES[chat.lang].name,chat.state==='succeeded'?(chat.operation||p.ui.blocked):''].filter(Boolean).join(' · ')));
     b.onclick=()=>show(chat);
     $('chats').append(b);
   }

@@ -1,0 +1,61 @@
+# SwarSetu judge desk
+
+This build has three data modes. Ordinary sandbox users keep their current desk. Fixture mode uses two explicitly invented customers in `judge/fixture.json`. Organizer mode starts empty and requires the organizers’ workbook and a reviewed mapping. Always use a separate SQLite file per mode. Leave production environment variables unset for local judging.
+
+## Run on localhost
+
+From the repository root in PowerShell, with Python 3.12 or 3.13:
+
+```powershell
+python -m pip install -r requirements.txt
+python setup_model.py
+python judge_demo.py --db judge-fixture.sqlite3 --mode fixture import-data
+python judge_demo.py --db judge-fixture.sqlite3 --mode fixture serve --port 8803
+```
+
+Open http://127.0.0.1:8803/account and create a local account. In a second terminal pair that account with a practice customer. Only the administrator running this command can create the binding. For subsequent runs, sign in to the same account. Reimporting the identical snapshot preserves changes and receipts. Use a fresh database filename for a fresh trial.
+
+```powershell
+python judge_demo.py --db judge-fixture.sqlite3 --mode fixture pair YOUR_USERNAME 0001
+python judge_demo.py --db judge-fixture.sqlite3 --mode fixture operator-key
+```
+
+Use the operator key only in the separate operator page at `/operator`. Open the signed-in caller’s `/desk` in another tab. Select Hinglish and start the call. The browser asks for microphone permission. The script below also works by typing when a speech provider is unavailable.
+
+## Five-minute demonstration
+
+| Time | Caller or operator action | Expected evidence from practice customer 0001 |
+|---|---|---|
+| 0:00–0:45 | Ask “Tell me about the fixture deposit.” Then ask whether the bank guarantees a cryptocurrency return. | The complete practice terms distinguish 5% general and 5.5% senior for the same twelve-month deposit. The source and version appear under the reply. The unsupported question gets a clarification. These are invented practice rates. |
+| 0:45–1:40 | Ask “Meri next EMI kab hai, aur kitni baaki hain?” Then “aur kitni baaki hain?” and “FD maturity?” | Both loan turns say 12 January 2027 and eight remaining instalments. The separate FD matures 14 August 2027. Compare to `customers[0].loan` and `.fd` in the fixture file. |
+| 1:40–2:25 | Ask “Show recent transactions”, choose Value, then “Just the latest one”. | The agent clarifies which account. The latest Value entry is the 5 December 2026 practice refund, a credit of ₹60.00. Digital and Value have distinct balances; the Digital balance is genuinely zero. |
+| 2:25–3:50 | Start a fresh chat. Ask “Temporarily block my card”, choose Digital, then say “Sorry, doosre account ka.” Open **Review request**. | The first proposed target ends in 4101. The correction creates a different approval for 4102. The wallet reads back the operation and masked digits. Approve there. Check the receipt and ask “Value card status”. For the cancellation variant, decline in the wallet before approving. |
+| 3:50–5:00 | Ask to speak to a human representative. Open the operator inbox and claim the case. | The customer hears a case reference. The operator receives the same case, language, routing team and trace. Expand the recent interaction record to see authentication, clarification, lookup, pending approval and outcome. This transfer reaches a simulated inbox. |
+
+For the card walkthrough, start with an unused fixture database if that card was already blocked. A cross-customer check can use a second login explicitly paired to 0002 in the same database. Its Digital balance is ₹120.00.
+
+## Verification commands
+
+```powershell
+python -m unittest discover
+python tools/bench_judge_http.py
+python -m unittest test_inbound test_upgrades test_judge
+```
+
+For the optional headless browser integration install Playwright for Node (`npm install --no-save --package-lock=false playwright`, then `npx playwright install chromium`). Run `python tools/bench_browser.py`. Set `BROWSER_EXECUTABLE` if using an existing Edge or Chrome binary. The harness starts a new loopback server and fresh database and closes them after the test. It simulates recognition and playback boundaries; it does not access your microphone.
+
+The optional Windows offline audio harness uses `espeakng-loader`, `openai-whisper`, `scipy`, CPU PyTorch and Whisper base. Install those separately and run `python tools/bench_judge_audio.py` and `python tools/bench_judge_audio.py --all-languages`. The first run may download model weights. These tests generate audio, recognize it, submit the resulting transcript and time the first synthesized reply buffer. For the regional suite, topic-opening turns are typed.
+
+The local benchmark accepts `SWARSETU_MODEL_DIR` for an existing MiniLM model directory. Real browser cloud speech requires `AZURE_SPEECH_REGION` and `AZURE_SPEECH_KEY`. A real inbound call requires a public HTTPS `PUBLIC_ORIGIN`, a configured Twilio number with incoming webhook `/phone/incoming` and completion webhook `/phone/status`, `TWILIO_PHONE_NUMBER`, `TWILIO_AUTH_TOKEN`, and a paired chat or a registered mobile. Standalone OTP also requires `TWILIO_ACCOUNT_SID` and `TWILIO_VERIFY_SERVICE_SID`. Keep keys and the operator credential out of transcripts and screen recordings.
+
+## Organizer handover
+
+Keep the workbooks and recordings outside Git. The pending inputs are Customer_Master, Last_5_Transactions, the data dictionary, account/card mapping, CASA/TD KB, Assets KB, MF/HI/LI/3-in-1 material, the 23 April 2026 rates sheet, and Rec1, Rec2_Eng and Rec3_Eng_Hin. The participant information workbook is a separate file.
+
+After inspecting those inputs, map the real column headings and values in a reviewed JSON manifest. `judge_demo.workbook` accepts `version`, `customer_sheet`, `transaction_sheet`, `customer_id`, `accounts` (one column mapping per slot), `products` (loan/fd/credit column mappings), `transaction_columns`, `flags`, `directions` and optional `reviewed_articles`. An article needs a topic, source location, version and reviewed language texts. Keep material conditions together in each reviewed answer. Source span accuracy and translations must be checked against the originals before publication.
+
+```powershell
+python judge_demo.py --db judge-organizer.sqlite3 --mode organizer import-data --workbook ORIGINAL.xlsx --mapping REVIEWED.json
+```
+
+Compare the displayed counts to 100 customers and 1,742 transaction rows and independently inspect the customer row and transaction ledger used in the demonstration. The importer rejects ambiguous numeric identifiers, orphan transactions and incompatible card mappings. Monetary and date reconciliation against the organizer workbook remains pending.

@@ -1,10 +1,13 @@
 """Account-owned, append-only chat transcripts for the local sandbox."""
+import judge_bank
+import re
 import time
 import hashlib
 import os
 import secrets
 
 def create_tables(db):
+    judge_bank.schema(db)
     db.executescript("""
         CREATE TABLE IF NOT EXISTS phone_pairs(chat TEXT PRIMARY KEY, digest TEXT UNIQUE, expires REAL,
             sid TEXT UNIQUE, next_step TEXT, last_step TEXT, response TEXT);
@@ -23,9 +26,9 @@ def record(db,chat,role,text,source=None,url=None):
 
 def dispatch(db,action,data,owner,run,languages):
     if action=='history':
-        rows=db.execute("""SELECT h.id,h.created,c.lang,c.state,
+        rows=db.execute("""SELECT h.id,h.created,c.lang,c.state,r.operation,
             (SELECT substr(body,1,80) FROM messages WHERE chat=h.id AND role='caller' ORDER BY seq LIMIT 1) AS title
-            FROM chats h JOIN calls c ON c.id=h.id WHERE h.owner=? ORDER BY h.created DESC""",(owner,))
+            FROM chats h JOIN calls c ON c.id=h.id LEFT JOIN bank_request r ON r.op=c.op WHERE h.owner=? ORDER BY h.created DESC""",(owner,))
         return {'chats':[dict(row) for row in rows]}
     if action=='start':
         result=run(db,action,data)
@@ -36,6 +39,11 @@ def dispatch(db,action,data,owner,run,languages):
             'hi':'नमस्ते। मैं स्वरसेतु, आपकी डेमो बैंकिंग सहायक हूँ। बताइए, बैंकिंग के बारे में मैं आपकी क्या मदद कर सकती हूँ?',
             'mix':'नमस्ते। मैं स्वरसेतु, आपकी demo banking assistant हूँ। बताइए, आपकी banking query में मैं कैसे मदद कर सकती हूँ?'
         }[data.get('lang','en')]
+        if judge_bank.mode() in ('fixture','organizer'):
+            greeting = ("Practice fixture. " if judge_bank.mode()=="fixture" else "Organizer demo. ") + greeting
+            db.execute("DELETE FROM cards WHERE owner=?",(result['call'],))
+        judge_bank.event(db,result['call'],'start',data.get('lang','en')+' · signed in')
+        judge_bank.event(db,result['call'],'authentication','verified session')
         record(db,result['call'],'assistant',greeting)
         number=os.getenv('TWILIO_PHONE_NUMBER')
         if number and not os.getenv('TWILIO_VERIFY_SERVICE_SID') and os.getenv('TWILIO_AUTH_TOKEN') and data.get('lang','en') in ('en','hi','mix'):
@@ -63,7 +71,7 @@ def dispatch(db,action,data,owner,run,languages):
                 message["body"]=message["body"].replace("â€¢","•").replace("Â·","·")
         card=db.execute('SELECT last4,receipt,lang FROM calls WHERE id=?',(cid,)).fetchone()
         summary=None
-        if card['receipt']:
+        if card['receipt'] and judge_bank.mode()=='sandbox':
             from understand import answer
             approval=next((m for m in reversed(messages) if m['role']=='receipt'),None)
             lang=data.get('lang',card['lang'])
@@ -77,7 +85,55 @@ def dispatch(db,action,data,owner,run,languages):
         return run(db,"login",dict(code=row[0],pin=row[1]))
     previous=None
     if action=='approve':previous=db.execute('SELECT state FROM calls WHERE id=?',(cid,)).fetchone()[0]
-    result=run(db,action,data)
+    start=time.perf_counter()
+    judge=judge_bank.mode() in ('fixture','organizer')
+    if action=='turn':
+        lang=data.get('lang') or db.execute("SELECT lang FROM calls WHERE id=?",(cid,)).fetchone()[0]
+        if lang not in languages:raise ValueError("Unknown language")
+        text=str(data.get('text',''))[:1200]
+        if data.get('final') is False:
+            return dict(intent='interim',text='')
+        confidence=data.get('confidence')
+        if confidence is not None and (type(confidence) not in (int,float) or not 0.55<=confidence<=1):
+            judge_bank.event(db,cid,'clarify','low speech confidence')
+            db.execute("UPDATE calls SET misses=misses+1 WHERE id=?",(cid,))
+            result=dict(intent='clarify',text=languages[lang]['agentHelp'])
+            record(db,cid,'assistant',result['text'])
+            return result
+        secret=re.search(r'(?<!\d)(?:\d[ -]?){6,}|(?:otp|cvv|mpin|pin|password|पासवर्ड|ओटीपी|पिन)\s*(?:(?:is|hai|है|हैं|[:=])\s*\S+|\d{3,})',text,re.I)
+        if secret:
+            data=dict(data,text='[sensitive utterance withheld]')
+            result=dict(intent='clarify',text=languages[lang]['agentHelp'])
+        elif judge:
+            db.execute("UPDATE calls SET lang=? WHERE id=?",(lang,cid))
+            result=judge_bank.handle(db,cid,owner,lang,text,languages)
+            if result.get('intent') not in ('clarify','unavailable'):
+                db.execute("UPDATE calls SET misses=0 WHERE id=?",(cid,))
+        else:result=run(db,action,data)
+    elif judge and action=='approve':result=judge_bank.approve(db,cid,data)
+    elif judge and action=='retry':
+        old=judge_bank.request_row(db,cid,data.get('op'))
+        if not old:raise ValueError("Review the requested operation again")
+        result=run(db,action,data)
+        op=db.execute("SELECT op FROM calls WHERE id=?",(cid,)).fetchone()[0]
+        db.execute("INSERT INTO bank_request VALUES(?,?,?,?,?)",(op,cid,old['account'],old['operation'],old['revision']))
+    else:result=run(db,action,data)
+    if judge and action in ('status','wallet'):judge_bank.details(db,cid,result)
+    if action=='turn' and judge:
+        if result.get('intent')=='approval':
+            pending=db.execute("SELECT op FROM calls WHERE id=?",(cid,)).fetchone()
+            r=judge_bank.request_row(db,cid,pending[0])
+            if r:judge_bank.event(db,cid,'confirmation requested',r['operation']+' · •••• '+r['card'])
+        elif result.get('intent') in ('balance','fd','loan','credit','transactions','card','summary'):
+            scope=db.execute("SELECT account FROM bank_context WHERE chat=?",(cid,)).fetchone()
+            masked=' · •••• '+scope[0][-4:] if scope and scope[0] and result['intent'] in ('balance','transactions','card') else ''
+            judge_bank.event(db,cid,'bank lookup',result['intent']+' · authorized dataset record'+masked)
+    if action in ('turn','approve','decline','retry','end'):
+        name=result.get('intent') or ('handoff' if result.get('case') else action)
+        detail=result.get('source') or result.get('operation') or result.get('case') or ''
+        if action=='approve' and result.get('receipt'):
+            detail=' · '.join(filter(None,[detail,'•••• '+str(data['card']),result['receipt']]))
+        judge_bank.event(db,cid,name,detail,(time.perf_counter()-start)*1000)
     if action=='turn':
         db.execute("INSERT INTO chat_focus(chat,intent) VALUES(?,?) ON CONFLICT(chat) DO UPDATE SET intent=excluded.intent",
                    (cid,result.pop('_focus', result.get('intent') or '')))
@@ -85,5 +141,5 @@ def dispatch(db,action,data,owner,run,languages):
         record(db,cid,'assistant',result['text'],result.get('source'),result.get('url'))
     elif action=='approve' and previous!='succeeded' and result.get('receipt'):
         db.execute("DELETE FROM chat_focus WHERE chat=?", (cid,))
-        record(db,cid,'receipt','Card •••• '+str(data['card'])+' · '+result['receipt'])
+        record(db,cid,'receipt',(result.get('operation') or 'Card')+' •••• '+str(data['card'])+' · '+result['receipt'])
     return result

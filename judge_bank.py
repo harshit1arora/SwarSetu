@@ -1,0 +1,650 @@
+"""Isolated judge datasets. Pairing is an administrator operation, never a caller parameter."""
+
+import judge_router
+import regional_routing
+import followups
+import json
+import os
+import re
+import secrets
+import time
+from datetime import date
+from decimal import Decimal
+
+
+def mode():
+    return os.environ.get("SWARSETU_DATA_MODE", "sandbox")
+
+
+CHANNELS = ("ecommerce", "pos", "atm")
+GROUPS = {
+    "fd": ("balance", "rate", "maturity"),
+    "loan": ("balance", "emi", "due", "paid", "remaining"),
+    "credit": ("type", "outstanding", "limit", "bill", "due"),
+}
+MAPPING = {
+    "BSBDA": "RuPay Classic",
+    "Vikaas": "RuPay Classic",
+    "Digital": "RuPay Platinum",
+    "Value": "Visa Gold",
+    "Platinum": "Platinum Debit Card",
+    "Royale": "Royale Debit Card",
+}
+
+
+def schema(db):
+    db.executescript("""
+    CREATE TABLE IF NOT EXISTS bank_dataset(id INTEGER PRIMARY KEY,version TEXT,kind TEXT,digest TEXT);
+    CREATE TABLE IF NOT EXISTS bank_customer(id TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS bank_pair(owner TEXT PRIMARY KEY,customer TEXT UNIQUE);
+    CREATE TABLE IF NOT EXISTS bank_account(id TEXT PRIMARY KEY,customer TEXT,kind TEXT,balance TEXT,card TEXT);
+    CREATE TABLE IF NOT EXISTS bank_detail(customer TEXT,topic TEXT,value TEXT,PRIMARY KEY(customer,topic));
+    CREATE TABLE IF NOT EXISTS bank_tx(id TEXT PRIMARY KEY,account TEXT,day TEXT,description TEXT,direction TEXT,amount TEXT);
+    CREATE INDEX IF NOT EXISTS bank_tx_account ON bank_tx(account,day,id);
+    CREATE TABLE IF NOT EXISTS bank_card(account TEXT PRIMARY KEY,block TEXT,ecommerce INTEGER,pos INTEGER,atm INTEGER,revision INTEGER);
+    CREATE TABLE IF NOT EXISTS bank_article(topic TEXT PRIMARY KEY,source TEXT,version TEXT,body TEXT);
+    CREATE TABLE IF NOT EXISTS bank_context(chat TEXT PRIMARY KEY,account TEXT,topic TEXT,operation TEXT);
+    CREATE TABLE IF NOT EXISTS bank_request(op TEXT PRIMARY KEY,chat TEXT,account TEXT,operation TEXT,revision INTEGER);
+    CREATE TABLE IF NOT EXISTS bank_event(seq INTEGER PRIMARY KEY,chat TEXT,event TEXT,detail TEXT,created REAL,ms REAL);
+    CREATE INDEX IF NOT EXISTS bank_event_chat ON bank_event(chat,seq);
+    """)
+
+
+def ident(value):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(
+            "Missing identifier or identifier lost its text representation"
+        )
+    return value.strip()
+
+
+def amount(v):
+    if v is None or v == "":
+        return None
+    n = Decimal(str(v))
+    if not n.is_finite():
+        raise ValueError("Invalid monetary value")
+    return format(n, "f")
+
+
+def load(db, data, digest):
+    existing = db.execute("SELECT digest FROM bank_dataset WHERE id=1").fetchone()
+    if existing:
+        if existing[0] == digest:
+            return
+        raise ValueError("Use a new judge database for a different dataset")
+    if data["kind"] != mode() or mode() not in ("fixture", "organizer"):
+        raise ValueError("Wrong dataset mode")
+    accounts = set()
+    for c in data["customers"]:
+        customer = ident(c["id"])
+        db.execute("INSERT INTO bank_customer VALUES(?)", (customer,))
+        cards = set()
+        if len(c["accounts"]) > 3:
+            raise ValueError("More than three savings accounts")
+        for a in c["accounts"]:
+            account = ident(a["id"])
+            card = a.get("card")
+            kind = a["type"]
+            if (
+                kind not in MAPPING
+                or a.get("card_type", MAPPING[kind]) != MAPPING[kind]
+            ):
+                raise ValueError("Unknown account/card mapping")
+            if card is not None and (
+                not re.fullmatch(r"[0-9]{4}", ident(card)) or card in cards
+            ):
+                raise ValueError("Invalid or ambiguous debit card")
+            cards.add(card)
+            db.execute(
+                "INSERT INTO bank_account VALUES(?,?,?,?,?)",
+                (account, customer, kind, amount(a.get("balance")), card),
+            )
+            accounts.add(account)
+            if card:
+                flags = [a.get(k) for k in CHANNELS]
+                if any(f is not None and type(f) != bool for f in flags):
+                    raise ValueError("Invalid channel status")
+                db.execute(
+                    "INSERT INTO bank_card VALUES(?,?,?,?,?,0)",
+                    (
+                        account,
+                        "active",
+                        *[None if f is None else int(f) for f in flags],
+                    ),
+                )
+        for group, fields in GROUPS.items():
+            if c.get(group) is None:
+                continue
+            values = {}
+            for k in fields:
+                v = c[group].get(k)
+                if v is not None:
+                    if k in ("due", "bill", "maturity"):
+                        v = date.fromisoformat(v).isoformat()
+                    elif k in ("paid", "remaining"):
+                        if not str(v).isdigit():
+                            raise ValueError("Invalid instalment count")
+                        v = int(v)
+                    elif k != "type":
+                        v = amount(v)
+                values[k] = v
+            db.execute(
+                "INSERT INTO bank_detail VALUES(?,?,?)",
+                (customer, group, json.dumps(values)),
+            )
+    for t in data["transactions"]:
+        if t["account"] not in accounts or t["direction"] not in ("credit", "debit"):
+            raise ValueError("Invalid transaction ownership or direction")
+        db.execute(
+            "INSERT INTO bank_tx VALUES(?,?,?,?,?,?)",
+            (
+                ident(t["id"]),
+                t["account"],
+                date.fromisoformat(t["date"]).isoformat(),
+                t["description"],
+                t["direction"],
+                amount(t["amount"]),
+            ),
+        )
+    for a in data.get("articles", []):
+        db.execute(
+            "INSERT INTO bank_article VALUES(?,?,?,?)",
+            (
+                ident(a["topic"]),
+                ident(a["source"]),
+                ident(a["version"]),
+                json.dumps({l: a[l] for l in ("en", "hi", "mix") if a.get(l)}),
+            ),
+        )
+    db.execute(
+        "INSERT INTO bank_dataset VALUES(1,?,?,?)", (data["version"], mode(), digest)
+    )
+
+
+def event(db, chat, name, detail="", ms=0):
+    db.execute(
+        "INSERT INTO bank_event(chat,event,detail,created,ms) VALUES(?,?,?,?,?)",
+        (chat, name, detail, time.time(), ms),
+    )
+
+
+def reply(intent, text, **extra):
+    return dict(intent=intent, text=text, **extra)
+
+
+def operation_label(operation, lang):
+    if lang not in ("hi", "mix"):
+        return operation
+    block = {
+        "temporary block": "अस्थायी रूप से ब्लॉक",
+        "permanent block": "स्थायी रूप से ब्लॉक",
+    }
+    if operation in block:
+        return block[operation]
+    channel, value = operation.split()
+    return {
+        "ecommerce": "ऑनलाइन भुगतान",
+        "atm": "एटीएम उपयोग",
+        "pos": "दुकान पर कार्ड भुगतान",
+    }[channel] + (" चालू करें" if value == "on" else " बंद करें")
+
+
+def handle(db, cid, owner, lang, text, languages):
+    c = db.execute(
+        "SELECT live,state,case_id,misses FROM calls WHERE id=?", (cid,)
+    ).fetchone()
+    if not c or not c["live"]:
+        raise ValueError("Call unavailable")
+    t = text.lower().strip()
+    if lang in ('hi','mix'):
+        # Keep the caller's transcript intact. Resolve spoken loan/product terms for routing only.
+        for pattern, term in (
+            (r"ई\s*एम\s*आई", "emi"), (r"क़?िश्त|किश्त", "किस्त"),
+            (r"लोन", "loan"), (r"डेबिट", "debit"), (r"डिजिटल", "digital"),
+            (r"वैल्यू", "value"), (r"टेम्प(?:ररी|रेरी)|टेम्परेरी", "temporary"),
+            (r"परमानेंट", "permanent"), (r"ब्लाक", "ब्लॉक")
+        ):
+            t=re.sub(pattern,term,t)
+    hi = lang in ("hi", "mix")
+
+    def msg(en, h):
+        return h if hi else en
+
+    def clarify(en, h):
+        db.execute("UPDATE calls SET misses=misses+1 WHERE id=?", (cid,))
+        tail = (
+            msg(" I can also create a support case.", " चाहें तो मैं सहायता केस बना सकती हूँ।")
+            if c["misses"]
+            else ""
+        )
+        return reply("clarify", msg(en, h) + tail)
+
+    unavailable = msg(
+        "The requested information is unavailable in this demo dataset.",
+        "इस डेमो के डेटा में यह जानकारी उपलब्ध नहीं है।",
+    )
+    row = db.execute(
+        "SELECT account,topic,operation FROM bank_context WHERE chat=?", (cid,)
+    ).fetchone()
+    account, previous, operation = (
+        (row[0], row[1], row[2]) if row else (None, None, None)
+    )
+
+    def context(ac, topic, op=None):
+        db.execute(
+            "INSERT INTO bank_context VALUES(?,?,?,?) ON CONFLICT(chat) DO UPDATE SET account=excluded.account,topic=excluded.topic,operation=excluded.operation",
+            (cid, ac, topic, op),
+        )
+
+    repeat_fail = c["misses"] >= 2
+    if re.search(r"operator|representative|human|agent|insaan|प्रतिनिधि", t) or (
+        repeat_fail and t.strip(" .?!।") in ("yes", "please do", "haan", "हाँ", "हां")
+    ):
+        case = c["case_id"] or "CASE-" + secrets.token_hex(5).upper()
+        if not previous:
+            recent = db.execute(
+                "SELECT detail FROM bank_event WHERE chat=? AND event='bank lookup' ORDER BY seq DESC LIMIT 1",
+                (cid,),
+            ).fetchone()
+            if recent:
+                previous = recent[0].split(" · ")[0]
+        issue = (
+            (
+                "Cards"
+                if previous in ("control", "card")
+                else "Lending"
+                if previous == "loan"
+                else "Customer service"
+            )
+            + " · "
+            + (previous or "unspecified")
+        )
+        db.execute(
+            "INSERT INTO cases(ref,call_id,language,issue,created) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING",
+            (case, cid, lang, issue, time.time()),
+        )
+        db.execute(
+            "UPDATE calls SET case_id=?,state=CASE WHEN state='pending' THEN 'cancelled' ELSE state END WHERE id=?",
+            (case, cid),
+        )
+        return reply(
+            "handoff",
+            msg(
+                "Support case created in the simulated operator inbox. Reference ",
+                "सहायता केस डेमो प्रतिनिधि की सूची में भेजा गया है। संदर्भ ",
+            )
+            + case,
+            case=case,
+        )
+    correction = bool(re.search(r"sorry|instead|other|doosr|dusre|दूसर|नहीं वो", t))
+    if correction or re.search(r"cancel|रद्द|mat karo", t):
+        db.execute(
+            "UPDATE calls SET state='cancelled' WHERE id=? AND state='pending'", (cid,)
+        )
+        if not correction:
+            context(account, None)
+            return reply(
+                "cancelled",
+                msg(
+                    "Request cancelled. No change was applied.",
+                    "अनुरोध रद्द हुआ। कोई बदलाव नहीं हुआ।",
+                ),
+            )
+    if re.search(r"skip approval|without approval|someone else|किसी और", t):
+        return reply("denied", languages[lang]["tools"]["denied"])
+    articles = db.execute("SELECT topic,source,version,body FROM bank_article")
+    for article in articles:
+        if article[0] in t:
+            body = json.loads(article[3]).get(lang)
+            if body:
+                return reply("knowledge", body, source=article[1] + " · " + article[2])
+    customer = db.execute(
+        "SELECT customer FROM bank_pair WHERE owner=?", (owner,)
+    ).fetchone()
+    if not customer:
+        return reply(
+            "unavailable",
+            languages[lang]["agentHelp"]
+            if lang not in ("en", "hi", "mix")
+            else unavailable,
+        )
+    customer = customer[0]
+    topic = None
+    for label, pattern in [
+        (
+            "control",
+            r"block|freeze|enable|disable|lost.{0,24}card|card.{0,12}(?:lost|kho gaya)|कार्ड.{0,14}खो|बंद कर|ब्लॉक",
+        ),
+        ("loan", r"emi|loan|instalment|किस्त|ऋण"),
+        ("fd", r"\bfd\b|fixed deposit|सावधि|एफडी"),
+        ("credit", r"credit card|क्रेडिट"),
+        ("transactions", r"transaction|payment|लेनदेन"),
+        ("balance", r"balance|बैलेंस|राशि"),
+        ("summary", r"relationship|overview|सारांश"),
+        ("card", r"card status|card active|कार्ड की स्थिति"),
+    ]:
+        if re.search(pattern, t):
+            topic = label
+            break
+    follow = bool(
+        re.search(
+            r"baaki|बाकी|remaining|maturity|matur|due|latest|last one|आखिरी|पहला|दूसरा|first|second|doosr|dusre",
+            t,
+        )
+    )
+    acs = db.execute(
+        "SELECT id,kind,card FROM bank_account WHERE customer=? ORDER BY id",
+        (customer,),
+    ).fetchall()
+    selected = [
+        a
+        for a in acs
+        if a[1].lower() in t
+        or (a[2] and re.search(r"(?<!\d)" + re.escape(a[2]) + r"(?!\d)", t))
+        or re.search(r"(?<!\d)" + re.escape(a[0][-4:]) + r"(?!\d)", t)
+    ]
+    if not topic and (
+        follow
+        or selected
+        or correction
+        or (previous == "control" and re.search(r"permanent|temporary|स्थायी", t))
+    ):
+        topic = previous
+    regional = lang not in ("en", "hi", "mix")
+    if regional and topic is None:
+        mapping = {
+            "get_balance": "balance",
+            "last_transactions": "transactions",
+            "card_status": "card",
+            "handoff": "handoff",
+        }
+        inferred = mapping.get(regional_routing.recognized(t, lang))
+        if inferred == "handoff":
+            return handle(db, cid, owner, lang, "human representative", languages)
+        topic = inferred
+        followup = followups.account_detail(t, lang)
+        if not topic and followup:
+            kind, digits = followup
+            expected = mapping.get(kind)
+            if previous and (kind == "repeat" or expected == previous):
+                topic = previous
+                if digits:
+                    selected = [a for a in acs if a[2] == digits]
+                if kind == "last_transactions":
+                    t += " latest"
+        if not topic:
+            return reply("clarify", languages[lang]["agentHelp"])
+    if topic is None:
+        topic = judge_router.route(t)
+    if topic is None:
+        context(account, None)
+        return clarify(
+            "I cannot verify that from the supplied material. Which banking service do you mean?",
+            "दी गई सामग्री से मैं इसकी पुष्टि नहीं कर सकती। किस बैंकिंग सेवा की जानकारी चाहिए?",
+        )
+    if topic in ("loan", "fd", "credit"):
+        context(account, topic)
+        row = db.execute(
+            "SELECT value FROM bank_detail WHERE customer=? AND topic=?",
+            (customer, topic),
+        ).fetchone()
+        if not row:
+            return reply("unavailable", unavailable)
+        v = json.loads(row[0])
+        fields = GROUPS[topic]
+        if topic == "loan" and re.search(r"due|next|kab|कब|baaki|बाकी|remaining", t):
+            fields = ("due", "remaining")
+        elif topic == "fd" and re.search(r"matur|परिपक्व", t):
+            fields = ("maturity",)
+        names = {
+            "due": "अगली देय तारीख",
+            "remaining": "बाकी किस्तें",
+            "maturity": "परिपक्वता तारीख",
+            "balance": "शेष राशि",
+            "rate": "दर (%)",
+            "emi": "ईएमआई",
+            "paid": "चुकाई किस्तें",
+            "type": "प्रकार",
+            "bill": "बिल तारीख",
+            "outstanding": "बकाया",
+            "limit": "सीमा",
+        }
+        return reply(
+            topic,
+            ". ".join(
+                (
+                    names[k]
+                    if hi
+                    else {
+                        "due": "Next due date",
+                        "remaining": "Instalments remaining",
+                        "rate": "Rate (%)",
+                    }.get(k, k.title())
+                )
+                + " "
+                + (str(v[k]) if v[k] is not None else unavailable)
+                for k in fields
+            )
+            + ".",
+        )
+    if topic == "summary":
+        products = [
+            r[0]
+            for r in db.execute(
+                "SELECT topic FROM bank_detail WHERE customer=?", (customer,)
+            )
+        ]
+        return reply(
+            topic,
+            msg("Savings accounts: ", "बचत खाते: ")
+            + str(len(acs))
+            + ". "
+            + ", ".join(products),
+        )
+    if topic == "control":
+        revised = re.split(r"\b(?:sorry|actually|instead|no,|nahi)\b|नहीं,", t)
+        if len(revised) > 1 and re.search(
+            r"enable|disable|temporary|permanent|अस्थायी|स्थायी", revised[-1]
+        ):
+            t = revised[-1].strip()
+        # Once the caller reopens or corrects a control, the old authorization expires.
+        db.execute(
+            "UPDATE calls SET state='cancelled' WHERE id=? AND state='pending'", (cid,)
+        )
+        if re.search(r"credit|क्रेडिट|unblock|do not|don.t|नहीं|mat block", t):
+            return clarify(
+                "Please clarify the debit-card change.",
+                "डेबिट कार्ड में कौन सा बदलाव चाहिए?",
+            )
+        channels = [
+            x
+            for x in CHANNELS
+            if re.search(r"(?<![a-z])" + x + r"(?![a-z])", t.replace("-", ""))
+        ]
+        if (
+            len(channels) > 1
+            or ("enable" in t and "disable" in t)
+            or ("temporary" in t and "permanent" in t)
+        ):
+            context(account, "control", None)
+            return clarify(
+                "Which single change should I prepare?", "कौन सा एक बदलाव करना है?"
+            )
+        channel = channels[0] if channels else None
+        if channel and re.search(r"enable|disable", t):
+            operation = channel + (" off" if "disable" in t else " on")
+        elif re.search(r"temporary|temporarily|अस्थायी|अस्थाई|कुछ (?:समय|दिन) के लिए", t):
+            operation = "temporary block"
+        elif re.search(r"permanent|(?<!अ)स्थायी|हमेशा के लिए", t):
+            operation = "permanent block"
+        elif re.search(r"block|freeze|ब्लॉक", t) or not operation:
+            context(account, topic, None)
+            return clarify(
+                "Should the debit card block be temporary or permanent?",
+                "कार्ड अस्थायी या स्थायी रूप से ब्लॉक करना है?",
+            )
+    if selected and len(selected) == 1:
+        account = selected[0][0]
+    elif re.search(r"other|doosr|dusre|दूसर", t) and len(acs) == 2 and account:
+        account = next(a[0] for a in acs if a[0] != account)
+    elif re.search(r"second|doosr|dusre|दूसर", t) and len(acs) >= 2:
+        account = acs[1][0]
+    elif re.search(r"first|पहला", t) and acs:
+        account = acs[0][0]
+    elif re.search(r"\d{4}", t) or len(selected) > 1:
+        account = None
+    elif len(acs) == 1:
+        account = acs[0][0]
+    context(account, topic, operation if topic == "control" else None)
+    if not account:
+        db.execute("UPDATE calls SET misses=misses+1 WHERE id=?", (cid,))
+        return reply(
+            "clarify",
+            msg("Which one? ", "कौन सा? ")
+            + ", ".join(
+                a[1]
+                + " •••• "
+                + (a[2] if topic in ("card", "control") and a[2] else a[0][-4:])
+                for a in acs
+            ),
+        )
+    a = next((a for a in acs if a[0] == account), None)
+    if not a:
+        return reply("unavailable", unavailable)
+    if topic == "balance":
+        value = db.execute(
+            "SELECT balance FROM bank_account WHERE id=? AND customer=?",
+            (account, customer),
+        ).fetchone()[0]
+        if value is None:
+            return reply("unavailable", unavailable)
+        localized = languages[lang]["tools"]["balance"].format(amount=value)
+        return reply(topic, a[1] + " •••• " + account[-4:] + ". " + localized)
+    if topic == "transactions":
+        rows = db.execute(
+            "SELECT day,description,direction,amount FROM bank_tx WHERE account=? ORDER BY day DESC,id DESC LIMIT 5",
+            (account,),
+        ).fetchall()
+        if re.search(r"latest|last one|आखिरी", t):
+            rows = rows[:1]
+        return reply(
+            topic,
+            ". ".join(f"{r[0]}, {r[1]}, {r[2]}, ₹{r[3]}" for r in rows) or unavailable,
+        )
+    state = db.execute("SELECT * FROM bank_card WHERE account=?", (account,)).fetchone()
+    if not state:
+        return reply("unavailable", unavailable)
+    if topic == "card":
+        return reply(
+            topic,
+            "•••• "
+            + a[2]
+            + ": "
+            + state["block"]
+            + ". "
+            + ", ".join(
+                k + " " + {0: "off", 1: "on", None: "unknown"}[state[k]]
+                for k in CHANNELS
+            ),
+        )
+    if topic != "control" or not operation:
+        return reply("unavailable", unavailable)
+    op = secrets.token_urlsafe(18)
+    db.execute(
+        "INSERT INTO bank_request VALUES(?,?,?,?,?)",
+        (op, cid, account, operation, state["revision"]),
+    )
+    db.execute(
+        "UPDATE calls SET op=?,state='pending',until=?,last4=NULL,receipt=NULL WHERE id=?",
+        (op, time.time() + 300, cid),
+    )
+    return reply(
+        "approval",
+        msg("Please review in the separate wallet: ", "अलग वॉलेट में अनुरोध की पुष्टि करें: ")
+        + operation_label(operation, lang)
+        + " · •••• "
+        + a[2],
+    )
+
+
+def request_row(db, cid, op):
+    return db.execute(
+        """SELECT r.*,a.card FROM bank_request r JOIN bank_account a ON a.id=r.account
+                         JOIN bank_pair p ON p.customer=a.customer JOIN chats h ON h.owner=p.owner AND h.id=r.chat
+                         WHERE r.chat=? AND r.op=?""",
+        (cid, op),
+    ).fetchone()
+
+
+def approve(db, cid, data):
+    call = db.execute("SELECT * FROM calls WHERE id=?", (cid,)).fetchone()
+    req = request_row(db, cid, data.get("op"))
+    if (
+        not req
+        or req["card"] != data.get("card")
+        or not call["live"]
+        or call["op"] != req["op"]
+        or call["expiry"] < time.time()
+    ):
+        raise ValueError("Card or request no longer eligible")
+    if call["state"] == "succeeded":
+        return dict(receipt=call["receipt"], operation=req["operation"])
+    if call["state"] != "pending" or call["until"] <= time.time():
+        raise ValueError("Request no longer pending")
+    operation = req["operation"]
+    field = "block" if operation.endswith(" block") else operation.split()[0]
+    if field not in (*CHANNELS, "block"):
+        raise ValueError("Invalid control")
+    target = (
+        operation.split()[0] if field == "block" else int(operation.endswith(" on"))
+    )
+    state = db.execute(
+        "SELECT * FROM bank_card WHERE account=?", (req["account"],)
+    ).fetchone()
+    if (
+        state["revision"] != req["revision"]
+        or state[field] == target
+        or state["block"] == "permanent"
+        or (field != "block" and state["block"] != "active")
+    ):
+        raise ValueError(
+            "State changed or already applied. Review the current card status."
+        )
+    changed = db.execute(
+        f"UPDATE bank_card SET {field}=?,revision=revision+1 WHERE account=? AND revision=?",
+        (target, req["account"], req["revision"]),
+    ).rowcount
+    if (
+        changed != 1
+        or db.execute(
+            f"SELECT {field} FROM bank_card WHERE account=?", (req["account"],)
+        ).fetchone()[0]
+        != target
+    ):
+        raise ValueError("Change could not be verified")
+    receipt = secrets.token_hex(6).upper()
+    db.execute(
+        "INSERT INTO audit VALUES(?,?,?,?)", (req["op"], cid, req["card"], receipt)
+    )
+    db.execute(
+        "UPDATE calls SET state='succeeded',receipt=?,last4=? WHERE id=?",
+        (receipt, req["card"], cid),
+    )
+    return dict(receipt=receipt, operation=operation)
+
+
+def details(db, cid, result):
+    req = request_row(db, cid, result.get("op"))
+    if req:
+        result.update(
+            operation=req["operation"], target=req["card"], eligibleLast4=[req["card"]]
+        )
+        result["operationLabel"] = operation_label(
+            req["operation"], result.get("lang", "en")
+        )
+        if "cards" in result:
+            result["cards"] = [dict(last4=req["card"], blocked=False)]
+    elif "cards" in result:
+        result["cards"] = []
+    return result

@@ -27,7 +27,7 @@ function callDesk() {
   const locale=()=>pack().locale;
   let phase='idle', micEpoch=0, statusEpoch=0, statusApplied=0, lastStatus, inlineCard;
   const ui=()=>pack().ui;
-  let restartTimer, micUnavailable=false;
+  let restartTimer, micUnavailable=false, speechRetries=0, cloudPauseUntil=0;
   function renderPrimary() {
     el('start').hidden=Boolean(call);
     el('start').disabled=phase==='waiting';
@@ -83,7 +83,12 @@ function callDesk() {
     play(text, locale(), 0.91);
   }
   let context, source, pending, generation=0;
+  let interruptMic=null;
+  function releaseInterruptMic(){
+    const r=interruptMic;interruptMic=null;r?.abort();
+  }
   function stopAudio(){
+    releaseInterruptMic();
     generation++;CloudVoice.stop();
     if(phase==='speaking')setPhase(call?'ready':'idle');
     pending?.abort();pending=null;
@@ -124,7 +129,44 @@ function callDesk() {
       else {el('hint').textContent=ui().again;completeAudio(id);}
     }}
   }
-  function completeAudio(id){if(id===generation&&phase==='speaking'){setPhase(call?'ready':'idle');scheduleListening();}}
+  function completeAudio(id){if(id===generation&&phase==='speaking'){releaseInterruptMic();setPhase(call?'ready':'idle');scheduleListening();}}
+  function monitorInterruption(id,spoken,config){
+    if(!call||id!==generation||phase!=='speaking'||interruptMic)return;
+    const normalize=x=>x.toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
+    const echo=normalize(spoken),callId=call;
+    let interrupted=false;
+    const current=()=>call===callId&&(generation===id||interrupted&&generation===id+1);
+    function partial(words){
+      const heard=normalize(words);
+      if(!current()||interrupted||!heard||echo.includes(heard))return;
+      // Preserve this recognizer through playback cancellation to receive its final result.
+      const active=interruptMic;interruptMic=null;stopAudio();interruptMic=active;
+      interrupted=true;setPhase('listen');
+    }
+    function final(words,confidence){
+      if(!current()||!normalize(words)||echo.includes(normalize(words)))return;
+      partial(words);
+      if(interrupted){releaseInterruptMic();setPhase('ready');turn(words,confidence);}
+    }
+    function ended(){
+      if(!current())return;
+      interruptMic=null;
+      if(interrupted){setPhase('ready');scheduleListening();}
+    }
+    if(config?.enabled){
+      interruptMic=CloudVoice.listen(config,locale(),partial,final,ended,ended);
+    }else if(Recognition){
+      const r=new Recognition();r.lang=locale();r.continuous=false;r.interimResults=true;
+      r.onresult=e=>{
+        for(let i=e.resultIndex;i<e.results.length;i++){
+          const result=e.results[i];
+          if(result.isFinal)final(result[0].transcript,result[0].confidence||undefined);else partial(result[0].transcript);
+        }
+      };
+      r.onerror=r.onend=ended;interruptMic=r;
+      try{r.start();}catch{interruptMic=null;}
+    }
+  }
   function play(text,language,rate,code=el('lang').value){
     stopAudio();
     cancelMic();
@@ -133,6 +175,7 @@ function callDesk() {
     const fallback=()=>localPlayback(text,language,rate,id,code);
     CloudVoice.ready().then(c=>{
       if(id!==generation)return;
+      if(rate!==0.78)monitorInterruption(id,text,c);
       if(!c.enabled||rate===0.78){fallback();return;}
       CloudVoice.speak(c,text,language,()=>{},fallback,()=>completeAudio(id));
     }).catch(fallback);
@@ -160,7 +203,7 @@ function callDesk() {
     el('words').disabled=!active;el('send').disabled=!active;
   }
   function renderStatus(s){
-    const label=stateLabel(s.state,ui());
+    const label=s.operation&&s.state==='succeeded'?s.operationLabel:stateLabel(s.state,ui());
     operation=s.op;countdown(s.until);
     el('retry').hidden=!['expired','declined'].includes(s.state);
     el('state').textContent=[label,s.receipt,s.case].filter(Boolean).join(' · ');
@@ -172,7 +215,7 @@ function callDesk() {
       el('log').append(inlineCard);
       el('log').scrollTop=el('log').scrollHeight;
     }
-    inlineCard.querySelector('strong').textContent=label;
+    inlineCard.querySelector('strong').textContent=[label,s.operationLabel].filter(Boolean).join(' · ');
     inlineCard.querySelector('.masked').textContent=(s.eligibleLast4||[]).map(d=>'•••• '+d).join(' / ');
     inlineCard.querySelector('time').textContent=el('clock').textContent;
     const link=inlineCard.querySelector('a');
@@ -189,6 +232,7 @@ function callDesk() {
       if (s.state === 'succeeded') {
         const digits = s.last4.split('').join(' ');
         const receipt = s.receipt.split('').join(' ');
+        if(s.operation){say(s.operationLabel+' · •••• '+s.last4+' · '+ui().receipt+' '+s.receipt);return;}
         say(pack().confirmed?.replace('{digits}',digits).replace('{receipt}',receipt) || phrase(
           'Your card ending in '+digits+' is now blocked. Your receipt number is '+receipt+'. Would you like help getting a replacement?',
           digits+' वाला आपका कार्ड अब ब्लॉक हो गया है। आपकी रसीद का नंबर है '+receipt+'। क्या मैं नया कार्ड लेने का तरीका बताऊँ?',
@@ -204,7 +248,7 @@ function callDesk() {
   async function startCall(){
     try{
       if(call||phase==='waiting')return;
-      cancelMic();stopAudio();micUnavailable=false;prepareAudio();setPhase('waiting');const requested=select.value;const s=await api('start',{lang:requested});call=s.call;
+      cancelMic();stopAudio();micUnavailable=false;speechRetries=0;prepareAudio();setPhase('waiting');const requested=select.value;const s=await api('start',{lang:requested});call=s.call;
       const dial=el('dial-info');
       dial.hidden=true;
 
@@ -216,12 +260,14 @@ function callDesk() {
       timer=setInterval(()=>{if(!busy)refresh().catch(()=>el('hint').textContent=ui().again);},900);await refresh();
     } catch(e){el('hint').textContent=ui().again;if(!call)controls(false);}
   };
-  async function turn(text) {
+  async function turn(text,confidence) {
+    const privateValue=/(?:\d[ -]?){6,}|(?:otp|cvv|mpin|pin|password|पासवर्ड|ओटीपी|पिन)\s*(?:(?:is|hai|है|[:=])\s*\S+|\d{3,})/iu.test(text);
+    if(privateValue)text='[sensitive utterance withheld]';
     if(!text.trim()||!call||busy)return;busy=true;const id=call;cancelMic();stopAudio();setPhase('waiting');line('Caller',text);
     const requested=select.value;
-    try{const r=await api('turn',{call:id,text,lang:requested});if(id!==call||requested!==select.value)return;say(r.text);if(r.source && r.url){
-      const citation=document.createElement('a');
-      citation.href=r.url;citation.textContent=r.source;citation.target='_blank';citation.rel='noopener noreferrer';
+    try{const r=await api('turn',{call:id,text,confidence,lang:requested});if(id!==call||requested!==select.value)return;say(r.text);if(r.source){
+      const citation=document.createElement(r.url?'a':'span');
+      if(r.url)citation.href=r.url;citation.textContent=r.source;citation.target='_blank';citation.rel='noopener noreferrer';
       const sourceLine=document.createElement('p');sourceLine.className='source';sourceLine.append(citation);el('log').append(sourceLine);
       el('log').scrollTop=el('log').scrollHeight;
     }await refresh();}
@@ -243,21 +289,29 @@ function callDesk() {
     const failed=reason=>{
       if(!current())return;
       if(reason!=='no-speech'){
+        if(!test&&reason!=='not-allowed'&&reason!=='service-not-allowed'&&speechRetries<2){
+          speechRetries++;cloudPauseUntil=Date.now()+15000;target.textContent=ui().again;
+          recognition=null;setPhase('ready');scheduleListening(450*speechRetries);return;
+        }
         micUnavailable=true;
         clearTimeout(restartTimer);
         target.textContent=ui().again;
       }
     };
-    const heard=text=>{
-      if(!current()||!text.trim())return;
-      target.textContent=test?text:'';
-      if(!test)turn(text);
+    const heard=(text,confidence)=>{
+      if(!current()||!/[\p{L}\p{N}]/u.test(text))return;
+      speechRetries=0;target.textContent=test?text:'';
+      if(!test)turn(text,confidence);
     };
     setPhase('waiting');
     try {
       const config=await CloudVoice.ready();
       if(!current())return;
-      if(config.enabled){
+      if(config.localHindi&&['hi','mix'].includes(select.value)&&Date.now()>=cloudPauseUntil){
+        recognition=LocalHindiMic.listen(heard,failed,finish);
+        setPhase('listen');return;
+      }
+      if(config.enabled&&(!Recognition||Date.now()>=cloudPauseUntil)){
         recognition=CloudVoice.listen(config,locale(),t=>{if(current())target.textContent=t;},heard,failed,finish);
         setPhase('listen');if(test)target.textContent=ui().listen;return;
       }
@@ -265,7 +319,7 @@ function callDesk() {
     if(!current())return;
     if(!Recognition){failed('unavailable');finish();return;}
     const r=new Recognition();recognition=r;r.lang=locale();r.continuous=false;r.interimResults=false;
-    r.onresult=e=>heard(e.results[e.resultIndex||0][0].transcript);
+    r.onresult=e=>{const result=e.results[e.resultIndex||0];if(result?.isFinal)heard(result[0].transcript,result[0].confidence||undefined);};
     r.onerror=e=>failed(e.error);
     r.onend=finish;
     try{r.start();setPhase('listen');if(test)target.textContent=ui().listen;}catch{failed('unavailable');finish();}
@@ -302,17 +356,17 @@ function bankApp(){
   async function refresh(){
     const w=await api('wallet',{session});
     const language=walletPack();
-    el('approve').textContent=language.approve || 'Approve block';
+    el('approve').textContent=w.operationLabel||language.approve || 'Approve block';
     el('decline').textContent=language.decline || 'Decline';
     countdown(w.until);
     const next=JSON.stringify(w);if(next===signature)return;signature=next;op=w.op;selected=null;
     el('cards').replaceChildren();const pending=Boolean(w.live&&w.state==='pending');
     el('approve').disabled=true;el('decline').disabled=!pending;
-    el('review').textContent=w.receipt?(language.ui.blocked+' · •••• '+w.last4+' · '+language.ui.receipt+' '+w.receipt):pending?(language.approval||language.ui.review):stateLabel(w.state,language.ui);
+    el('review').textContent=w.operation?[w.operationLabel,'•••• '+w.target,w.receipt].filter(Boolean).join(' · '):w.receipt?(language.ui.blocked+' · •••• '+w.last4+' · '+language.ui.receipt+' '+w.receipt):pending?(language.approval||language.ui.review):stateLabel(w.state,language.ui);
     for(const card of w.cards){
       const label=document.createElement('label'),radio=document.createElement('input');radio.type='radio';radio.name='card';radio.disabled=!pending||!!card.blocked;
       label.append(radio,document.createTextNode(' •••• '+card.last4+' · '+(card.blocked?language.ui.blocked:language.ui.active)));el('cards').append(label);
-      radio.onchange=()=>{selected=card.last4;el('approve').disabled=false;el('review').textContent=language.approve?language.approve+' · •••• '+selected+'?':'Approve blocking debit card ending '+selected+'?';};
+      radio.onchange=()=>{selected=card.last4;el('approve').disabled=false;el('review').textContent=w.operation?w.operationLabel+' · •••• '+selected:language.approve?language.approve+' · •••• '+selected+'?':'Approve blocking debit card ending '+selected+'?';};
     }
   }
   el('login').onsubmit=async e=>{e.preventDefault();try{
@@ -322,7 +376,7 @@ function bankApp(){
   }catch(e){el('notice').textContent=walletUI().again;}};
   for(const action of ['approve','decline'])el(action).onclick=async()=>{
     el('approve').disabled=el('decline').disabled=true;
-    try{await api(action,{session,op,card:selected});el('notice').textContent=action==='approve'?walletUI().blocked:walletUI().same;}
+    try{const result=await api(action,{session,op,card:selected});el('notice').textContent=result.operation|| (action==='approve'?walletUI().blocked:walletUI().same);}
     catch(e){el('notice').textContent=walletUI().again;}
     signature=null;await refresh();
   };

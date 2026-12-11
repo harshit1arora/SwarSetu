@@ -13,6 +13,8 @@ app.config["MAX_CONTENT_LENGTH"] = 8000
 init()
 mobile_auth.install(app)
 cloud_speech.install(app)
+import hindi_asr
+hindi_asr.install(app)
 inbound.install(app)
 
 

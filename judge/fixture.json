@@ -1,0 +1,98 @@
+{
+  "version": "practice-v1",
+  "kind": "fixture",
+  "customers": [
+    {
+      "id": "0001",
+      "accounts": [
+        {
+          "id": "0000010011",
+          "type": "Digital",
+          "balance": "0.00",
+          "card": "4101",
+          "ecommerce": false,
+          "pos": true,
+          "atm": true
+        },
+        {
+          "id": "0000010022",
+          "type": "Value",
+          "balance": "4250.75",
+          "card": "4102",
+          "ecommerce": true,
+          "pos": true,
+          "atm": true
+        }
+      ],
+      "fd": {
+        "balance": "20000.00",
+        "rate": "6.50",
+        "maturity": "2027-08-14"
+      },
+      "loan": {
+        "balance": "32000.00",
+        "emi": "4000.00",
+        "due": "2027-01-12",
+        "paid": 4,
+        "remaining": 8
+      },
+      "credit": {
+        "type": "Practice Gold",
+        "outstanding": "1200.00",
+        "limit": "30000.00",
+        "bill": "2026-12-01",
+        "due": "2026-12-21"
+      }
+    },
+    {
+      "id": "0002",
+      "accounts": [
+        {
+          "id": "0000020033",
+          "type": "Digital",
+          "balance": "120.00",
+          "card": "4201",
+          "ecommerce": false,
+          "pos": true,
+          "atm": true
+        }
+      ]
+    }
+  ],
+  "transactions": [
+    {
+      "id": "T01",
+      "account": "0000010022",
+      "date": "2026-12-04",
+      "description": "Practice grocer",
+      "direction": "debit",
+      "amount": "90.25"
+    },
+    {
+      "id": "T02",
+      "account": "0000010022",
+      "date": "2026-12-05",
+      "description": "Practice refund",
+      "direction": "credit",
+      "amount": "60.00"
+    }
+  ],
+  "articles": [
+    {
+      "topic": "fixture deposit",
+      "source": "Practice product sheet, section 1",
+      "version": "practice-v1",
+      "en": "In this practice sheet, the twelve-month Practice Saver deposit earns 5 percent for general customers. The senior variant earns 5.5 percent for the same tenure.",
+      "hi": "इस अभ्यास पत्र में बारह महीने की प्रैक्टिस सेवर जमा पर सामान्य ग्राहकों को 5 प्रतिशत और वरिष्ठ ग्राहकों को इसी अवधि पर 5.5 प्रतिशत मिलता है।",
+      "mix": "Practice sheet में twelve-month Practice Saver deposit पर general customers को 5 percent और seniors को इसी tenure पर 5.5 percent मिलता है।"
+    },
+    {
+      "topic": "practice eligibility",
+      "source": "Practice product sheet, section 2",
+      "version": "practice-v1",
+      "en": "For this practice product, the applicant must be at least eighteen and have a practice savings account.",
+      "hi": "इस अभ्यास उत्पाद के लिए आयु कम से कम अठारह वर्ष और अभ्यास बचत खाता होना चाहिए।",
+      "mix": "इस practice product के लिए age कम से कम eighteen और practice savings account चाहिए।"
+    }
+  ]
+}

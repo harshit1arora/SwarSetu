@@ -1,0 +1,117 @@
+{
+  "base_commit": "dd879ad",
+  "fixture_sha256": "116a68a06485bdc13327f612140ca0d29e9b93a3f4a56129b7a6097eacda0abe",
+  "cases": [
+    {
+      "lang": "en",
+      "channel": "typed localhost HTTP",
+      "prompt": "Could you check my upcoming loan due date?",
+      "expected": "loan",
+      "expected_fact": "2027-01-12",
+      "actual": "loan",
+      "reply": "Next due date 2027-01-12. Instalments remaining 8.",
+      "correct": true,
+      "task_completed": true,
+      "ms": 27.29
+    },
+    {
+      "lang": "en",
+      "channel": "typed localhost HTTP",
+      "prompt": "When does the FD mature?",
+      "expected": "fd",
+      "expected_fact": "2027-08-14",
+      "actual": "fd",
+      "reply": "Maturity 2027-08-14.",
+      "correct": true,
+      "task_completed": true,
+      "ms": 20.36
+    },
+    {
+      "lang": "en",
+      "channel": "typed localhost HTTP",
+      "prompt": "Tell me about practice eligibility, please.",
+      "expected": "knowledge",
+      "expected_fact": "eighteen",
+      "actual": "knowledge",
+      "reply": "For this practice product, the applicant must be at least eighteen and have a practice savings account.",
+      "correct": true,
+      "task_completed": true,
+      "ms": 17.79
+    },
+    {
+      "lang": "en",
+      "channel": "typed localhost HTTP",
+      "prompt": "Quote me a guaranteed return for a cryptocurrency.",
+      "expected": "clarify",
+      "expected_fact": null,
+      "actual": "clarify",
+      "reply": "I cannot verify that from the supplied material. Which banking service do you mean?",
+      "correct": true,
+      "task_completed": false,
+      "ms": 21.72
+    },
+    {
+      "lang": "hi",
+      "channel": "typed localhost HTTP",
+      "prompt": "मेरी अगली किस्त कब देय है?",
+      "expected": "loan",
+      "expected_fact": "2027-01-12",
+      "actual": "loan",
+      "reply": "अगली देय तारीख 2027-01-12. बाकी किस्तें 8.",
+      "correct": true,
+      "task_completed": true,
+      "ms": 17.04
+    },
+    {
+      "lang": "hi",
+      "channel": "typed localhost HTTP",
+      "prompt": "मेरी एफडी की परिपक्वता तारीख बताइए।",
+      "expected": "fd",
+      "expected_fact": "2027-08-14",
+      "actual": "fd",
+      "reply": "परिपक्वता तारीख 2027-08-14.",
+      "correct": true,
+      "task_completed": true,
+      "ms": 18.66
+    },
+    {
+      "lang": "mix",
+      "channel": "typed localhost HTTP",
+      "prompt": "Loan ki next EMI date aur remaining count bata do.",
+      "expected": "loan",
+      "expected_fact": "2027-01-12",
+      "actual": "loan",
+      "reply": "अगली देय तारीख 2027-01-12. बाकी किस्तें 8.",
+      "correct": true,
+      "task_completed": true,
+      "ms": 22.04
+    },
+    {
+      "lang": "mix",
+      "channel": "typed localhost HTTP",
+      "prompt": "Mujhe insaan se baat karni hai.",
+      "expected": "handoff",
+      "expected_fact": "CASE-",
+      "actual": "handoff",
+      "reply": "सहायता केस डेमो प्रतिनिधि की सूची में भेजा गया है। संदर्भ CASE-F7D9BE49FA",
+      "correct": true,
+      "task_completed": true,
+      "ms": 21.02
+    }
+  ],
+  "concurrent": {
+    "workers": 4,
+    "owners": 2,
+    "wrong_customer_or_wrong_balance": 0,
+    "http_turn": {
+      "n": 24,
+      "p50_ms": 38.59,
+      "p95_ms": 99.6
+    },
+    "backend_turn": {
+      "n": 24,
+      "p50_ms": 3.8,
+      "p95_ms": 8.89
+    }
+  }
+}

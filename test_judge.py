@@ -1,0 +1,381 @@
+import hashlib
+import json
+import os
+import secrets
+import statistics
+import time
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from pathlib import Path
+from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+import judge_bank
+import server
+import storage
+import test_flow
+
+FIXTURE = Path(__file__).with_name("judge") / "fixture.json"
+
+
+class JudgeJourney(unittest.TestCase):
+    def setUp(self):
+        self.env = patch.dict(
+            os.environ,
+            {"SWARSETU_DATA_MODE": "fixture", "DATABASE_URL": "", "GROQ_API_KEY": ""},
+        )
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        test_flow.Workflow.setUpClass.__func__(type(self))
+        self.addCleanup(test_flow.Workflow.tearDownClass.__func__, type(self))
+        self.fixture = json.loads(FIXTURE.read_text(encoding="utf8"))
+        with closing(storage.connect(server.DB)) as db, db:
+            storage.begin_write(db)
+            for _ in range(2):
+                judge_bank.load(
+                    db, self.fixture, hashlib.sha256(FIXTURE.read_bytes()).hexdigest()
+                )
+            db.execute("INSERT INTO bank_pair VALUES('sandbox-tester','0001')")
+            self.key = db.execute("SELECT key FROM operator_access").fetchone()[0]
+
+    api = test_flow.Workflow.api
+
+    def test_four_journeys(self):
+        for lang, question in [
+            ("mix", "Meri next EMI kab hai, aur kitni baaki hain?"),
+            ("hi", "अगली किस्त कब है और कितनी बाकी हैं?"),
+            ("en", "When is my next loan instalment due?"),
+        ]:
+            cid = self.api("start", lang=lang)["call"]
+
+            def turn(q):
+                return self.api("turn", call=cid, text=q)
+
+            loan = self.fixture["customers"][0]["loan"]
+            for q in (question, "aur kitni baaki hain?"):
+                out = turn(q)
+                self.assertIn(loan["due"], out["text"])
+                self.assertIn(str(loan["remaining"]), out["text"])
+            self.assertIn(
+                self.fixture["customers"][0]["fd"]["maturity"],
+                turn("FD maturity?")["text"],
+            )
+            self.assertEqual(turn("recent transactions")["intent"], "clarify")
+            turn("Value")
+            self.assertIn("60.00", turn("just the latest one")["text"])
+            out = turn("fixture deposit")
+            self.assertEqual(out["text"], self.fixture["articles"][0][lang])
+            self.assertIn("section 1", out["source"])
+            self.assertEqual(
+                turn("practice eligibility")["text"], self.fixture["articles"][1][lang]
+            )
+            self.assertEqual(turn("tomorrow's gold price?")["intent"], "clarify")
+            turn("my password is secret-test-phrase")
+            self.assertNotIn(
+                "secret-test-phrase", str(self.api("transcript", call=cid))
+            )
+            case = turn("human representative")["case"]
+            queue = self.api("inbox", key=self.key)["cases"]
+            item = next(x for x in queue if x["ref"] == case)
+            events = [x["event"] for x in item["events"]]
+            for event in (
+                "start",
+                "loan",
+                "fd",
+                "transactions",
+                "knowledge",
+                "clarify",
+                "handoff",
+            ):
+                self.assertIn(event, events)
+
+    def test_control_corrections_and_concurrency(self):
+        a = self.api("start", lang="mix")["call"]
+        b = self.api("start", lang="en")["call"]
+
+        def turn(cid, q):
+            return self.api("turn", call=cid, text=q)
+
+        self.assertEqual(turn(a, "temporary block my card")["intent"], "clarify")
+        turn(a, "Digital")
+        sa = self.api("wallet-open", call=a)["session"]
+        initial = self.api("wallet", session=sa)
+        self.assertEqual(initial["target"], "4101")
+        turn(a, "Sorry, doosre account ka")
+        with self.assertRaises(HTTPError):
+            self.api("approve", session=sa, op=initial["op"], card="4101")
+        wa = self.api("wallet", session=sa)
+        self.assertEqual(wa["target"], "4102")
+        with self.assertRaises(HTTPError):
+            self.api("approve", session=sa, op=wa["op"], card="4101")
+        turn(b, "permanent block Value")
+        sb = self.api("wallet-open", call=b)["session"]
+        wb = self.api("wallet", session=sb)
+
+        def approve(pair):
+            session, w = pair
+            try:
+                return self.api("approve", session=session, op=w["op"], card="4102")[
+                    "receipt"
+                ]
+            except HTTPError:
+                return None
+
+        with ThreadPoolExecutor(2) as pool:
+            receipts = list(pool.map(approve, [(sa, wa), (sb, wb)]))
+        self.assertEqual(sum(bool(r) for r in receipts), 1)
+        winner = (sa, wa) if receipts[0] else (sb, wb)
+        self.assertIn(approve(winner), receipts)
+        with closing(storage.connect(server.DB)) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM audit").fetchone()[0], 1)
+        self.assertIn("block", winner[1]["operation"])
+        turn(b, "disable ATM Digital")
+        w = self.api("wallet", session=sb)
+        self.assertEqual(w["operation"], "atm off")
+        self.api("approve", session=sb, op=w["op"], card="4101")
+        self.assertIn("atm off", turn(b, "Digital card status")["text"])
+
+    def test_unpaired_and_cross_owner(self):
+        origin = f"http://127.0.0.1:{self.http.server_port}/api/"
+
+        def post(path, data, cookie=""):
+            with urlopen(
+                Request(
+                    origin + path,
+                    json.dumps(data).encode(),
+                    {"Content-Type": "application/json", "Cookie": cookie},
+                )
+            ) as res:
+                return json.load(res), res.headers.get("Set-Cookie", "").split(";")[0]
+
+        a = self.api("start", lang="en")["call"]
+        _, cookie = post(
+            "account/signup",
+            dict(name="other-user", password=secrets.token_urlsafe(15)),
+        )
+        with self.assertRaises(HTTPError):
+            post("turn", dict(call=a, text="loan"), cookie)
+        with self.assertRaises(HTTPError):
+            post("start", dict(lang="en"))
+        other = post("start", dict(lang="en"), cookie)[0]["call"]
+        r = post("turn", dict(call=other, text="balance", customer="0001"), cookie)[0]
+        self.assertEqual(r["intent"], "unavailable")
+        with self.assertRaises(HTTPError):
+            post("inbox", dict(key="incorrect"), cookie)
+
+    def test_concurrent_reads(self):
+        def session(customer):
+            start = time.perf_counter()
+            cid = self.api("start", lang="en")["call"]
+            output = self.api("turn", call=cid, text="Digital balance")
+            self.assertIn("₹0.00", output["text"])
+            return (time.perf_counter() - start) * 1000
+
+        with ThreadPoolExecutor(4) as pool:
+            times = list(pool.map(session, range(12)))
+        print(
+            f"Concurrent HTTP start+turn (12 sessions, 4 workers, one owner) median {statistics.median(times):.1f}ms, nearest-rank p95 {max(times):.1f}ms"
+        )
+
+    def test_signed_phone_fixture_and_replay(self):
+        from flask import Flask
+        from xml.etree import ElementTree as ET
+        from twilio.request_validator import RequestValidator
+        import inbound
+
+        origin = f"http://127.0.0.1:{self.http.server_port}"
+        token = "fixture-signing-secret"
+        with patch.dict(
+            os.environ,
+            dict(
+                TWILIO_AUTH_TOKEN=token,
+                TWILIO_PHONE_NUMBER="+12025550123",
+                PUBLIC_ORIGIN=origin,
+                TWILIO_VERIFY_SERVICE_SID="",
+                SMS_PROVIDER="",
+            ),
+        ):
+            app = Flask(__name__)
+            inbound.install(app)
+            client = app.test_client()
+            sid = "CA" + "e" * 32
+
+            def dial(path, **fields):
+                fields.update(CallSid=sid, To="+12025550123")
+                signature = RequestValidator(token).compute_signature(
+                    origin + path, fields
+                )
+                r = client.post(
+                    path, data=fields, headers={"X-Twilio-Signature": signature}
+                )
+                self.assertEqual(r.status_code, 200)
+                return ET.fromstring(r.data)
+
+            def dest(xml):
+                return xml.find("Gather").get("action").removeprefix(origin)
+
+            start = self.api("start", lang="mix")
+            menu = dial("/phone/incoming")
+            paired = dial(dest(menu), Digits=start["phoneCode"])
+            low = dial(
+                dest(paired), SpeechResult="permanent block Digital", Confidence="0.20"
+            )
+            self.assertEqual(self.api("status", call=start["call"])["state"], "idle")
+            path = dest(low)
+            exact = dict(
+                SpeechResult="Meri next EMI kab hai, aur kitni baaki hain?",
+                Confidence="0.96",
+            )
+            ans = dial(path, **exact)
+            self.assertIn(
+                self.fixture["customers"][0]["loan"]["due"], "".join(ans.itertext())
+            )
+            self.assertEqual(ET.tostring(ans), ET.tostring(dial(path, **exact)))
+            nxt = dial(dest(ans), SpeechResult="human representative")
+            self.assertIn("CASE-", "".join(nxt.itertext()))
+            self.assertEqual(len(self.api("inbox", key=self.key)["cases"]), 1)
+
+    def test_stale_expired_canceled_and_storage_error(self):
+        cid = self.api("start", lang="en")["call"]
+        session = self.api("wallet-open", call=cid)["session"]
+
+        def pending(q):
+            self.api("turn", call=cid, text=q)
+            return self.api("wallet", session=session)["op"]
+
+        op = pending("disable POS Digital")
+        self.api("decline", session=session, op=op)
+        with self.assertRaises(HTTPError):
+            self.api("approve", session=session, op=op, card="4101")
+        self.api("retry", call=cid, op=op)
+        w = self.api("wallet", session=session)
+        self.assertEqual((w["operation"], w["target"]), ("pos off", "4101"))
+        with closing(storage.connect(server.DB)) as db, db:
+            db.execute("UPDATE calls SET until=0 WHERE id=?", (cid,))
+        with self.assertRaises(HTTPError):
+            self.api("approve", session=session, op=w["op"], card="4101")
+        self.assertEqual(self.api("status", call=cid)["state"], "expired")
+        op = pending("disable POS Digital")
+        with closing(storage.connect(server.DB)) as db, db:
+            db.execute(
+                "CREATE TRIGGER fail_receipt BEFORE INSERT ON audit BEGIN SELECT RAISE(ABORT,'fixture error'); END"
+            )
+        with self.assertRaises(HTTPError):
+            self.api("approve", session=session, op=op, card="4101")
+        with closing(storage.connect(server.DB)) as db:
+            self.assertEqual(
+                db.execute(
+                    "SELECT pos FROM bank_card WHERE account='0000010011'"
+                ).fetchone()[0],
+                1,
+            )
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM audit").fetchone()[0], 0)
+
+    def test_uncertain_speech_cannot_open_confirmation(self):
+        cid = self.api("start", lang="en")["call"]
+        for attrs, intent in [
+            ({"confidence": 0.12}, "clarify"),
+            ({"final": False}, "interim"),
+        ]:
+            result = self.api("turn", call=cid, text="permanent block Value", **attrs)
+            self.assertEqual(result["intent"], intent)
+            self.assertEqual(self.api("status", call=cid)["state"], "idle")
+        self.assertNotIn("permanent block Value", str(self.api("transcript", call=cid)))
+
+    def test_standalone_ivr_fixture_approval(self):
+        from flask import Flask
+        from xml.etree import ElementTree as ET
+        from twilio.request_validator import RequestValidator
+        import inbound
+        import mobile_auth
+
+        origin = "https://standalone.example"
+        tok = "local-only-test"
+        number = "+12025550121"
+        caller = "+12025550122"
+        with (
+            patch.dict(
+                os.environ,
+                dict(
+                    TWILIO_AUTH_TOKEN=tok,
+                    TWILIO_ACCOUNT_SID="ACfixture",
+                    TWILIO_VERIFY_SERVICE_SID="VAfixture",
+                    TWILIO_PHONE_NUMBER=number,
+                    PUBLIC_ORIGIN=origin,
+                    SMS_PROVIDER="",
+                ),
+            ),
+            patch.object(
+                mobile_auth,
+                "verify",
+                side_effect=lambda phone, code=None: (
+                    None
+                    if phone == caller and code in (None, "123456")
+                    else self.fail("Unexpected OTP")
+                ),
+            ),
+        ):
+            app = Flask(__name__)
+            mobile_auth.install(app)
+            inbound.install(app)
+            client = app.test_client()
+            self.assertEqual(
+                client.post(
+                    "/api/mobile/register",
+                    json=dict(phone=caller, otp="123456", mpin="483927"),
+                ).status_code,
+                200,
+            )
+            with closing(storage.connect(server.DB)) as db, db:
+                owner = db.execute(
+                    "SELECT owner FROM mobile_users WHERE phone=?", (caller,)
+                ).fetchone()[0]
+                db.execute("INSERT INTO bank_pair VALUES(?,?)", (owner, "0002"))
+
+            def voice(path, **fields):
+                fields.update(CallSid="CA" + "f" * 32, From=caller, To=number)
+                sig = RequestValidator(tok).compute_signature(origin + path, fields)
+                res = client.post(
+                    path, data=fields, headers={"X-Twilio-Signature": sig}
+                )
+                self.assertEqual(res.status_code, 200)
+                return ET.fromstring(res.data)
+
+            def dest(xml):
+                gather = xml.find("Gather")
+                return (
+                    gather.get("action")
+                    if gather is not None
+                    else xml.findtext("Redirect")
+                ).removeprefix(origin)
+
+            first = voice("/phone/incoming")
+            otp = voice(dest(first), SpeechResult="Hinglish")
+            mpin = voice(dest(otp), Digits="123456")
+            redirect = voice(dest(mpin), Digits="483927")
+            hello = voice(dest(redirect))
+            offer = voice(dest(hello), SpeechResult="disable ATM Digital")
+            menu = voice(dest(offer), Digits="2")
+            review = voice(dest(menu), Digits="4201")
+            self.assertIn("एटीएम उपयोग बंद", "".join(review.itertext()))
+            done = voice(dest(review), Digits="483927")
+            self.assertEqual(
+                ET.tostring(done), ET.tostring(voice(dest(review), Digits="483927"))
+            )
+            with closing(storage.connect(server.DB)) as db:
+                self.assertEqual(
+                    db.execute(
+                        "SELECT atm FROM bank_card WHERE account='0000020033'"
+                    ).fetchone()[0],
+                    0,
+                )
+                self.assertEqual(
+                    db.execute("SELECT count(*) FROM audit").fetchone()[0], 1
+                )
+                logs = str(db.execute("SELECT body FROM messages").fetchall()) + str(
+                    db.execute("SELECT detail FROM bank_event").fetchall()
+                )
+                self.assertNotIn("483927", logs)
+                self.assertNotIn("123456", logs)

@@ -56,3 +56,7 @@ Install with `python -m pip install -r requirements.txt` and `python setup_model
 See the [regional routing comparison](evaluation/regional_comparison.md) for the before-and-after results on 312 fresh questions.
 
 [Punjabi, Tamil, Bengali and Assamese update: fresh evaluation across all 13 languages](evaluation/priority_comparison.md).
+
+## Local judge demonstration
+
+Use the [five-minute walkthrough](judge/DEMO.md), [coverage matrix](judge/COVERAGE.md) and [benchmark report](judge/BENCHMARK.md) to run the separate practice dataset and inspect its evidence.

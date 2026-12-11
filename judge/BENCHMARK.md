@@ -1,0 +1,32 @@
+# Local benchmark · 11 December 2026
+
+**Build** Local working tree based on `dd879ad` on `feature/multilingual-agent-followups`. The local judge changes have not been pushed. **Data** Practice fixture v1, two fictional customers, three savings accounts and two transactions. The exact fixture hash is in [HTTP results](http_results.json). All measurements below used Windows, Python 3.13 and local SQLite.
+
+| Evaluation | Scope | Observed result |
+|---|---|---|
+| Baseline | `python -m unittest discover` with the cached pinned MiniLM model | 27 tests passed before the judge changes. |
+| Regression and safety | Same discovery command, including new fixture tests | 36 tests passed. Includes unpaired and cross-owner requests, low-confidence and interim speech, wrong card, stale approval, concurrent approvals, expiry, decline, retry, duplicate receipt, storage rollback and sensitive-text suppression. |
+| Multilingual text follow-ups | Four contextual details in each of the 13 existing languages and the same turns without context | 52/52 contextual cases and 52/52 ambiguity checks passed in the sandbox regression. This measures authored text. |
+| New judge text holdout | 8 English/Hindi/Hinglish turns over authenticated localhost HTTP | 8/8 expected routes and fact checks. Seven completed a lookup or case creation. One appropriately clarified an unsupported request. |
+| Concurrent callers | 24 independent sessions across two owners, four workers, different balances | 0 wrong balances and 0 cross-customer results. Turn HTTP p50 38.59 ms, p95 99.60 ms; instrumented backend p50 3.80 ms, p95 8.89 ms. SQLite, local network and synthetic records only. |
+| Card contention | Two conversations approved incompatible operations on the same card | Exactly one committed receipt. Repeating the winning approval returned that receipt. A deliberately failed audit insert rolled back the accompanying card change. |
+| Signed telephony | Local Flask webhook transport, signed Twilio-style callbacks, simulated verification | Paired Hinglish call completed EMI lookup and created a case. Standalone simulated call selected Hinglish, entered OTP and MPIN in keypad prompts, reviewed an ATM change, re-authorized it and applied it once across callback replay. No SMS or carrier calls were placed. |
+| Browser | Actual Edge page at a 390 × 844 viewport, deterministic recognition events and playback stand-in | Signup, interruption, interim suppression, final EMI answer, correction from 4101 to 4102, separated approval, receipt, simulated operator handoff and call end passed. This trial did not use an Android device or acoustically measure barge-in. |
+| End of synthetic caller audio to first synthesized reply buffer | Nine offline clips, three each in English/Hindi/Hinglish. Each language included one clip with generated white background noise at about 18 dB SNR. eSpeak NG caller voice, Whisper base CPU, real local API, eSpeak NG output. | English 3/3 tasks completed. Hindi 0/3 and Hinglish 0/3; all six asked for clarification after incorrect transcription. p50 3,787 ms and nearest-rank p95 4,653 ms to first PCM. Decoder p50 3,763 ms. Speaker playback and human-perceived delay were not measured. |
+| Broader regional synthetic replay | Four spoken follow-ups per language using the existing 13-language text benchmark and typed topic openers; bounded local CPU decoding | On the first run, 4 correct, 42 clarifications, one incorrect delivery answer, one empty transcript and four unavailable Odia trials. The incorrect route was “Isko Kahan Reset Karan please” following PIN help. After a Hinglish normalization fix, same-transcript replay gave **5 correct, 42 clarifications, one empty and four unavailable**. That correction is measured on the same sample; it is not an independent improvement estimate. |
+| Public static requests | Same 50 sequential local Flask `GET /style.css` requests before and after excluding this public asset from DB-backed rate limits | 50 → 0 database budget hits. p50 17.26 → 2.51 ms, p95 25.09 → 3.33 ms. Authentication, banking APIs and speech endpoints retain their budgets. |
+| Real providers | PSTN, paid speech, real SMS, live Claude and human speakers | No configured provider credentials in the test process. Completion and latency on these channels remain unmeasured. |
+
+See the [nine audio trial records](audio_results.json) and [regional trial records](regional_audio_results.json) for prompts, recognized transcripts, expected facts and actual outputs. An abstention protects the caller but does not count as a successful banking journey. The samples are too small to establish accent robustness, field accuracy or concurrent-call capacity.
+
+## Cost sensitivity
+
+The offline fixture harness makes zero billed telephony, STT, TTS or model requests. Its local compute cost was not metered. For planning, suppose a three-minute call incurs a combined carrier/speech cost of USD 0.02 per minute, an additional USD 0.01 per attempt for compute and model calls, and 70% of attempts complete. Under these illustrative assumptions, cost per completed call is (3 × 0.02 + 0.01) / 0.70 = **USD 0.10**. Replace all three inputs with measured invoices and completion counts before using this for budgeting.
+
+## Release checks still requiring external inputs
+
+- Signed callback tests can run without external services. A real dial-in requires a configured number, public callback endpoint and registered synthetic caller. Measure network delay, MPIN recovery, audio interruption and language switching with human speakers.
+- Test real Hindi and Hinglish callers, plus regional browser callers, on the target Android device. Record consented prompts, recognition, task outcome and time to first audible reply. The offline synthetic scores do not establish Azure, browser or PSTN performance.
+- The organizer files are deferred. Reconcile dates, balances, fees and all product qualifications against those originals when they arrive.
+- Provider comparison, Postgres load and hosted CI remain unverified. The local runs provide no production capacity estimate.
+

@@ -68,7 +68,18 @@ def api(db, path, a):
                 raise ValueError('Case has changed. Refresh the inbox.')
         rows=db.execute("""SELECT ref,language,issue,stage,c.state,c.last4,c.receipt FROM cases
                          JOIN calls c ON c.id=cases.call_id ORDER BY created DESC,ref""")
-        return dict(cases=[dict(row) for row in rows])
+        cases=[dict(row) for row in rows]
+        for case in cases:
+            events=db.execute("""SELECT e.event,e.detail,e.created,e.ms FROM bank_event e JOIN cases c ON c.call_id=e.chat WHERE c.ref=? ORDER BY e.seq""",(case['ref'],))
+            case['events']=[dict(e) for e in events]
+            case['clarifications']=sum(e['event']=='clarify' for e in case['events'])
+        recent=db.execute('''SELECT chat,MAX(created) AS latest FROM bank_event GROUP BY chat ORDER BY latest DESC LIMIT 25''').fetchall()
+        interactions=[]
+        for row in recent:
+            trace=[dict(e) for e in db.execute("SELECT event,detail,created,ms FROM bank_event WHERE chat=? ORDER BY seq",(row['chat'],))]
+            interactions.append(dict(id=hashlib.sha256(row['chat'].encode()).hexdigest()[:16],events=trace))
+        friction=sum(sum(e['event']=='clarify' for e in item['events'])>=2 for item in interactions)
+        return dict(cases=cases,interactions=interactions,repeatedClarifications=friction)
     if path == 'start':
         lang = a.get('lang','en')
         if lang not in LANGUAGES: raise ValueError('Unknown language')
@@ -368,7 +379,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200,payload.encode(),'text/javascript; charset=utf-8')
         files={'/au-bank.png':'au-bank.png','/swarsetu.svg':'swarsetu.svg','/':'home.html','/desk':'index.html','/home.js':'home.js','/home-locales.js':'home-locales.js','/bank':'bank.html','/app.js':'app.js','/style.css':'style.css'}
         files.update({'/history':'history.html','/history.js':'history.js','/operator':'operator.html','/operator.js':'operator.js','/account':'account.html','/nav.js':'nav.js','/account.js':'account.js','/banking.jpg':'banking.jpg'})
-        files.update({"/cloud-voice.js":"cloud-voice.js","/speech-sdk.js":"public/speech-sdk.js","/css/landing.css":"css/landing.css","/explore":"explore.html","/explore.js":"explore.js","/home-scene.js":"home-scene.js","/three.module.min.js":"public/three.module.min.js"})
+        files.update({"/local-hindi-mic.js":"local-hindi-mic.js","/hindi-capture.js":"hindi-capture.js","/cloud-voice.js":"cloud-voice.js","/speech-sdk.js":"public/speech-sdk.js","/css/landing.css":"css/landing.css","/explore":"explore.html","/explore.js":"explore.js","/home-scene.js":"home-scene.js","/three.module.min.js":"public/three.module.min.js"})
         files.update({'/fonts/'+font.name:'public/fonts/'+font.name for font in (ROOT/'public'/'fonts').glob('*.woff2')})
         name=files.get(self.path)
         if not name: return self.send_error(404)
@@ -390,6 +401,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         if self.headers.get('Origin') not in (None,origin): return self.send_error(403)
         cookie = None
+        a = None
         try:
             size=int(self.headers.get('Content-Length',0))
             if not 0<size<=8000 or self.headers.get_content_type()!='application/json': raise ValueError('Invalid request')
@@ -424,8 +436,20 @@ class Handler(BaseHTTPRequestHandler):
             code=400 if 'error' in result else 200
         except PermissionError as exc:
             result,code=dict(error=str(exc)),403
-        except (ValueError,TypeError,sqlite3.InterfaceError) as exc:
+        except sqlite3.DatabaseError:
+            result,code=dict(error="Storage is unavailable. The request could not be completed."),503
+        except (ValueError,TypeError) as exc:
             result,code=dict(error=str(exc)),400
+        if code>=400 and self.path in ('/api/approve','/api/turn','/api/decline','/api/retry') and isinstance(a,dict):
+            # Log an owned failure after rollback; never serialize caller input or credentials.
+            try:
+                with closing(storage.connect(DB)) as audit_db,audit_db:
+                    storage.begin_write(audit_db)
+                    owner=self.owner(audit_db)
+                    row=audit_db.execute("""SELECT c.id FROM calls c JOIN chats h ON h.id=c.id
+                        WHERE h.owner=? AND (c.id=? OR c.session=?)""",(owner,a.get('call'),a.get('session'))).fetchone()
+                    if row:chats.judge_bank.event(audit_db,row[0],'request failed',self.path.split('/')[-1]+' · '+str(code))
+            except sqlite3.DatabaseError:pass
         self.send(code,json.dumps(result).encode(),'application/json',cookie)
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
