@@ -12,6 +12,20 @@ async function accountRequest(action, data={}) {
     menu.querySelector('summary').textContent = 'Explore';
     menu.querySelector('.drop').innerHTML = '<a href="#how">How it works</a><a href="#products">Banking products</a><a href="#calculator">EMI calculator</a><a href="#resources">Support</a>';
   }
+  {
+    const login = nav.querySelector('.account-link');
+    const actions = document.createElement('div');
+    actions.className = 'nav-account-actions';
+    login.before(actions);
+    const signup = document.createElement('a');
+    signup.className = 'signup-link';
+    signup.href = '/account?mode=signup';
+    signup.textContent = 'Sign up';
+    actions.append(login, signup);
+    document.addEventListener('swar-language', event => {
+      signup.textContent = event.detail.signup || 'Sign up';
+    });
+  }
   const picker=document.createElement('select');
   picker.id='site-language';picker.setAttribute('aria-label','Language');
   for(const [code,pack] of Object.entries(SWAR_LANGUAGES))picker.add(new Option(pack.name,code));
@@ -92,6 +106,7 @@ async function accountRequest(action, data={}) {
     labels();document.addEventListener('swar-language',labels);
     document.addEventListener('click',e=>{if(!profile.contains(e.target))profile.open=false;});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&profile.open){profile.open=false;profile.querySelector('summary').focus();}});
+    nav.querySelector('.signup-link')?.remove();
     nav.querySelector('.account-link').replaceWith(profile);
   }).catch(()=>{});
 })();

@@ -35,6 +35,7 @@ function accountLabels(){
 }
 document.addEventListener('swar-language',accountLabels);
 accountLabels();
+if (new URLSearchParams(location.search).get('mode') === 'signup') document.getElementById('signup').click();
 
 async function googleSignIn(){
   const box=document.getElementById('google-auth');
