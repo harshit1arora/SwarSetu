@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import regional_routing
 from functools import lru_cache
 from pathlib import Path
 import numpy as np
@@ -47,7 +48,7 @@ class Retriever:
         pooled=(hidden*mask[:,:,None]).sum(axis=1)/mask.sum(axis=1,keepdims=True)
         return pooled/np.maximum(np.linalg.norm(pooled,axis=1,keepdims=True),1e-9)
 
-    def match(self,text):
+    def match(self,text,lang="en"):
         # Preserve the requested detail when the utterance mentions several topics.
         if re.search(r'card|account|कार्ड|खात',text) and re.search(r'\b(?:cost|fees?|charges?)\b|शुल्क|फीस',text):
             return 'fees'
@@ -62,6 +63,19 @@ class Retriever:
         best,second=sorted(ranked,key=ranked.get,reverse=True)[:2]
         if ranked[best]<0.52 or ranked[best]-ranked[second]<0.035:
             return 'unsupported'
+        if best in ('fd', 'rates'):
+            # An embedding match alone can mistake a garbled transcript for a rate enquiry.
+            topic = 'deposit' if best == 'fd' else 'interest'
+            terms = regional_routing.TERMS[lang].get(topic, []) + regional_routing.TERMS['en'][topic]
+            extras = ('fd', 'एफडी', 'सावधि') if best == 'fd' else ('rate', 'return', 'ब्याज', 'दर', 'byaj')
+            normalized = regional_routing.normalize(text)
+            if not any(regional_routing.normalize(term) in normalized for term in [*terms, *extras]):
+                return 'unsupported'
+        if best == 'pin':
+            cues = regional_routing.TERMS[lang].get('pin', []) + ['pin', 'passcode', 'four digits']
+            normalized = regional_routing.normalize(text)
+            if not any(regional_routing.normalize(cue) in normalized for cue in cues):
+                return 'unsupported'
         return best
 
 @lru_cache(maxsize=1)

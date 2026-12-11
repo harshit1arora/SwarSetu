@@ -2,6 +2,7 @@
 from understand import CARDS, answer, retriever
 import argparse
 import os
+import followups
 import regional_routing
 import assistant_tools
 import chats
@@ -157,9 +158,46 @@ def api(db, path, a):
     if cancel or has('cancel') or has('cancelWord'):
         if state=='pending': update(state='cancelled')
         return reply('cancelled' if state=='pending' else 'unchanged', 'Of course. I’ll leave things as they are.','जी, मैं आगे कोई कार्रवाई नहीं करूँगी।','जी, मैं आगे कोई action नहीं लूँगी।')
-    if re.search(r'\b(?:human|representative|agent|insaan|unblock|unlock)\b|प्रतिनिधि|इंसान|अनब्लॉक',t):
+    # An unlock request must never be interpreted as "block", or open a case.
+    if re.search(r'\bunblock\b|\bunlock\b|अनब्लॉक', t):
+        return dict(intent='clarify',text=pack['agentHelp'])
+    explicit_agent = re.search(
+        r'^(?:human|representative|agent|insaan)[.!? ]*$|'
+        r'(?:speak|talk|connect|transfer|want|need).{0,28}(?:human|representative|agent)|'
+        r'(?:agent|representative|insaan).{0,20}(?:baat|connect)|'
+        r'(?:प्रतिनिधि|इंसान|एजेंट).{0,20}(?:बात|जोड़)', t)
+    if explicit_agent:
         return handoff()
-    if has('agent'): return handoff()
+    if has('agent') and (t.strip(' .!?।') in pack['agent'].split(',') or regional_routing.recognized(t,lang)=='handoff'): return handoff()
+    question = followups.account_detail(t, lang)
+    if question:
+        kind, digits = question
+        row = db.execute("SELECT f.intent,h.owner FROM chats h LEFT JOIN chat_focus f ON f.chat=h.id WHERE h.id=?", (cid,)).fetchone()
+        topic, _, previous_detail = ((row[0] or '') if row else '').partition(':')
+        if kind == 'repeat' and topic == 'card_status':
+            digits = previous_detail or None
+        latest = kind == 'last_transactions' or (kind == 'repeat' and previous_detail == 'latest')
+        if topic in ('get_balance','last_transactions','card_status','pin') and kind in (topic,'repeat'):
+            if topic == 'pin':
+                return answer('pin', lang)
+            result = assistant_tools.read(db,topic,row[1],cid,pack,latest=latest,digits=digits)
+            if result:
+                scope = digits or ('latest' if latest else '')
+                if scope:
+                    result['_focus'] = topic + ':' + scope
+                return result
+        return dict(intent='clarify',text=pack['agentHelp'])
+    detail = followups.detail_for(t, lang)
+    if detail:
+        recent = db.execute("SELECT source FROM messages WHERE chat=? AND role='assistant' ORDER BY seq DESC LIMIT 8", (cid,))
+        for previous in recent:
+            if previous[0] == CARDS['fees']['title']:
+                continue
+            if previous[0] not in (CARDS['replacement']['title'], CARDS['delivery']['title']):
+                break
+            update(misses=0)
+            return answer(detail, lang)
+        return dict(intent='clarify', text=pack['agentHelp'])
     tool=assistant_tools.pick(t)
     if tool=="deny":
         return dict(intent="denied",text=pack['tools']['denied'])
@@ -175,8 +213,8 @@ def api(db, path, a):
         result=handoff()
         db.execute("UPDATE cases SET issue=? WHERE ref=?",("Transaction dispute review",result["case"]))
         return dict(result,intent=tool,text=pack['tools']['dispute'].format(case=result["case"]))
-    if tool=="handoff": return handoff()
-    intent="block" if tool=="block_card" else (regional_intent or retriever().match(t))
+    if tool=="handoff": tool=None  # Only an explicit caller request opens a support case.
+    intent="block" if tool=="block_card" else (regional_intent or retriever().match(t,lang))
     card_subject=re.search(r'card|wallet|purse|batua|बटुए|कार्ड|बटुआ|पर्स',t)
     educational=re.search(r'how (?:do|can|would|should) (?:i|one)|what if|hypothetical|if i (?:lose|lost)|क्या होगा|कैसे ब्लॉक|कैसे बंद|kaise block|kaise band|ho ja[ay]e',t)
     if c['topic']=='lost' and re.fullmatch(r'(?:what next|ab kya|अब क्या)[? ।]*',t):
@@ -210,7 +248,7 @@ def api(db, path, a):
     if intent in CARDS:
         update(misses=0)
         return answer(intent,lang)
-    if intent=='agent': return handoff()
+    if intent=='agent': intent='unsupported'
     if intent=='block' and card_subject and not re.search(r'credit|क्रेडिट|नहीं करना|not lost',t):
         if state=='succeeded':
             return reply('confirmed', 'Card ending '+c['last4']+' is already blocked. You can ask about replacement.',
@@ -218,10 +256,9 @@ def api(db, path, a):
         if state!='pending': update(op=token(18),state='pending',until=now+300,topic='lost',misses=0)
         return reply('approval', 'I can help with that. Please sign in to the demo banking app, choose your lost card and confirm that you’d like to block it.',
                      'जी, मैं आपकी मदद कर सकती हूँ। कृपया डेमो बैंकिंग ऐप में साइन इन कीजिए। अपना खोया हुआ कार्ड चुनिए और उसे ब्लॉक करने की पुष्टि कीजिए।', 'जी, मैं help कर सकती हूँ। Please demo banking app में sign in कीजिए। अपना खोया हुआ card चुनिए और block request approve कीजिए।')
-    if c['misses']>=1: return handoff()
     update(misses=c['misses']+1)
-    return reply('unknown', 'I couldn’t verify an answer from the AU pages I have. Could you rephrase, or would you like a representative?',
-                 'मेरे पास उपलब्ध एयू स्रोतों से जवाब की पुष्टि नहीं हुई। कृपया सवाल दूसरे तरीके से पूछिए या प्रतिनिधि के लिए कहिए।', 'AU sources से answer confirm नहीं हुआ। Please सवाल rephrase कीजिए या agent माँगिए।')
+    return dict(intent='clarify',text=pack['agentHelp'])
+
 
 def account(db, action, data, cookie_header):
     # Google's g_state can contain raw JSON. Parsing the whole header as
