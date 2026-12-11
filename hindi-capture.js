@@ -1,9 +1,10 @@
 class HindiCapture extends AudioWorkletProcessor{
-  constructor(options){super();this.limit=options.processorOptions?.limit||12;this.blocks=[];this.heard=false;this.total=0;this.quiet=0;}
+  constructor(options){super();this.limit=options.processorOptions?.limit||12;this.blocks=[];this.heard=false;this.total=0;this.nextLevel=0;this.quiet=0;}
   process(inputs){
     const frame=inputs[0]?.[0];if(!frame)return true;
     this.total+=frame.length;
     const rms=Math.sqrt(frame.reduce((sum,x)=>sum+x*x,0)/frame.length);
+    if(this.total>=this.nextLevel){this.port.postMessage(rms);this.nextLevel=this.total+sampleRate/12;}
     if(rms>0.012){this.heard=true;this.quiet=0;}else this.quiet+=frame.length;
     this.blocks.push(Int16Array.from(frame,x=>Math.round(Math.max(-1,Math.min(1,x))*32767)));
     if(!this.heard&&this.blocks.length>32)this.blocks.shift();

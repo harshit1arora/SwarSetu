@@ -1,6 +1,6 @@
 // Dedicated mic stream with endpointing after the caller finishes a phrase.
 const LocalHindiMic=(()=>{
-  function listen(final,failed,end,groqLanguage){
+  function listen(final,failed,end,groqLanguage,onLevel){
     const controller=new AbortController();
     let stream,context,node,stopped=false;
     function release(){
@@ -20,6 +20,7 @@ const LocalHindiMic=(()=>{
         mic.connect(node);node.connect(context.destination);
         node.port.onmessage=async({data})=>{
           if(stopped)return;
+          if(typeof data==="number"){onLevel?.(data);return;}
           release();
           try{
             if(!data.length){failed('no-speech');return;}

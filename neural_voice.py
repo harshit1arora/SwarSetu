@@ -36,8 +36,8 @@ def render_recording(code,text,rate):
         with wave.open(str(clip(code,part)),'rb') as src:
             pcm.extend(src.readframes(src.getnframes()))
         pcm.extend(b'\x00\x00'*1200)
-    if rate==0.78:
-        pcm=slow_replay(pcm)
+    if rate in (0.78,1.25):
+        pcm=tempo_adjust(pcm,0.88 if rate==0.78 else 1.25)
     stream=io.BytesIO()
     with wave.open(stream,'wb') as out:
         out.setparams((1,2,16000,0,'NONE','not compressed'))
@@ -45,18 +45,21 @@ def render_recording(code,text,rate):
     return stream.getvalue()
 
 def slow_replay(pcm):
-    """Overlap matching waveform segments to slow speech without lowering its pitch."""
+    return tempo_adjust(pcm,0.88)
+
+def tempo_adjust(pcm,speed):
+    """Overlap matching waveform segments to adjust speech tempo without lowering its pitch."""
     data=np.frombuffer(pcm,dtype='<i2').astype(np.float32)
     hop,overlap,search=480,240,120
     if len(data)<2*(hop+overlap):
         return pcm
-    out=np.zeros(int(len(data)/0.88)+2*hop+overlap,np.float32)
+    out=np.zeros(int(len(data)/speed)+2*hop+overlap,np.float32)
     out[:hop+overlap]=data[:hop+overlap]
     fade=np.linspace(0,1,overlap,dtype=np.float32)
     dest=hop
-    while int(dest*0.88)+hop+overlap+search<len(data):
-        left=max(0,int(dest*0.88)-search)
-        window=data[left:int(dest*0.88)+search+overlap]
+    while int(dest*speed)+hop+overlap+search<len(data):
+        left=max(0,int(dest*speed)-search)
+        window=data[left:int(dest*speed)+search+overlap]
         reference=out[dest:dest+overlap]
         corr=np.correlate(window,reference,'valid')
         power=np.convolve(window*window,np.ones(overlap,dtype=np.float32),'valid')
@@ -65,5 +68,5 @@ def slow_replay(pcm):
         out[dest:dest+overlap]=reference*(1-fade)+chunk[:overlap]*fade
         out[dest+overlap:dest+hop+overlap]=chunk[overlap:]
         dest+=hop
-    tail=data[min(len(data),int(dest*0.88)):]
+    tail=data[min(len(data),int(dest*speed)):]
     return np.concatenate((out[:dest],tail)).clip(-32768,32767).astype('<i2').tobytes()

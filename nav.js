@@ -8,8 +8,28 @@ async function accountRequest(action, data={}) {
   const nav=document.querySelector('#site-nav');
   if (!nav) {
     document.documentElement.dataset.theme = localStorage.getItem('swarsetu-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.addEventListener('DOMContentLoaded',initPageLanguage);
+    // Deferred page scripts also need the current locale during parsing.
+    function initPageLanguage(){
+      const picker=document.querySelector('#site-language');
+      if(!picker||picker.options.length)return;
+      for(const [code,pack] of Object.entries(SWAR_LANGUAGES))picker.add(new Option(pack.name,code));
+      picker.value=localStorage.getItem('swarsetu-call-language')||'mix';
+      picker.addEventListener('change',()=>{
+        localStorage.setItem('swarsetu-call-language',picker.value);
+        document.dispatchEvent(new Event('swar-language'));
+      });
+    }
+    window.initPageLanguage=initPageLanguage;
     return;
   }
+  let previousY=Math.max(0,window.scrollY);
+  window.addEventListener('scroll',()=>{
+    const y=Math.max(0,Math.min(window.scrollY,document.documentElement.scrollHeight-window.innerHeight));
+    if(y>8&&Math.abs(y-previousY)<5)return;
+    nav.classList.toggle('scroll-away',y>8&&y>previousY);
+    previousY=y;
+  },{passive:true});
   nav.innerHTML='<nav class="mainnav" aria-label="Main navigation"><a class="wordmark" href="/"><img class="brand-glyph" src="/swarsetu.svg" alt="" width="40" height="40"><span class="brand-lockup">SwarSetu<small class="bank-credit"><img src="/au-bank.png" alt="" width="20" height="20">Powered by AU Bank</small></span></a><a href="/desk">Call desk</a><details><summary>Card services</summary><div class="drop"><a href="/desk">Report a lost card</a><a href="/bank" target="_blank" rel="noopener">Approve a card block ↗</a></div></details><div class="nav-preferences"><button id="theme" type="button"></button></div><a class="account-link" href="/account">Login</a></nav>';
   if (document.body.classList.contains('landing')) {
     const menu = nav.querySelector('.mainnav details');
@@ -126,11 +146,11 @@ document.addEventListener('DOMContentLoaded', () => {
       <nav class="footer-directory" aria-label="Footer">
         <div><h2>Voice desk</h2><a id="footer-desk" href="/desk">Call desk</a><a id="footer-history" href="/history">Chat history</a></div>
         <div><h2>Card services</h2><a id="footer-approval" href="/bank">Card approval</a><a href="/operator">Operator inbox</a></div>
-        <div><h2>Account</h2><a href="/account">Account access</a><a href="#site-language">Language settings</a></div>
+        <div><h2>Account</h2><a href="/account">Account access</a><a href="/#site-language">Language settings</a></div>
         <div><h2>Resources</h2><a href="https://www.au.bank.in/">AU Bank website ↗</a><a href="https://github.com/harshit1arora/AUreka-2026---AU-Bank">Project repository ↗</a></div>
       </nav>
 
-      <div class="footer-credit"><span>Independent banking demo</span><a href="#site-nav">Back to top ↑</a></div>
+      <div class="footer-credit"><span>Independent banking demo</span><a href="#">Back to top ↑</a></div>
     </div>`;
   document.body.append(footer);
 });

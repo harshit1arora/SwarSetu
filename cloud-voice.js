@@ -35,7 +35,9 @@ const CloudVoice=(()=>{
     synth=t;
     speechDeadline=setTimeout(()=>{if(synth===t){stop();onError();}},5500);
     dest.onAudioEnd=()=>{if(synth===t){stop();onEnd();}};
-    t.speakTextAsync(text,r=>{if(r.reason===SpeechSDK.ResultReason.Canceled&&synth===t){stop();onError();}},()=>{if(synth===t){stop();onError();}});
+    const escaped=text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const ssml=`<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${locale}"><voice name="${locale}-${voices[locale]}Neural"><prosody rate="+25%">${escaped}</prosody></voice></speak>`;
+    t.speakSsmlAsync(ssml,r=>{if(r.reason===SpeechSDK.ResultReason.Canceled&&synth===t){stop();onError();}},()=>{if(synth===t){stop();onError();}});
   }
   function listen(c,locale,partial,final,error,end){
     const rec=new SpeechSDK.SpeechRecognizer(setup(c,locale),SpeechSDK.AudioConfig.fromDefaultMicrophoneInput());

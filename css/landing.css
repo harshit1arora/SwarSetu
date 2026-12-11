@@ -581,3 +581,31 @@ body.auth-page .site-footer,body.home:has(.profile-menu) #closing-signup {displa
 }
 
 body.auth-page .account-panel {border:none;border-radius:0;box-shadow:none}
+
+/* The live turn indicator uses the existing audio stream. */
+#voice-wave:not([hidden]) {
+  display:flex; align-items:center; justify-content:center; gap:4px; height:48px;
+  color:var(--ink,currentColor); pointer-events:none;
+}
+#voice-wave i {
+  display:block; width:4px; height:5px; border-radius:99px; background:currentColor;
+}
+#voice-wave[data-phase="listen"] {color:#168975}
+#voice-wave[data-phase="speaking"] {color:#b66428}
+#voice-wave:is([data-phase="listen"],[data-phase="speaking"]) i {
+  height:32px; animation:swar-live-wave .72s ease-in-out infinite alternate;
+}
+#voice-wave i:nth-child(3n) {animation-delay:-.36s!important}
+#voice-wave i:nth-child(2n) {animation-delay:-.61s!important}
+#voice-wave i:nth-child(5n) {animation-delay:-.19s!important}
+@keyframes swar-live-wave {from{transform:scaleY(.12)}to{transform:scaleY(var(--amplitude,.9))}}
+#voice-suggestions {margin:.8rem 0 1rem}
+#suggest-label {font-size:.88rem}
+#suggest-list {display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.4rem}
+#suggest-list button {font:inherit;font-size:.9rem;min-height:44px;max-width:100%;white-space:normal;border-radius:1.25rem;padding:.4rem .85rem;background:transparent;color:inherit;border:1px solid currentColor}
+#suggest-list button:disabled {opacity:.68;cursor:default}
+@media(prefers-reduced-motion:reduce){#voice-wave i{animation:none!important;transform:scaleY(.45)}}
+body.home #site-nav {transition:translate .2s ease}
+body.home #site-nav.scroll-away:not(:has(:focus-visible)) {translate:0 calc(-100% - 24px);pointer-events:none}
+.desk-back {display:inline-grid;place-items:center;margin:12px clamp(12px,4vw,64px) 0;width:44px;height:44px;border-radius:50%;border:1px solid currentColor;color:inherit;font-size:24px}
+@media(prefers-reduced-motion:reduce){body.home #site-nav{transition:none}}

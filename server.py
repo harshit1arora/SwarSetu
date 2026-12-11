@@ -412,7 +412,7 @@ class Handler(BaseHTTPRequestHandler):
                 if language not in {p['locale'] for p in LANGUAGES.values()}:
                     raise ValueError('Unsupported voice locale.')
                 rate=a.get('rate',0.91)
-                if rate not in (0.78,0.91): raise ValueError('Unsupported playback speed.')
+                if rate not in (0.78,0.91,1.25): raise ValueError('Unsupported playback speed.')
                 with closing(storage.connect(DB)) as db:
                     if not self.owner(db):raise PermissionError('Sign in first.')
                 text=a.get('text','')
