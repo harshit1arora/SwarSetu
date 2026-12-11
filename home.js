@@ -65,6 +65,7 @@
     setText(nav.querySelector('.drop a:nth-child(1)'), t('navReport'));
     setText(nav.querySelector('.drop a:nth-child(2)'), t('navApprove') + ' ↗');
     setText(nav.querySelector('a.account-link'), t('navSignIn'));
+    setText(document.querySelector('#closing-signup'), packs[code]?.signup || 'Create account');
     setText(nav.querySelector('.profile-menu button'), t('navSignOut'));
     const signOut = nav.querySelector('button.account-link');
     if (signOut) {
