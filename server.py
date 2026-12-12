@@ -18,7 +18,11 @@ from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 ROOT = Path(__file__).resolve().parent
+if not os.getenv("VERCEL"):
+    load_dotenv(ROOT / ".env", override=False)
 DB = ROOT / "sandbox.sqlite3"
 ARTICLE = CARDS['replacement']
 token = secrets.token_urlsafe
