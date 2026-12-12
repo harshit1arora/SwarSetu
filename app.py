@@ -3,14 +3,19 @@ from email.message import Message
 from io import BytesIO
 from types import SimpleNamespace
 from flask import Flask, Response, request
-from server import Handler, init
+import os
+from dotenv import load_dotenv
+from server import Handler, init, ROOT
 from backend import inbound
 from backend import mobile_auth
-from backend import cloud_speech
+from backend import cloud_speech, voice
 
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 8000
+if not os.getenv("VERCEL"):
+    load_dotenv(ROOT / ".env.voice.local",override=False)
 init()
+voice.install(app)
 mobile_auth.install(app)
 cloud_speech.install(app)
 from backend import hindi_asr

@@ -10,6 +10,10 @@ def create_tables(db):
     judge_bank.schema(db)
     step_up.schema(db)
     db.executescript("""
+        CREATE TABLE IF NOT EXISTS voice_links(
+          chat TEXT PRIMARY KEY, digest TEXT UNIQUE, expires REAL, phase TEXT,
+          execution TEXT UNIQUE, turn_count INTEGER, last_hash TEXT, reply TEXT);
+        CREATE INDEX IF NOT EXISTS voice_expiry ON voice_links(expires);
         CREATE TABLE IF NOT EXISTS phone_pairs(chat TEXT PRIMARY KEY, digest TEXT UNIQUE, expires REAL,
             sid TEXT UNIQUE, next_step TEXT, last_step TEXT, response TEXT);
         CREATE TABLE IF NOT EXISTS chat_focus(chat TEXT PRIMARY KEY, intent TEXT NOT NULL);
@@ -132,14 +136,14 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         db.execute("INSERT INTO bank_request VALUES(?,?,?,?,?)",(op,cid,old['account'],old['operation'],old['revision']))
     else:result=run(db,action,data)
     if judge and action in ('status','wallet'):judge_bank.details(db,cid,result)
-    if action in ('status','wallet') and result.get('state')=='pending' and step_up.required():
+    if action in ('status','wallet') and result.get('state')=='pending' and policy.needs_otp(db,cid):
         result['requireOtp']=True
         if action=='wallet':
             result['bound']=bool(step_up.registered(db,owner))
             result['sharedDemo']=owner.lower()=='swarsetu123'
     if action=="status" and data.get("trace") is True:
         result["decisions"]=policy.snapshot(db,cid,owner)
-        result["otpPolicy"]=step_up.required()
+        result["otpPolicy"]=policy.needs_otp(db,cid)
     if action=='turn' and judge:
         if result.get('intent')=='approval':
             pending=db.execute("SELECT op FROM calls WHERE id=?",(cid,)).fetchone()
@@ -176,12 +180,12 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         db.execute("INSERT INTO chat_focus(chat,intent) VALUES(?,?) ON CONFLICT(chat) DO UPDATE SET intent=excluded.intent",
                    (cid,result.pop('_focus', result.get('intent') or '')))
         record(db,cid,'caller',str(data.get('text',''))[:1200])
-        if result.get('intent')=='approval' and step_up.required():
+        if result.get('intent')=='approval' and policy.needs_otp(db,cid):
             result['text']+=' '+languages[lang]['otpNotice']
         record(db,cid,'assistant',result['text'],result.get('source'),result.get('url'))
     elif action=='approve' and previous!='succeeded' and result.get('receipt'):
         db.execute("DELETE FROM chat_focus WHERE chat=?", (cid,))
         record(db,cid,'receipt',(result.get('operation') or 'Card')+' •••• '+str(data['card'])+' · '+result['receipt'])
     if action=="end" and data.get("trace") is True:
-        result.update(run(db,"status",{"call":cid}),decisions=policy.snapshot(db,cid,owner),otpPolicy=step_up.required())
+        result.update(run(db,"status",{"call":cid}),decisions=policy.snapshot(db,cid,owner),otpPolicy=policy.needs_otp(db,cid))
     return result

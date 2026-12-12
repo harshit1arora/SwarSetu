@@ -652,3 +652,17 @@ body.auth-page #sms-login p:empty {display:none}
 #live-draft {border-inline-start:3px solid #cf7539;padding-inline-start:12px;overflow-wrap:anywhere}
 #voice-wave[data-phase=speaking] {cursor:pointer;pointer-events:auto}
 @media(max-width:640px){#audit-panel{padding:14px}#audit-events{max-height:185px}}
+
+body.home .hero-actions:has(#browser-talk){gap:10px}
+body.home .phone-choice{border:1px solid currentColor;border-radius:99px;background:transparent;color:inherit;min-height:50px;padding:10px 18px;font:inherit;font-weight:600}
+body.home .phone-choice:hover{color:var(--accent);background:color-mix(in srgb,currentColor 7%,transparent)}
+#phone-sheet{box-sizing:border-box;width:min(440px,94vw);max-height:90dvh;overflow:auto;background:var(--bg,Canvas);color:inherit;border:1px solid #a58d7955;border-radius:26px;padding:clamp(18px,5vw,32px);margin:auto;box-shadow:0 24px 96px #0004}
+#phone-sheet::backdrop{background:#10100fc2;backdrop-filter:blur(6px)}
+#phone-sheet h2{font-size:1.85rem;letter-spacing:-.04em;margin:0}
+#phone-sheet :is(p,li){line-height:1.45;font-size:.95rem;margin:12px 0}
+#phone-sheet :is(input,select){box-sizing:border-box;width:100%;min-height:48px;font-size:16px;margin:6px 0 14px}
+#phone-sheet [hidden]{display:none!important}
+#phone-sheet :is(a,button){margin:8px 4px 0 0;display:inline-flex;align-items:center;min-height:44px}
+#pair-code{display:block;font-size:2rem;letter-spacing:.13em;font-variant-numeric:tabular-nums;margin:15px 0}
+#phone-feed{padding-left:20px;overflow-wrap:anywhere}
+@media(max-width:520px){body.home .hero-actions:has(#browser-talk)>*{width:100%;justify-content:center;box-sizing:border-box}}

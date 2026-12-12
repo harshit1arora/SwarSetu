@@ -419,7 +419,7 @@ class Handler(BaseHTTPRequestHandler):
                  "account": "account", "operator": "operator", "explore": "explore"}
         files = {f"/{url}": f"frontend/pages/{page}.html" for url,page in pages.items()}
         scripts = ("account", "app", "cloud-voice", "explore", "hindi-capture", "history",
-                   "home", "home-locales", "home-scene", "local-hindi-mic", "nav", "operator")
+                   "phone", "home", "home-locales", "home-scene", "local-hindi-mic", "nav", "operator")
         files.update({f"/{name}.js": f"frontend/js/{name}.js" for name in scripts})
         files.update({"/style.css":"frontend/css/style.css", "/css/landing.css":"frontend/css/landing.css",
                       "/speech-sdk.js":"public/speech-sdk.js", "/three.module.min.js":"public/three.module.min.js"})

@@ -1,9 +1,9 @@
 // Dedicated mic stream with endpointing after the caller finishes a phrase.
 const LocalHindiMic=(()=>{
-  function listen(final,failed,end,groqLanguage,onLevel,draft){
+  function listen(final,failed,end,groqLanguage,onLevel,draft,sarvam=false){
     const controller=new AbortController();
     let stream,context,node,stopped=false,previewBusy=false,finalizing=false;
-    const url=groqLanguage?'/api/groq-asr?lang='+encodeURIComponent(groqLanguage):'/api/local-hindi-asr';
+    const url=sarvam?'/api/voice/recognize?lang='+encodeURIComponent(groqLanguage):groqLanguage?'/api/groq-asr?lang='+encodeURIComponent(groqLanguage):'/api/local-hindi-asr';
     async function transcribe(data,timeout){
       const resp=await fetch(url,{method:'POST',headers:{'Content-Type':'application/octet-stream'},
         signal:AbortSignal.any([controller.signal,AbortSignal.timeout(timeout)]),body:data});

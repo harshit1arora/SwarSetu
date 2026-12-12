@@ -211,7 +211,7 @@ def handle(db, cid, owner, lang, text, languages):
     if lang in ('hi','mix'):
         # Keep the caller's transcript intact. Resolve spoken loan/product terms for routing only.
         for pattern, term in (
-            (r"ई\s*एम\s*आई", "emi"), (r"क़?िश्त|किश्त", "किस्त"),
+            (r"ई[.\s]*एम[.\s]*आई", "emi"), (r"क़?िश्त|किश्त", "किस्त"),
             (r"लोन", "loan"), (r"डेबिट", "debit"), (r"डिजिटल", "digital"),
             (r"वैल्यू", "value"), (r"टेम्प(?:ररी|रेरी)|टेम्परेरी", "temporary"),
             (r"परमानेंट", "permanent"), (r"ब्लाक", "ब्लॉक")

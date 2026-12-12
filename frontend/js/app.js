@@ -140,7 +140,18 @@ function callDesk() {
       let cache;
       try{cache=await caches.open('swarsetu-public-audio-v1');}catch{}
       const key='/offline-audio/'+hash;
-      let response=await cache?.match(key);
+      const provider=await CloudVoice.ready().catch(()=>null);
+      if(id!==generation)return;
+      let response;
+      if(provider?.sarvam&&code!=='as'&&rate===1.25){
+        try{
+          const audio=await fetch('/api/voice/speak?lang='+encodeURIComponent(code),
+            {method:'POST',headers:{'Content-Type':'application/json'},body,signal:pending.signal});
+          if(audio.ok)response=audio;
+        }catch{}
+        if(id!==generation)return;
+      }
+      response ||= await cache?.match(key);
       if(!response){
         response=await fetch('/api/speech',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:pending.signal});
         if(!response.ok)throw Error('Recording unavailable.');
@@ -351,6 +362,10 @@ function callDesk() {
     try {
       const config=await CloudVoice.ready();
       if(!current())return;
+      if(config.sarvam&&Date.now()>=cloudPauseUntil){
+        recognition=LocalHindiMic.listen(heard,failed,finish,select.value,showMicLevel,null,true);
+        setPhase('listen');return;
+      }
       if(config.enabled&&(!Recognition||Date.now()>=cloudPauseUntil)){
         recognition=CloudVoice.listen(config,locale(),draft,heard,failed,finish);
         setPhase('listen');if(test)target.textContent=ui().listen;return;
