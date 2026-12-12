@@ -319,7 +319,11 @@ body.home .home-footer nav a::after {
 body.home .home-footer nav a[href^="https"]::after {transform:none}
 body.home .home-footer a:hover {color:#ffc59a;text-decoration:none}
 body.home .home-footer a:focus-visible {outline-color:#ffc59a}
-body.home .home-footer p {grid-column:1/-1;margin:0;padding-top:18px;border-top:1px solid #594a3c;color:#dbcabb;font-size:.85rem}
+body.home .footer-base {grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px;padding-top:18px;border-top:1px solid #594a3c}
+body.home .footer-up {display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border:1px solid #93694b;border-radius:999px;color:#ffc59a;font-size:.9rem;font-weight:600}
+body.home .footer-up:is(:hover,:focus-visible) {background:#503827;border-color:#ffc59a}
+body.home .footer-up [aria-hidden] {font-size:1.25rem}
+body.home .home-footer p {margin:0 auto 0 0;color:#dbcabb;font-size:.85rem}
 @media(max-width:850px){body.home .home-footer {grid-template-columns:1fr}}
 @media(max-width:550px){body.home .home-footer nav {grid-template-columns:repeat(2,minmax(0,1fr))}}
 
