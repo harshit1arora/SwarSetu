@@ -426,11 +426,13 @@ def install(app):
         except (ValueError,PermissionError):
             return jsonify(error="Use the mobile number verified in your profile."),403
 
+    model_id="swarsetu-vercel" if os.getenv("VERCEL") else "swarsetu"
+
     @app.get("/bolna/v1/models")
     def models():
         if not ready() or not secrets.compare_digest(request.headers.get("Authorization",""),"Bearer "+os.environ["BOLNA_BRIDGE_SECRET"]):
             return jsonify(error="Unauthorized"),401
-        return jsonify(object="list",data=[dict(id="swarsetu",object="model",owned_by="swarsetu")])
+        return jsonify(object="list",data=[dict(id=model_id,object="model",owned_by="swarsetu")])
 
     @app.post("/bolna/v1/chat/completions")
     def completion():
@@ -444,7 +446,7 @@ def install(app):
         if not limit("bolna-bridge",120,600):
             return jsonify(error="Please retry later"),429
         text=phone_turn(data["messages"])
-        meta=dict(id="chatcmpl-"+secrets.token_hex(8),created=int(time.time()),model="swarsetu")
+        meta=dict(id="chatcmpl-"+secrets.token_hex(8),created=int(time.time()),model=model_id)
         msg=dict(role="assistant",content=text)
         if not data.get("stream"):
             return jsonify(**meta,object="chat.completion",choices=[dict(index=0,message=msg,finish_reason="stop")])

@@ -24,7 +24,7 @@ Expose only the relay on 8833 through a temporary HTTPS tunnel. Leave 8831 priva
 
 ## Production callbacks
 
-Configure VOICE_TRIAL_ENABLED=1, BOLNA_AGENT_ID, BOLNA_API_KEY, BOLNA_BRIDGE_SECRET and SARVAM_API_KEY in Vercel Production only. Preserve DATABASE_URL and SWARSETU_PHONE_KEY. Point the custom model at the HTTPS production origin with /bolna/v1 and use the same bridge secret as its bearer token. Include SWAR_LANG=hi (or the corresponding locale) and SWAR_REF={swar_ref} in each language prompt. No relay is needed on Vercel.
+Configure VOICE_TRIAL_ENABLED=1, BOLNA_AGENT_ID, BOLNA_API_KEY, BOLNA_BRIDGE_SECRET and SARVAM_API_KEY in Vercel Production only. Preserve DATABASE_URL and SWARSETU_PHONE_KEY. Point the swarsetu-vercel custom model at the HTTPS production origin with /bolna/v1 and use the same bridge secret as its bearer token. Include SWAR_LANG=hi (or the corresponding locale) and SWAR_REF={swar_ref} in each language prompt. No relay is needed on Vercel.
 
 Sign in with a personal test account, verify the mobile number and choose Request a call. Call me now submits one outbound request. Bolna trial numbers also need provider verification. The provider chooses its outbound number and can report busy even after accepting a request. Production allows six requests per user per ten minutes. End the call on the handset to stop billing.
 
