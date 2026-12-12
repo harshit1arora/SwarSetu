@@ -74,6 +74,21 @@ def verify_pin(db,phone,pin):
     if not row or not secrets.compare_digest(pin_hash(pin,row[1]),row[2]):raise ValueError("Authentication failed.")
     return row[0]
 
+def widget_verify(phone, proof):
+    if not isinstance(proof,str) or not 20 <= len(proof) <= 5000:
+        raise ValueError("Invalid verification proof.")
+    try:
+        response=requests.post("https://api.msg91.com/api/v5/widget/verifyAccessToken",
+            headers={"authkey":os.environ["MSG91_AUTH_KEY"]},
+            json={"access-token":proof},timeout=8,allow_redirects=False)
+        result=response.json()
+    except (requests.RequestException,ValueError):
+        raise ValueError("Verification unavailable. Please retry.") from None
+    if (response.status_code!=200 or not isinstance(result,dict) or result.get("type")!="success"
+            or str(result.get("message","")).removeprefix("+")!=phone[1:]):
+        raise ValueError("Verification failed. Request a new code.")
+
+
 def install(app):
     @app.before_request
     def budget():
@@ -88,6 +103,67 @@ def install(app):
         auth=request.path.startswith(("/api/account/","/api/mobile/","/phone/"))
         if not limit(("auth:" if auth else "web:")+ip,35 if auth else 360,60):
             return jsonify(error="Too many requests. Please wait a minute."),429
+
+    @app.post("/api/mobile/profile/<action>")
+    def profile_phone(action):
+        if request.headers.get("Origin") not in (None,os.getenv("PUBLIC_ORIGIN") or request.host_url.rstrip("/")):
+            return jsonify(error="Invalid origin"),403
+        widget=all(os.getenv(k) for k in ("MSG91_WIDGET_ID","MSG91_WIDGET_TOKEN","MSG91_AUTH_KEY"))
+        if os.getenv("SMS_PROVIDER") != "msg91" or not (widget or configured()):
+            return jsonify(enabled=False),404
+        cookie=request.headers.get("Cookie","")
+        with closing(storage.connect(server.DB)) as db:
+            owner=server.account(db,"profile",{},cookie)[0]["name"]
+            if not owner or owner.lower()=="swarsetu123":
+                return jsonify(enabled=False),403
+            row=db.execute("SELECT challenge,expires,suffix FROM phone_checks WHERE owner=?",(owner,)).fetchone()
+        if action=="status":
+            return jsonify(enabled=True,widget=widget,suffix=row[2] if row else None)
+        data=request.get_json(silent=True)
+        if not isinstance(data,dict) or action not in ("send","verify"):
+            return jsonify(error="Invalid request"),400
+        phone=str(data.get("phone","")).strip()
+        if not re.fullmatch(r"\+91[6-9][0-9]{9}",phone):
+            return jsonify(error="Enter a valid Indian mobile number with +91."),400
+        challenge=hashlib.sha256((request.cookies.get("sw_session","")+":"+phone).encode()).hexdigest()
+        try:
+            if action=="send":
+                if not limit("profile-send:"+owner,3,600):
+                    return jsonify(error="Try again in ten minutes."),429
+                if widget:
+                    if not limit("widget:"+phone,1,60):
+                        return jsonify(error="Wait one minute before requesting another code."),429
+                else:
+                    verify(phone)
+                with closing(storage.connect(server.DB)) as db,db:
+                    storage.begin_write(db)
+                    db.execute("""INSERT INTO phone_checks(owner,challenge,expires) VALUES(?,?,?)
+                        ON CONFLICT(owner) DO UPDATE SET challenge=excluded.challenge,expires=excluded.expires""",
+                        (owner,challenge,time.time()+300))
+                if widget:
+                    return jsonify(widgetId=os.environ["MSG91_WIDGET_ID"],tokenAuth=os.environ["MSG91_WIDGET_TOKEN"])
+                return jsonify(ok=True)
+            if not row or row[0]!=challenge or row[1]<=time.time():
+                return jsonify(error="Request a new code."),400
+            if widget:
+                if not limit("widget-check:"+owner,6,600):
+                    return jsonify(error="Too many attempts."),429
+                widget_verify(phone,data.get("proof"))
+            else:
+                verify(phone,str(data.get("otp","")))
+            with closing(storage.connect(server.DB)) as db,db:
+                storage.begin_write(db)
+                if not db.execute("""UPDATE phone_checks SET challenge=NULL,expires=NULL,suffix=?,verified=?
+                    WHERE owner=? AND challenge=? AND expires>? RETURNING owner""",
+                    (phone[-4:],time.time(),owner,challenge,time.time())).fetchone():
+                    return jsonify(error="Request a new code."),400
+            return jsonify(suffix=phone[-4:])
+        except ValueError as exc:
+            return jsonify(error=str(exc)),400
+
+    # Legacy telephone rehearsal only. Never expose mobile login by default.
+    if os.getenv("SWARSETU_LEGACY_MOBILE")!="1":
+        return
 
     @app.post("/api/mobile/<action>")
     def mobile(action):

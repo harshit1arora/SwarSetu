@@ -22,7 +22,7 @@ class UpgradeJourney(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         for p in [patch.object(server,"DB",Path(tmp.name)/"demo.db"),patch.dict(os.environ,dict(
             PUBLIC_ORIGIN="https://test.example",TWILIO_ACCOUNT_SID="ACdemo",TWILIO_AUTH_TOKEN="fixture",
-            TWILIO_PHONE_NUMBER="+12025550001",TWILIO_VERIFY_SERVICE_SID="VAfixture",GROQ_API_KEY=""))]:
+            SMS_PROVIDER="twilio",TWILIO_PHONE_NUMBER="+12025550001",SWARSETU_LEGACY_MOBILE="1",TWILIO_VERIFY_SERVICE_SID="VAfixture",GROQ_API_KEY=""))]:
             p.start();self.addCleanup(p.stop)
         server.init()
         self.app=Flask(__name__)

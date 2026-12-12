@@ -132,6 +132,7 @@ async function accountRequest(action, data={}) {
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&profile.open){profile.open=false;profile.querySelector('summary').focus();}});
     nav.querySelector('.signup-link')?.remove();
     nav.querySelector('.account-link').replaceWith(profile);
+    installPhoneVerification(profile).catch(()=>{});
   }).catch(()=>{});
 })();
 
@@ -190,3 +191,88 @@ document.addEventListener('DOMContentLoaded', () => {
     new ResizeObserver(draw).observe(canvas);
   }
 });
+
+async function installPhoneVerification(profile) {
+  async function api(action, data={}) {
+    const response=await fetch('/api/mobile/profile/'+action,{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)
+    });
+    const result=await response.json();
+    if(!response.ok)throw Error(result.error || 'Verification unavailable.');
+    return result;
+  }
+  const state=await api('status');
+  function widget(config,number){
+    return new Promise((resolve,reject)=>{
+      const fail=()=>reject(Error('SMS verification did not finish. Please retry.'));
+      const start=()=>window.initSendOTP({...config,identifier:number.slice(1),exposeMethods:false,
+        success:data=>resolve(data.message),failure:fail});
+      if(window.initSendOTP)return start();
+      const sdk=document.createElement('script');
+      sdk.src='https://verify.msg91.com/otp-provider.js';
+      sdk.onload=()=>{try{start();}catch{fail();}};
+      sdk.onerror=fail;
+      document.head.append(sdk);
+    });
+  }
+  if(!state.enabled)return;
+  const trigger=document.createElement('button');
+  trigger.type='button';
+  const label=suffix=>trigger.textContent=suffix?'Verified •••• '+suffix:'Verify mobile';
+  label(state.suffix);
+  profile.querySelector('.profile-options small').before(trigger);
+  const dialog=document.createElement('dialog');
+  dialog.className='phone-check';
+  dialog.setAttribute('aria-labelledby','phone-title');
+  dialog.innerHTML=`<form>
+    <h2 id="phone-title">Verify mobile</h2>
+    <p>MSG91 sends a temporary SMS code. Your profile saves the last four digits and verification time. Your login stays the same.</p>
+    <label>Indian mobile number<input name="phone" type="tel" autocomplete="tel" value="+91" required pattern="[+]91[6-9][0-9]{9}"></label>
+    <label hidden>Six-digit code<input name="otp" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required disabled></label>
+    <div role="status"></div>
+    <button type="submit">Send code</button>
+    <button type="button" hidden>Change number or resend</button>
+    <button type="button">Close</button></form>`;
+  document.body.append(dialog);
+  const form=dialog.querySelector('form');
+  const {phone,otp}=form.elements;
+  const [submit,reset,close]=form.querySelectorAll('button');
+  const status=form.querySelector('[role=status]');
+  function step(sent){
+    phone.readOnly=sent;
+    otp.disabled=otp.parentElement.hidden=reset.hidden=!sent;
+    otp.value='';
+    submit.textContent=sent?'Verify code':'Send code';
+    status.textContent=sent?'Code sent. Enter it within five minutes.':'';
+    (sent?otp:phone).focus();
+  }
+  trigger.onclick=()=>{profile.open=false;form.reset();dialog.showModal();step(false);};
+  reset.onclick=()=>step(false);
+  close.onclick=()=>dialog.close();
+  dialog.onclose=()=>form.reset();
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const sending=otp.disabled;
+    submit.disabled=reset.disabled=true;
+    phone.readOnly=true;
+    try{
+      const result=await api(sending?'send':'verify',{phone:phone.value,otp:otp.value});
+      if(state.widget){
+        const number=phone.value;
+        dialog.close();
+        profile.querySelector('[role=status]').textContent='';
+        const proof=await widget(result,number);
+        const verified=await api('verify',{phone:number,proof});
+        label(verified.suffix);
+        profile.open=true;
+        trigger.focus();
+      }else if(sending)step(true);
+      else {label(result.suffix);dialog.close();profile.open=true;trigger.focus();}
+    }catch(error){
+      if(!dialog.open){profile.open=true;profile.querySelector('[role=status]').textContent=error.message;}
+      else status.textContent=error.message;
+      phone.readOnly=!sending;
+    }
+    finally{submit.disabled=reset.disabled=false;}
+  };
+}

@@ -559,9 +559,6 @@ body.auth-page .account-inner input {min-height:42px;margin:0;padding:8px 12px}
 body.auth-page .submit-account {margin:4px 0 0}
 body.auth-page #google-auth:not(:empty) {margin-bottom:10px}
 body.auth-page :is(#account-message,#google-status,#mobile-status):empty {display:none}
-body.auth-page #mobile-options {margin-top:10px}
-body.auth-page #mobile-options[open] summary {margin-bottom:8px}
-body.auth-page .account-inner:has(#mobile-options[open]) :is(#account-form,#google-auth,#google-status) {display:none}
 body.auth-page .visually-hidden {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;padding:0;margin:0}
 body.auth-page .site-footer,body.home:has(.profile-menu) #closing-signup {display:none}
 @media(max-width:700px){
@@ -580,7 +577,6 @@ body.auth-page .site-footer,body.home:has(.profile-menu) #closing-signup {displa
   body.auth-page .switcher {padding:2px;margin:0 0 4px}
   body.auth-page .switcher button,body.auth-page .submit-account {padding-block:5px;min-height:44px}
   body.auth-page #google-auth:not(:empty) {margin:2px 0 5px}
-  body.auth-page #mobile-options {margin:4px 0 0}
   body.auth-page .account-inner form {gap:5px}
 }
 
@@ -624,3 +620,10 @@ body.home #site-nav.scroll-away:not(:has(:focus-visible)) {translate:0 calc(-100
 .trust-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
 .trust-metrics div {padding:14px;border:1px solid var(--line);border-radius:16px}
 .trust-metrics dd {margin:6px 0 0;font-size:1.4rem;font-weight:650}
+
+dialog.phone-check {margin:auto;width:min(92vw,420px);padding:24px;border:1px solid var(--line);border-radius:24px;color:var(--ink);background:var(--bg)}
+dialog.phone-check::backdrop {background:#14100db3}
+.phone-check form {display:grid;gap:14px}
+.phone-check :is(input,button) {width:100%;min-height:44px;font-size:1rem}
+.phone-check [hidden] {display:none!important}
+.phone-check h2 {font-size:1.5rem;letter-spacing:normal}

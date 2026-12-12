@@ -196,7 +196,6 @@ section,aside {border-radius:22px;box-shadow:0 8px 32px #241d3608}
   .card-art {width:min(175px,100%)}
   .account-layout,.account-inner,.account-panel,.bar>* {min-width:0}
   #lang,.bar h2 {max-width:100%}
-  #mobile-form button {margin-block:4px}
   .account-photo h1 {max-width:70%;line-height:1.1}
 }
 @media (max-height:540px) and (pointer:coarse) {

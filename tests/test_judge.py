@@ -362,7 +362,7 @@ class JudgeJourney(unittest.TestCase):
                 dict(
                     TWILIO_AUTH_TOKEN=tok,
                     TWILIO_ACCOUNT_SID="ACfixture",
-                    TWILIO_VERIFY_SERVICE_SID="VAfixture",
+                    SWARSETU_LEGACY_MOBILE="1",TWILIO_VERIFY_SERVICE_SID="VAfixture",
                     TWILIO_PHONE_NUMBER=number,
                     PUBLIC_ORIGIN=origin,
                     SMS_PROVIDER="",

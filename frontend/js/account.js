@@ -3,7 +3,6 @@ let accountMode='signin';
 for(const mode of ['signin','signup']){
   document.getElementById(mode).onclick=()=>{
     accountMode=mode;
-    document.getElementById('mobile-options').open=false;
     for(const key of ['signin','signup']) document.getElementById(key).setAttribute('aria-pressed',String(key===mode));
     const create=mode==='signup';
     document.getElementById('account-title').textContent=create?'Create your account':'Welcome back';
@@ -82,17 +81,3 @@ async function googleSignIn(){
   document.head.append(sdk);
 }
 googleSignIn().catch(e=>document.getElementById('account-message').textContent=e.message);
-const mobileForm=document.querySelector('#mobile-form');
-async function mobileAction(action){
-  const status=document.querySelector('#mobile-status');
-  try{
-    const data=Object.fromEntries(new FormData(mobileForm));
-    const res=await fetch('/api/mobile/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action==='send'?{phone:data.phone}:data)});
-    const result=await res.json();
-    if(!res.ok)throw Error(result.error || 'Verification failed');
-    if(action==='send')status.textContent='Check your registered mobile for the SMS code.';
-    else location.assign('/desk');
-  }catch(err){status.textContent=err.message;}
-}
-document.querySelector('#send-otp').onclick=()=>mobileAction('send');
-mobileForm.onsubmit=e=>{e.preventDefault();mobileAction(e.submitter.value);};
