@@ -9,7 +9,10 @@ root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
 os.environ.update(DATABASE_URL="", GROQ_API_KEY="", OPENAI_API_KEY="", SWARSETU_DATA_MODE="standin",
                   SWARSETU_ROUTER="local", PUBLIC_ORIGIN="", VERCEL="")
-import server, judge_bank, judge_demo, storage
+import server
+from backend import judge_bank
+import judge_demo
+from backend import storage
 
 
 def run(workbook, archive, output):

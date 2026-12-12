@@ -11,7 +11,8 @@ from threading import Lock
 from contextlib import closing
 
 from flask import jsonify, request
-import server, storage
+import server
+from backend import storage
 
 _lock = Lock()
 

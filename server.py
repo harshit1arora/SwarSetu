@@ -1,14 +1,14 @@
 """Loopback-only voice banking simulator. Run with Python 3.10 or newer."""
-from understand import CARDS, answer, retriever
+from backend.understand import CARDS, answer, retriever
 import argparse
 import os
-import followups
-import regional_routing
-import assistant_tools
-import grounding
-import chats
-import storage
-from neural_voice import render_recording
+from backend import followups
+from backend import regional_routing
+from backend import assistant_tools
+from backend import grounding
+from backend import chats
+from backend import storage
+from backend.neural_voice import render_recording
 import hashlib
 import json
 import re
@@ -29,7 +29,7 @@ DB = ROOT / "sandbox.sqlite3"
 ARTICLE = CARDS['replacement']
 token = secrets.token_urlsafe
 
-LANGUAGES=json.loads((ROOT/'languages.json').read_text(encoding='utf8'))
+LANGUAGES=json.loads((ROOT/'data/languages.json').read_text(encoding='utf8'))
 
 class ThreadingHTTPServer(BaseHTTPServer):
     request_queue_size = 256
@@ -407,9 +407,16 @@ class Handler(BaseHTTPRequestHandler):
         if self.path=='/languages.js':
             payload='window.SWAR_LANGUAGES='+json.dumps(LANGUAGES,ensure_ascii=False)+';'
             return self.send(200,payload.encode(),'text/javascript; charset=utf-8')
-        files={'/au-bank.png':'au-bank.png','/swarsetu.svg':'swarsetu.svg','/':'home.html','/desk':'index.html','/home.js':'home.js','/home-locales.js':'home-locales.js','/bank':'bank.html','/app.js':'app.js','/style.css':'style.css'}
-        files.update({'/history':'history.html','/history.js':'history.js','/operator':'operator.html','/operator.js':'operator.js','/account':'account.html','/nav.js':'nav.js','/account.js':'account.js','/banking.jpg':'banking.jpg'})
-        files.update({"/local-hindi-mic.js":"local-hindi-mic.js","/hindi-capture.js":"hindi-capture.js","/cloud-voice.js":"cloud-voice.js","/speech-sdk.js":"public/speech-sdk.js","/css/landing.css":"css/landing.css","/explore":"explore.html","/explore.js":"explore.js","/home-scene.js":"home-scene.js","/three.module.min.js":"public/three.module.min.js"})
+        pages = {"": "home", "desk": "index", "history": "history", "bank": "bank",
+                 "account": "account", "operator": "operator", "explore": "explore"}
+        files = {f"/{url}": f"frontend/pages/{page}.html" for url,page in pages.items()}
+        scripts = ("account", "app", "cloud-voice", "explore", "hindi-capture", "history",
+                   "home", "home-locales", "home-scene", "local-hindi-mic", "nav", "operator")
+        files.update({f"/{name}.js": f"frontend/js/{name}.js" for name in scripts})
+        files.update({"/style.css":"frontend/css/style.css", "/css/landing.css":"frontend/css/landing.css",
+                      "/speech-sdk.js":"public/speech-sdk.js", "/three.module.min.js":"public/three.module.min.js"})
+        for image in ("au-bank.png","swarsetu.svg","banking.jpg"):
+            files["/"+image] = "frontend/images/"+image
         files.update({'/fonts/'+font.name:'public/fonts/'+font.name for font in (ROOT/'public'/'fonts').glob('*.woff2')})
         name=files.get(self.path)
         if not name: return self.send_error(404)

@@ -1,10 +1,10 @@
 """Isolated judge datasets. Pairing is an administrator operation, never a caller parameter."""
 
-import bank_language
-import grounding
-import judge_router
-import regional_routing
-import followups
+from backend import bank_language
+from backend import grounding
+from backend import judge_router
+from backend import regional_routing
+from backend import followups
 import json
 import os
 import re

@@ -1,7 +1,7 @@
 """Held-out caller wording, spanning each supported language."""
 import unittest
 import server
-import test_flow
+from tests import test_flow
 
 QUESTIONS = {
     "en": ("pin","The cash machine wants four digits for my debit card and I've forgotten my PIN. Where do I reset it?","delivery","How long does the replacement debit card take to reach my doorstep?"),

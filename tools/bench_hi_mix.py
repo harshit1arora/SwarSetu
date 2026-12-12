@@ -10,7 +10,7 @@ import torch, whisper
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from test_judge import JudgeJourney
+from tests.test_judge import JudgeJourney
 
 CASES = [
     ("hi", "अगली किस्त की तारीख क्या है", "loan"),

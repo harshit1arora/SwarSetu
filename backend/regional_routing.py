@@ -4,7 +4,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-TERMS=json.loads(Path(__file__).with_name("routing_terms.json").read_text(encoding="utf8"))
+TERMS=json.loads((Path(__file__).resolve().parents[1] / "data/routing_terms.json").read_text(encoding="utf8"))
 
 PRIORITY_LANGUAGES={"pa","ta","bn","as","te","gu","or"}
 

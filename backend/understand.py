@@ -2,15 +2,15 @@
 import json
 import os
 import re
-import regional_routing
+from backend import regional_routing
 from functools import lru_cache
 from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 from tokenizers import Tokenizer
 
-ROOT = Path(__file__).resolve().parent
-CARDS = json.loads((ROOT/'au_knowledge.json').read_text(encoding='utf-8-sig'))
+ROOT = Path(__file__).resolve().parents[1]
+CARDS = json.loads((ROOT/'data/au_knowledge.json').read_text(encoding='utf-8-sig'))
 ACTION_EXAMPLES = {
     'unsupported': ['What are the fees for a credit card?', 'How much money is in my account?', 'What is the weather like?', 'I lost my phone', 'Please transfer money', 'I lost my passport', 'How do I get a home loan?', 'What is my credit card bill?']
 }

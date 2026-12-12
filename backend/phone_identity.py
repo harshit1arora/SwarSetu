@@ -3,10 +3,10 @@ import re
 import time
 from contextlib import closing
 from flask import request
-import chats
-import mobile_auth
+from backend import chats
+from backend import mobile_auth
 import server
-import storage
+from backend import storage
 
 def handle(action,sid,root,origin,add,say):
     def gather(next_action,prompt,lang="en",**opts):

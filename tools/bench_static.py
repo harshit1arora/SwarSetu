@@ -9,7 +9,7 @@ import server
 from app import app
 from unittest.mock import patch
 from contextlib import closing
-import storage
+from backend import storage
 
 with (
     tempfile.TemporaryDirectory() as td,

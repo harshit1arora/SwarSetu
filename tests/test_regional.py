@@ -1,6 +1,6 @@
 """Regional catalog and request-boundary checks using a disposable database."""
 import unittest
-import test_flow
+from tests import test_flow
 import server
 
 class RegionalCalls(unittest.TestCase):

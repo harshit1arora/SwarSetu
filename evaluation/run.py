@@ -7,7 +7,9 @@ from pathlib import Path
 from contextlib import closing
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-import chats, server, storage
+from backend import chats
+import server
+from backend import storage
 
 def evaluate(input_name='phrases.psv', output_name='results.md'):
     here=Path(__file__).parent

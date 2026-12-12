@@ -1,5 +1,5 @@
 """Account-owned, append-only chat transcripts for the local sandbox."""
-import judge_bank
+from backend import judge_bank
 import re
 import time
 import hashlib
@@ -76,7 +76,7 @@ def dispatch(db,action,data,owner,run,languages):
         card=db.execute('SELECT last4,receipt,lang FROM calls WHERE id=?',(cid,)).fetchone()
         summary=None
         if card['receipt'] and judge_bank.mode()=='sandbox':
-            from understand import answer
+            from backend.understand import answer
             approval=next((m for m in reversed(messages) if m['role']=='receipt'),None)
             lang=data.get('lang',card['lang'])
             summary=dict(last4=card['last4'],receipt=card['receipt'],

@@ -3,11 +3,11 @@ import unittest
 from pathlib import Path
 
 import server
-import test_flow
+from tests import test_flow
 
 
 def read_rows(filename):
-    path = Path(__file__).with_name("evaluation") / filename
+    path = (Path(__file__).resolve().parents[1] / "evaluation") / filename
     return [line.split("|") for line in path.read_text(encoding="utf-8-sig").splitlines()]
 
 

@@ -7,7 +7,7 @@ import wave
 import numpy as np
 from pathlib import Path
 
-ROOT=Path(__file__).resolve().parent/'voices'
+ROOT=Path(__file__).resolve().parents[1]/'voices'
 CATALOG=json.loads((ROOT/'catalog.json').read_text(encoding='utf8'))
 SLOTS=re.compile(r'(\{(?:digits|receipt|case)\})')
 PUNCT=' .।!?।,:;'

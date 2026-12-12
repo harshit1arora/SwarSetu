@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from openpyxl import Workbook
 
-import judge_bank
+from backend import judge_bank
 from judge_demo import workbook, reconciliation
 
 

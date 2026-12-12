@@ -8,10 +8,10 @@ from xml.etree import ElementTree as ET
 
 from flask import Flask
 from twilio.request_validator import RequestValidator
-import chats
-import inbound
+from backend import chats
+from backend import inbound
 import server
-import storage
+from backend import storage
 
 
 class DialIn(unittest.TestCase):

@@ -1,7 +1,7 @@
 import sys,asyncio,re,os
 from pathlib import Path
 root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root))
-from neural_voice import CATALOG,clip,SLOTS,PUNCT
+from backend.neural_voice import CATALOG,clip,SLOTS,PUNCT
 import numpy as np
 from scipy.io.wavfile import write
 voices=dict(en='NeerjaNeural',hi='SwaraNeural',gu='DhwaniNeural',mr='AarohiNeural',ta='PallaviNeural',te='ShrutiNeural',kn='SapnaNeural',ml='SobhanaNeural',bn='TanishaaNeural')

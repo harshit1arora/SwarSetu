@@ -4,10 +4,10 @@ import re
 from contextlib import closing
 import requests
 from flask import jsonify,request
-import hindi_asr
+from backend import hindi_asr
 import server
-import storage
-from mobile_auth import limit
+from backend import storage
+from backend.mobile_auth import limit
 
 def install(app):
     @app.post("/api/cloud-speech")

@@ -15,8 +15,9 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from test_judge import JudgeJourney
-import storage, server
+from tests.test_judge import JudgeJourney
+from backend import storage
+import server
 
 CASES = [
     ("en", "loan", "Could you check my upcoming loan due date?", "2027-01-12"),

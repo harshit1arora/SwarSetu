@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from flask import Flask
-import hindi_asr, server
+from backend import hindi_asr
+import server
 
 
 class LocalSpeech(unittest.TestCase):

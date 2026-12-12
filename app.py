@@ -4,16 +4,16 @@ from io import BytesIO
 from types import SimpleNamespace
 from flask import Flask, Response, request
 from server import Handler, init
-import inbound
-import mobile_auth
-import cloud_speech
+from backend import inbound
+from backend import mobile_auth
+from backend import cloud_speech
 
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 8000
 init()
 mobile_auth.install(app)
 cloud_speech.install(app)
-import hindi_asr
+from backend import hindi_asr
 hindi_asr.install(app)
 inbound.install(app)
 

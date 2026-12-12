@@ -1,7 +1,7 @@
 """Only reviewed product facts may answer general product questions."""
 import json
 import re
-from bank_language import WORDS, value_terms
+from backend.bank_language import WORDS, value_terms
 
 PRODUCTS = {
     "HL": (r"home loan|housing loan|होम लोन|गृह ऋण", {"eligib|qualify|age":"02","tenure|duration|how long|maximum":"03","income proof":"04","document|paperwork":"06","rate|interest|ब्याज":"08","apply":"09"}),

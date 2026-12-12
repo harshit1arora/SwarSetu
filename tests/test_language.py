@@ -1,5 +1,5 @@
 import server
-import test_flow
+from tests import test_flow
 import unittest
 
 class NaturalLanguage(unittest.TestCase):

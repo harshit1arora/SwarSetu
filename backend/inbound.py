@@ -1,7 +1,7 @@
 """Inbound Twilio calls paired with an authenticated browser chat."""
 from datetime import date
 import hashlib
-import judge_bank
+from backend import judge_bank
 import os
 import re
 import secrets
@@ -12,11 +12,11 @@ from xml.etree import ElementTree as ET
 from flask import Response, abort, request
 from twilio.request_validator import RequestValidator
 
-import chats
-import mobile_auth
-import phone_identity
+from backend import chats
+from backend import mobile_auth
+from backend import phone_identity
 import server
-import storage
+from backend import storage
 
 
 def add(parent, tag, text=None, **attrs):

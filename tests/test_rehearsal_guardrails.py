@@ -3,8 +3,8 @@ import io
 import unittest
 import wave
 import numpy as np
-import test_judge
-from neural_voice import CATALOG, render_recording
+from tests import test_judge
+from backend.neural_voice import CATALOG, render_recording
 
 
 class Guardrails(unittest.TestCase):

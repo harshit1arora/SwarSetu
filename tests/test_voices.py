@@ -2,7 +2,7 @@
 import json, wave,io
 import unittest
 import numpy as np
-from neural_voice import CATALOG,render_recording,slow_replay
+from backend.neural_voice import CATALOG,render_recording,slow_replay
 
 class NeuralVoiceBank(unittest.TestCase):
     def test_all_templates(self):

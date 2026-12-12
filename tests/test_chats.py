@@ -4,7 +4,7 @@ from unittest.mock import patch
 from http.cookiejar import CookieJar
 from urllib.error import HTTPError
 from urllib.request import Request,build_opener,HTTPCookieProcessor
-import test_flow
+from tests import test_flow
 
 class ChatAccess(unittest.TestCase):
     setUpClass=classmethod(test_flow.Workflow.setUpClass.__func__)

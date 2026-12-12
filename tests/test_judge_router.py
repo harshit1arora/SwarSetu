@@ -2,7 +2,7 @@ import os
 import unittest
 from unittest.mock import patch
 import requests
-import judge_router
+from backend import judge_router
 
 
 class ProviderFallback(unittest.TestCase):
@@ -12,7 +12,7 @@ class ProviderFallback(unittest.TestCase):
             SWARSETU_ROUTER="claude", ANTHROPIC_API_KEY="test", ANTHROPIC_MODEL="test"
         ),
     )
-    @patch("judge_router.requests.post")
+    @patch("backend.judge_router.requests.post")
     def test_closed_router(self, post):
         def result(topic, **args):
             return dict(

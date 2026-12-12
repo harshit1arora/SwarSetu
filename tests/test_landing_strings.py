@@ -4,10 +4,10 @@ import re
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-LANGUAGES = json.loads((ROOT / "languages.json").read_text(encoding="utf-8"))
-HOME = (ROOT / "home.html").read_text(encoding="utf-8")
-SCRIPT = (ROOT / "home.js").read_text(encoding="utf-8")
+ROOT = Path(__file__).resolve().parents[1]
+LANGUAGES = json.loads((ROOT / "data/languages.json").read_text(encoding="utf-8"))
+HOME = (ROOT / "frontend/pages/home.html").read_text(encoding="utf-8")
+SCRIPT = (ROOT / "frontend/js/home.js").read_text(encoding="utf-8")
 
 
 class LandingStrings(unittest.TestCase):

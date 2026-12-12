@@ -1,6 +1,6 @@
 # SwarSetu judge desk
 
-This build has three data modes. Ordinary sandbox users keep their current desk. Fixture mode uses two explicitly invented customers in `judge/fixture.json`. Organizer mode starts empty and requires the organizers’ workbook and a reviewed mapping. Always use a separate SQLite file per mode. Leave production environment variables unset for local judging.
+This build has four data modes. Stand-in mode uses the private rehearsal workbook and optional knowledge pack. Ordinary sandbox users keep their current desk. Fixture mode uses two explicitly invented customers in `judge/fixture.json`. Organizer mode starts empty and requires the organizers’ workbook and a reviewed mapping. Always use a separate SQLite file per mode. Leave production environment variables unset for local judging.
 
 ## Run on localhost
 
@@ -39,7 +39,7 @@ For the card walkthrough, start with an unused fixture database if that card was
 ```powershell
 python -m unittest discover
 python tools/bench_judge_http.py
-python -m unittest test_inbound test_upgrades test_judge
+python -m unittest tests.test_inbound tests.test_upgrades tests.test_judge
 ```
 
 For the optional headless browser integration install Playwright for Node (`npm install --no-save --package-lock=false playwright`, then `npx playwright install chromium`). Run `python tools/bench_browser.py`. Set `BROWSER_EXECUTABLE` if using an existing Edge or Chrome binary. The harness starts a new loopback server and fresh database and closes them after the test. It simulates recognition and playback boundaries; it does not access your microphone.

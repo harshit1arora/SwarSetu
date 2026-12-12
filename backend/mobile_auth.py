@@ -12,7 +12,7 @@ from twilio.http.http_client import TwilioHttpClient
 from twilio.rest import Client
 from twilio.base.exceptions import TwilioException
 import server
-import storage
+from backend import storage
 
 def limit(key,maximum,seconds):
     digest=hashlib.sha256(key.encode()).hexdigest()

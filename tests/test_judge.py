@@ -12,12 +12,12 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-import judge_bank
+from backend import judge_bank
 import server
-import storage
-import test_flow
+from backend import storage
+from tests import test_flow
 
-FIXTURE = Path(__file__).with_name("judge") / "fixture.json"
+FIXTURE = (Path(__file__).resolve().parents[1] / "judge") / "fixture.json"
 
 
 class JudgeJourney(unittest.TestCase):
@@ -226,7 +226,7 @@ class JudgeJourney(unittest.TestCase):
         from flask import Flask
         from xml.etree import ElementTree as ET
         from twilio.request_validator import RequestValidator
-        import inbound
+        from backend import inbound
 
         origin = f"http://127.0.0.1:{self.http.server_port}"
         token = "fixture-signing-secret"
@@ -349,8 +349,8 @@ class JudgeJourney(unittest.TestCase):
         from flask import Flask
         from xml.etree import ElementTree as ET
         from twilio.request_validator import RequestValidator
-        import inbound
-        import mobile_auth
+        from backend import inbound
+        from backend import mobile_auth
 
         origin = "https://standalone.example"
         tok = "local-only-test"

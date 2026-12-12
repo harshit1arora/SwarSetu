@@ -13,7 +13,7 @@ from scipy.signal import resample_poly
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from test_judge import JudgeJourney
+from tests.test_judge import JudgeJourney
 
 
 def run(all_languages=False):

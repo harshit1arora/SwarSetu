@@ -13,12 +13,12 @@ from flask import Flask
 from openpyxl import load_workbook
 from twilio.request_validator import RequestValidator
 
-import inbound
-import judge_bank
+from backend import inbound
+from backend import judge_bank
 import judge_demo
 import server
-import storage
-import test_flow
+from backend import storage
+from tests import test_flow
 
 
 @unittest.skipUnless(os.getenv("SWARSETU_STANDIN_XLSX"), "Private stand-in workbook required")

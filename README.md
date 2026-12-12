@@ -1,62 +1,112 @@
 # SwarSetu
 
-[Open the live voice banking sandbox](https://swarsetu-nine.vercel.app). All balances, transactions, card actions and disputes use synthetic data.
+**AUreka · UC3 · Multilingual Inbound Voice Agent**
 
-## Five-step demo
+[Open the demo](https://swarsetu-nine.vercel.app/) · [Call desk](https://swarsetu-nine.vercel.app/desk) · [Judge guide](judge/DEMO.md) · [Rehearsal results](judge/rehearsal-results.md)
 
-1. Sign in and start a chat. For phone enrollment, open **Account → Mobile sign-in or enrollment**, verify the mobile by SMS and set a six-digit MPIN. Enrolling while signed in links the existing account and its history. Mobile enrollment requires the configured Twilio Verify service.
-2. Ask “What’s my available balance?” and “Read my last five transactions.” Ask a general banking question and open its AU source. The call desk shows reply latency.
-3. Open **Test approval safeguards** and submit each challenge. Check the wallet status before and after. Start a genuine request by saying “My debit card was stolen.”
-4. Open **Open banking app**, review the wallet, select a card and approve. On a configured phone line, dial from the enrolled number, choose English, Hindi or Hinglish, enter the SMS code and MPIN on the keypad, then request the block. Press 2 to review, enter the last four digits and re-enter the MPIN to approve. Hang up to cancel a pending request.
-5. Listen for the receipt, ask for replacement guidance, then sign back in and reopen the chat. Request a representative or raise a disputed transaction for operator review.
+SwarSetu lets callers ask banking questions, follow up about their account and report a lost card. A separate wallet requires approval before a simulated block takes effect. All accounts and transactions are synthetic. No action affects an AU Bank account.
 
-## Architecture
+**Language options** — English, Hindi, Hinglish, Gujarati, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Punjabi, Assamese and Odia.
 
-```mermaid
+## Run locally
+
+Use Python 3.12 or 3.13. From the repository root in PowerShell, run these commands. The model setup needs internet access on first use.
+
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python setup_model.py
+python -m flask --app app run --host 127.0.0.1 --port 8805
+~~~
+
+Open [localhost](http://127.0.0.1:8805/account) and create a test account. The default sandbox uses SQLite. Typed chat works without cloud credentials. For microphone access use localhost or HTTPS and grant browser permission.
+
+## Five-minute demo
+
+1. Sign in, open the call desk and choose a language.
+2. Select **Start call** and ask “What’s my available balance?” Pause for the reply. Use text if voice capture is unavailable.
+3. Ask “Show my recent transactions.” Follow up about a payment. Try an unsupported question and check whether the agent asks for clarification.
+4. Say “I lost my debit card.” Review the masked digits. If you selected the wrong card, correct it before approving in the separate wallet.
+5. Ask about replacement, end the call and open history to check the outcome and receipt. A request alone should leave the card unchanged.
+
+For an EMI demonstration, load a judge dataset first. Ask “मेरी अगली ईएमआई कब है?” followed by “और कितनी बाकी हैं?”
+
+## How a turn works
+
+~~~mermaid
 flowchart TD
-  Browser[Signed-in browser] --> API[Flask on Vercel]
-  Browser <--> Speech[Azure streaming speech SDK]
-  API --> Token[Short-lived speech token]
-  Dialer[Registered mobile] --> Twilio[Twilio Voice and Verify]
-  Twilio --> IVR[Signed webhook and OTP / MPIN checks]
-  IVR --> Tools[Owner-scoped banking tools]
-  API --> Tools
-  Tools --> Router[Allowlisted LLM tool selection]
-  Router --> Policy[Backend ownership and approval checks]
-  Router --> FAQ[Local multilingual FAQ retrieval]
-  FAQ --> Reply[Source-grounded paraphrase]
-  Policy --> DB[(Neon Postgres)]
-  API --> DB
-```
+    Web[Call desk or typed chat] --> API[Flask and shared handlers]
+    Phone[Optional inbound phone webhook] --> API
+    API --> Router[Intent and follow-up routing]
+    Router --> FAQ[Knowledge retrieval]
+    Router --> Account[Authenticated account lookup]
+    Router --> Clarify[Clarify or offer handoff]
+    Router --> Request[Pending card request]
+    Request --> Wallet[Separate wallet approval]
+    Wallet --> Check[Validate owner, card and request state]
+    Check --> Store[(SQLite or PostgreSQL)]
+    Account --> Store
+~~~
 
-The model proposes zero-argument tools. The server supplies the account, chat and wallet from the authenticated session. Only the separate approval endpoint or explicit, signed IVR confirmation commits a block. The operator inbox tracks dispute reviews. Password and Google sign-in remain available for accounts without mobile enrollment. Enrolled accounts use OTP and MPIN. The production Flask transport applies shared database-backed request budgets, with additional limits for verification, MPIN attempts and speech tokens.
+The router can use a model to interpret a request. Account values come from the selected dataset. Product answers depend on available sources. The backend enforces action permissions. A spoken instruction cannot approve a block.
 
-### Configuration and verification
+## Data modes
 
-| Capability | Production environment |
-|---|---|
-| Core app | `DATABASE_URL`, `PUBLIC_ORIGIN` |
-| LLM routing and paraphrasing | `GROQ_API_KEY`, optional `GROQ_MODEL` |
-| Azure streamed mic input and speech output | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` |
-| Standalone dial-in and SMS verification | `TWILIO_PHONE_NUMBER`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` |
-| Google sign-in | `GOOGLE_CLIENT_ID` |
+Use a separate database for each mode. Keep private inputs outside the checkout.
 
-Configure the number’s incoming voice webhook as POST `/phone/incoming` and completed-call status callback as POST `/phone/status` on the public origin. Redeploy after changing credentials. Provider keys belong in server environment settings. Use an SMS-capable enrolled mobile and a voice-capable inbound number.
+| Mode | Intended use |
+| --- | --- |
+| Sandbox | Default synthetic account and card journeys |
+| Fixture | Two invented customers in [fixture.json](judge/fixture.json) for repeatable tests |
+| Stand-in | Team rehearsal workbook and four checked PDF snapshots |
+| Organizer | Organizer workbook with a reviewed field mapping |
 
-Install with `python -m pip install -r requirements.txt` and `python setup_model.py`. Run `flask --app app run` with PUBLIC_ORIGIN set to the exact local HTTP origin for the Flask transport. Run `python -m unittest discover` for regressions and `python evaluation/run.py` for the [per-language evaluation](evaluation/results.md). The loopback-only `python server.py` entry point supports core API development; use Flask for provider routes and request budgets.
+For the private stand-in import, replace the example paths with local files.
 
-## Limitations
+~~~powershell
+python -m pip install PyMuPDF
+python judge_demo.py --db judge-standin.sqlite3 --mode standin import-data --workbook PATH_TO_XLSX --rehearsal-pack PATH_TO_KB_ZIP
+~~~
 
-- The 312-question benchmark measures text routing in fallback mode. It uses authored translations and four out-of-scope prompts per language. Speech accuracy, accent coverage, provider latency and live LLM quality require separate measurements.
-- Browser and provider language coverage differ. Hinglish uses Hindi recognition. Check region-specific recognition and voice availability before a phone demo. If Azure is unavailable the desk can use browser recognition, prerecorded speech and device voices. Previously played public FAQ recordings can replay from browser cache. New conversational turns need network access.
-- The phone path supports English, Hindi and Hinglish. Live SMS and calls require active provider credentials, a configured number and carrier delivery. Local IVR tests simulate SMS and signed provider events.
-- Demo balances and transaction entries are stable per account; cards are issued per demo chat. A dispute creates a support case for review. No real funds move or bank cards change.
-- LLM paraphrases may introduce errors. The app retains the official source link and falls back to reviewed text on provider failures. The finite AU source snapshot, similarity threshold of 0.52 and minimum score margin of 0.035 limit coverage.
+See the [judge guide](judge/DEMO.md) for dataset setup and acceptance steps.
 
-See the [regional routing comparison](evaluation/regional_comparison.md) for the before-and-after results on 312 fresh questions.
+## Optional configuration
 
-[Punjabi, Tamil, Bengali and Assamese update: fresh evaluation across all 13 languages](evaluation/priority_comparison.md).
+Set environment variables on the server. Use [.env.example](.env.example) as a starting point for Groq. Keep local secrets in an ignored .env file and use the hosting provider’s secret settings for deployments.
 
-## Local judge demonstration
+| Capability | Configuration |
+| --- | --- |
+| Persistent hosted storage | DATABASE_URL for PostgreSQL. Size SWARSETU_POOL_SIZE against the database connection budget across all instances. |
+| Browser origin and Google login | PUBLIC_ORIGIN must match the exact site origin. Configure GOOGLE_CLIENT_ID and authorize that origin in Google. |
+| Model-assisted routing | GROQ_API_KEY and optionally GROQ_MODEL, or OPENAI_API_KEY |
+| Groq speech recognition | GROQ_API_KEY and SWARSETU_GROQ_SPEECH=1 |
+| Azure speech | AZURE_SPEECH_KEY and AZURE_SPEECH_REGION |
+| Inbound calls | Configure the [phone adapter](backend/inbound.py) and point Twilio at /phone/incoming and /phone/status over HTTPS. |
 
-Use the [five-minute walkthrough](judge/DEMO.md), [coverage matrix](judge/COVERAGE.md) and [benchmark report](judge/BENCHMARK.md) to run the separate practice dataset and inspect its evidence.
+## Verification and limitations
+
+Run the regression suite with **python -m unittest discover**. For private rehearsal cases install PyMuPDF and set SWARSETU_STANDIN_XLSX and SWARSETU_REHEARSAL_KB to the workbook and knowledge ZIP paths. The [results and reproduction steps](judge/rehearsal-results.md) describe the local test environment.
+
+| Local measurement | Baseline | First revised run | Retest after tuning |
+| --- | ---: | ---: | ---: |
+| Correct outcomes across 13 languages, five prompts each | 29/65 | 62/65 | 65/65 |
+| English product reference or clarification | 1/28 | 27/28 | 28/28 |
+
+Retests reused prompts. These checks include safe refusals and cover selected fields and references. They cannot establish general accuracy, speech quality or zero hallucinations.
+
+With 100 concurrent authenticated callers on local PostgreSQL, failed balance requests fell from 28 to 0 and p95 fell from 10.55 s to 2.34 s. The 500 ms target remains open. This measured HTTP turns only. Live phone audio, external models and hosted infrastructure require separate testing.
+
+## Repository map
+
+| Path | Contents |
+| --- | --- |
+| [frontend/](frontend/) | Pages, JavaScript, styles and images |
+| [backend/](backend/) | Routing, account logic, storage, authentication, speech and telephony |
+| [data/](data/) | Knowledge and language resources |
+| [public/](public/) and [voices/](voices/) | Static dependencies, fonts and voice clips |
+| [tests/](tests/) | Automated regression tests |
+| [judge/](judge/) | Demo instructions, fixtures and rehearsal evidence |
+| [evaluation/](evaluation/) and [tools/](tools/) | Evaluation datasets, benchmarks and utilities |
+
+The root keeps the Flask entry point (app.py), shared server (server.py), judge CLI (judge_demo.py), model installer and deployment configuration. Public page and asset URLs stay unchanged.

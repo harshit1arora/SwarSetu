@@ -9,7 +9,12 @@ from contextlib import closing
 
 from flask import Flask
 from twilio.request_validator import RequestValidator
-import assistant_tools, chats, inbound, mobile_auth, server, storage
+from backend import assistant_tools
+from backend import chats
+from backend import inbound
+from backend import mobile_auth
+import server
+from backend import storage
 
 class UpgradeJourney(unittest.TestCase):
     def setUp(self):
