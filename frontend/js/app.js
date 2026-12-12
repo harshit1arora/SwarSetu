@@ -248,7 +248,7 @@ function callDesk() {
     const events=s.decisions||[];
     el('audit-live').textContent=s.live?'Live':'Ended';
     const language=SWAR_LANGUAGES[s.lang]?.name||s.lang;
-    el('audit-info').textContent=[language,s.otpPolicy?'OTP required for changes':'Demo · OTP disabled',
+    el('audit-info').textContent=[language,s.requireMpin?'MPIN required for changes':s.otpPolicy?'OTP required for changes':'Demo · OTP disabled',
       s.state==='idle'?'No request':s.state,s.operationLabel,s.receipt].filter(Boolean).join(' · ');
     const list=el('audit-events');
     if(list.dataset.latest===String(events[0]?.id))return;
@@ -479,6 +479,8 @@ function bankApp(){
     const next=JSON.stringify(w);if(next===signature)return;signature=next;op=w.op;selected=null;
     el('cards').replaceChildren();const pending=Boolean(w.live&&w.state==='pending');
     invalidate();
+    el('mpin-field').hidden=!pending||!w.requireMpin;
+    el('approval-mpin').value='';
     el('security').hidden=!pending||!w.requireOtp;
     el('otp-instructions').textContent=w.bound?language.otpNotice:'';
     el('otp-fields').hidden=!w.bound;
@@ -501,8 +503,8 @@ function bankApp(){
   }catch(e){el('notice').textContent=walletUI().again;}};
   for(const action of ['approve','decline'])el(action).onclick=async()=>{
     el('approve').disabled=el('decline').disabled=true;
-    try{const result=await api(action,{session,op,card:selected,grant});el('notice').textContent=result.operation|| (action==='approve'?walletUI().blocked:walletUI().same);}
-    catch(e){el('notice').textContent=walletUI().again;}
+    try{const result=await api(action,{session,op,card:selected,grant,mpin:action==='approve'?el('approval-mpin').value:undefined});el('notice').textContent=result.operation|| (action==='approve'?walletUI().blocked:walletUI().same);}
+    catch(e){el('notice').textContent=e.message||walletUI().again;}
     signature=null;await refresh();
   };
 }

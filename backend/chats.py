@@ -1,5 +1,5 @@
 """Account-owned, append-only chat transcripts for the local sandbox."""
-from backend import judge_bank, step_up, policy
+from backend import customers, judge_bank, step_up, policy
 import re
 import time
 import hashlib
@@ -95,7 +95,14 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         return run(db,"login",dict(code=row[0],pin=row[1]))
     previous=None
     if action=="approve":
-        previous=policy.authorize(db,cid,owner,login,data)
+        if customers.enabled() and not customers.budget(db,"approve:"+owner,8):
+            return dict(error="Incorrect MPIN or too many attempts. Try again in five minutes.")
+        try:
+            previous=policy.authorize(db,cid,owner,login,data)
+        except ValueError as exc:
+            if customers.enabled() and str(exc)=="Incorrect MPIN.":
+                return dict(error="Incorrect MPIN.")
+            raise
     start=time.perf_counter()
     judge=judge_bank.mode() in judge_bank.DATA_MODES
     if action=='turn':
@@ -135,6 +142,8 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         op=db.execute("SELECT op FROM calls WHERE id=?",(cid,)).fetchone()[0]
         db.execute("INSERT INTO bank_request VALUES(?,?,?,?,?)",(op,cid,old['account'],old['operation'],old['revision']))
     else:result=run(db,action,data)
+    if customers.enabled() and action in ("status","wallet"):
+        result["requireMpin"]=True
     if judge and action in ('status','wallet'):judge_bank.details(db,cid,result)
     if action in ('status','wallet') and result.get('state')=='pending' and policy.needs_otp(db,cid):
         result['requireOtp']=True

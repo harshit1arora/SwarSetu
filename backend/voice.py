@@ -195,6 +195,7 @@ def call_link(text):
 
 
 def rehearsal_loan(question,hi):
+    if server.customers.enabled():return None
     # Explicit public example only. Never look up a customer from an unlinked call.
     if not enabled() or not re.search(r"ई[.\s]*एम[.\s]*आई|\be[.\s]*m[.\s]*i\b|किस्त|किश्त|instalment",question):
         return None

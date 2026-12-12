@@ -6,6 +6,12 @@
 
 SwarSetu answers banking questions, handles follow-ups and simulates card services. Demo banking records are synthetic. No demo action affects an AU Bank account.
 
+## Customer enrollment on the live demo
+
+Use [Sign up](https://swarsetu-nine.vercel.app/account?mode=signup) with a mobile number in the private synthetic Customer_Master workbook. Enter the simulated OTP shown on screen, then the same row’s debit card ending or CIF ID. Choose a 4–6 digit MPIN. Subsequent logins use the registered mobile and MPIN. Each CIF can be enrolled once. Generic username, Google and SMS-only sign-in are disabled in customer mode.
+
+The server links the session to a CIF. It reads savings, loan, deposit, card and ledger records from the imported stand-in data. The wallet checks the MPIN again before applying a change. The displayed OTP is a hackathon simulation and cannot verify physical ownership. Real callbacks require separate verification of the receiving phone. Never dial synthetic workbook numbers.
+
 ## Choose how to talk
 
 | Landing page option | How it works |
@@ -77,11 +83,13 @@ flowchart TD
 
 **Voice-only rehearsal.** With the fictional profile enabled in sandbox mode, try “मेरा क्रेडिट कार्ड खो गया है”, then “नहीं, डेबिट वाला” and “हाँ”. The assistant confirms the corrected card and offers a replacement. These simulated changes last only for the conversation. They do not create a wallet approval or a shipment.
 
-**Protected actions.** The hosted wallet flow checks the owner, selected card, expiry, SMS verification and explicit approval. A spoken confirmation cannot authorize a protected wallet change.
+**Protected actions.** Customer mode checks the owner, selected card, expiry, MPIN and explicit wallet approval. A spoken confirmation cannot authorize a protected wallet change.
 
 **Phone coverage.** The fictional profile supports Hindi, Hinglish and English. Hinglish uses the Hindi phone route. Assamese is browser-only. A dedicated inbound AI number is currently unconfigured. Optional inbound pairing is independent of the toll-free support link.
 
 ## Data modes
+
+For restricted customer enrollment, run `python tools/pack_customers.py PATH_TO_XLSX PRIVATE_OUTPUT_OUTSIDE_REPO`. Keep the compressed output private. Split it in order into server secrets SWAR_ROWS_0 through SWAR_ROWS_11 as needed. Set a stable SWARSETU_PHONE_KEY and SWAR_CUSTOMER_MODE=1. This selects standin mode and seeds the empty customer directory once. Do not change the key or swap workbook contents on a populated database.
 
 Use a separate database for each mode. Keep private inputs outside the checkout.
 
@@ -148,9 +156,9 @@ With 100 concurrent authenticated callers on local PostgreSQL, failed balance re
 
 The root keeps the Flask entry point (app.py), shared server (server.py), judge CLI (judge_demo.py), model installer and deployment configuration. Public page and asset URLs stay unchanged.
 
-## SMS verification for card actions
+## Legacy sandbox SMS verification (customer mode off)
 
-On Vercel, each pending wallet action requires a fresh SMS check plus explicit approval. Local runs enforce the same gate when MSG91_WIDGET_ID is present or SWARSETU_REQUIRE_OTP=1. The offline fixture suite uses simulated approvals.
+In the hosted legacy sandbox, each pending wallet action requires a fresh SMS check plus explicit approval. Local runs enforce the same gate when MSG91_WIDGET_ID is present or SWARSETU_REQUIRE_OTP=1. The offline fixture suite uses simulated approvals.
 
 Configure SMS_PROVIDER=msg91, MSG91_WIDGET_ID, MSG91_WIDGET_TOKEN, MSG91_AUTH_KEY and a separate stable SWARSETU_PHONE_KEY generated with Python secrets.token_hex(32). Keep secrets out of Git. Changing the phone key invalidates existing number matches.
 

@@ -51,6 +51,8 @@ class ThreadingHTTPServer(BaseHTTPServer):
             self.anchor = None
 
 
+from backend import customers
+
 def init():
     with closing(storage.connect(DB)) as db:
         if isinstance(db, sqlite3.Connection):
@@ -82,6 +84,7 @@ def init():
         db.execute("""INSERT INTO cases(ref,call_id,language,issue,created)
                    SELECT case_id,id,lang,coalesce(nullif(topic,''),'General assistance'),0
                    FROM calls WHERE case_id IS NOT NULL ON CONFLICT DO NOTHING""")
+        customers.seed(db)
         db.commit()
 
 def api(db, path, a):
@@ -115,7 +118,7 @@ def api(db, path, a):
         if lang not in LANGUAGES: raise ValueError('Unknown language')
         cid, code, pin = token(24), secrets.token_hex(4).upper(), str(secrets.randbelow(900000)+100000)
         db.execute('INSERT INTO calls(id,code,pin,lang) VALUES(?,?,?,?)',(cid,code,pin,lang))
-        db.executemany('INSERT INTO cards(owner,last4) VALUES(?,?)',[(cid,'4242'),(cid,'8751')])
+        if not customers.enabled():db.executemany('INSERT INTO cards(owner,last4) VALUES(?,?)',[(cid,'4242'),(cid,'8751')])
         return dict(call=cid,code=code,pin=pin)
     if path == 'login':
         c = db.execute('SELECT * FROM calls WHERE code=?',(a.get('code'),)).fetchone()
@@ -319,6 +322,8 @@ def account(db, action, data, cookie_header):
             cookie.setdefault(name, value)
     sid = cookie.get('sw_session', '')
     session_hash = hashlib.sha256(sid.encode()).hexdigest()
+    if customers.enabled() and action not in ('profile','logout'):
+        return customers.account(db,action,data,session_hash,issue_session)
     if action=='google-config':
         client=os.environ.get('GOOGLE_CLIENT_ID','')
         if not client:return {'enabled':False},None
@@ -355,6 +360,8 @@ def account(db, action, data, cookie_header):
         return issue_session(db,owner,session_hash)
     if action == 'profile':
         row = db.execute('SELECT s.name,p.display_name FROM user_sessions s LEFT JOIN profile_names p ON p.owner=s.name WHERE s.id=? AND s.expiry>?', (session_hash,time.time())).fetchone()
+        if row and customers.enabled() and not db.execute('SELECT 1 FROM customer_pins p JOIN bank_pair b ON b.owner=p.owner WHERE p.owner=?',(row[0],)).fetchone():
+            row=None
         if not row:return {'name':None,'displayName':None},None
         return {'name':row[0],'displayName':row[1] or (row[0] if ':' not in row[0] else None)},None
     if action == 'logout':
@@ -418,7 +425,9 @@ class Handler(BaseHTTPRequestHandler):
         pages = {"": "home", "desk": "index", "history": "history", "bank": "bank",
                  "account": "account", "operator": "operator", "explore": "explore"}
         files = {f"/{url}": f"frontend/pages/{page}.html" for url,page in pages.items()}
-        scripts = ("account", "app", "cloud-voice", "explore", "hindi-capture", "history",
+        if customers.enabled():
+            files["/account"]="frontend/pages/customer.html"
+        scripts = ("customer", "account", "app", "cloud-voice", "explore", "hindi-capture", "history",
                    "phone", "home", "home-locales", "home-scene", "local-hindi-mic", "nav", "operator")
         files.update({f"/{name}.js": f"frontend/js/{name}.js" for name in scripts})
         files.update({"/style.css":"frontend/css/style.css", "/css/landing.css":"frontend/css/landing.css",

@@ -1,4 +1,4 @@
-"""Isolated judge datasets. Pairing is an administrator operation, never a caller parameter."""
+"""Isolated judge datasets. Pairing is controlled by enrollment or an administrator, never a chat parameter."""
 
 from backend import bank_language
 from backend import grounding
@@ -15,7 +15,7 @@ from decimal import Decimal
 
 
 def mode():
-    return os.environ.get("SWARSETU_DATA_MODE", "sandbox")
+    return "standin" if os.getenv("SWAR_CUSTOMER_MODE")=="1" else os.environ.get("SWARSETU_DATA_MODE", "sandbox")
 
 
 DATA_MODES = ("fixture", "organizer", "standin")
