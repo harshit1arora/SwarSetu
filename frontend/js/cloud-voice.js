@@ -23,7 +23,7 @@ const CloudVoice=(()=>{
   function setup(c,locale){
     const sc=SpeechSDK.SpeechConfig.fromAuthorizationToken(c.token,c.region);
     sc.speechRecognitionLanguage=locale;
-    sc.setProperty('Speech_SegmentationSilenceTimeoutMs','1500');
+    sc.setProperty('Speech_SegmentationSilenceTimeoutMs','550');
     sc.outputFormat=SpeechSDK.OutputFormat.Detailed;
     sc.speechSynthesisVoiceName=locale+'-'+voices[locale]+'Neural';
     return sc;
@@ -42,11 +42,11 @@ const CloudVoice=(()=>{
   }
   function listen(c,locale,partial,final,error,end){
     const rec=new SpeechSDK.SpeechRecognizer(setup(c,locale),SpeechSDK.AudioConfig.fromDefaultMicrophoneInput());
-    let closed=false, stopping=false, result='', confidence;
+    let closed=false, stopping=false, silence, result='', confidence;
     const watchdog=setTimeout(()=>{if(!closed){close(false);error('timeout');}},25000);
     function close(deliver) {
       if(closed)return;
-      closed=true;clearTimeout(watchdog);
+      closed=true;clearTimeout(silence);clearTimeout(watchdog);
       rec.close();
       if(deliver){if(result)final(result,confidence);else error('no-speech');}
       end();
@@ -56,15 +56,16 @@ const CloudVoice=(()=>{
       stopping=true;
       rec.stopContinuousRecognitionAsync(()=>close(true),()=>close(true));
     }
-    rec.recognizing=(_,e)=>{if(!closed)partial(e.result.text);};
+    rec.recognizing=(_,e)=>{if(!closed&&!stopping){clearTimeout(silence);partial((result+' '+e.result.text).trim());}};
     rec.recognized=(_,e)=>{
       if(e.result.reason===SpeechSDK.ResultReason.RecognizedSpeech){
-        result=e.result.text;
+        result=(result+' '+e.result.text).trim();partial(result);
         try{
           const detail=e.result.properties.getProperty(SpeechSDK.PropertyId.SpeechServiceResponse_JsonResult);
-          confidence=JSON.parse(detail).NBest?.[0]?.Confidence;
-        }catch{confidence=undefined;}
-        finish();
+          const score=JSON.parse(detail).NBest?.[0]?.Confidence;
+          if(Number.isFinite(score))confidence=Math.min(confidence??1,score);
+        }catch{}
+        clearTimeout(silence);silence=setTimeout(finish,950);
       }
     };
     rec.canceled=()=>{if(!closed){close(false);error();}};

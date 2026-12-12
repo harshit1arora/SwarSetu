@@ -11,6 +11,18 @@ class Guardrails(unittest.TestCase):
     setUp = test_judge.JudgeJourney.setUp
     api = test_judge.JudgeJourney.api
 
+    def test_merchant_evidence(self):
+        cid=self.api("start",lang="en")["call"]
+        def ask(text):
+            return self.api("turn",call=cid,text=text)
+        self.assertEqual(ask("Show recent payments to Practice grocer")["intent"],"clarify")
+        reply=ask("Value")
+        self.assertIn("90.25",reply["text"])
+        self.assertNotIn("60.00",reply["text"])
+        event=self.api("status",call=cid,trace=True)["decisions"][0]
+        self.assertIn("fixture",event["source"])
+        self.assertEqual(ask("Show Value transactions at nonexistent merchant")["intent"],"unavailable")
+
     def test_general_queries_never_use_personal_records(self):
         for question in ("What's the current loan interest rate?", "What is the minimum balance for Value?",
                          "FD rate for 15 years?", "Vetta credit card annual fee?", "FD पर 19% पक्का है?"):

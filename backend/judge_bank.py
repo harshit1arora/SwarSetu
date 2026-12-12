@@ -633,13 +633,26 @@ def handle(db, cid, owner, lang, text, languages):
     if topic == "transactions":
         rows = db.execute(
             """SELECT day,description,direction,amount,s.location FROM bank_tx t
-               LEFT JOIN bank_tx_source s ON s.id=t.id WHERE account=?
+               LEFT JOIN bank_tx_source s ON s.id=t.id WHERE t.account=?
+               AND EXISTS (SELECT 1 FROM bank_account a JOIN bank_pair p ON p.customer=a.customer
+                           WHERE a.id=t.account AND p.owner=?)
                ORDER BY day DESC,
                CASE WHEN substr(s.location,1,20)='Last_5_Transactions!' THEN length(s.location) END,
                CASE WHEN substr(s.location,1,20)='Last_5_Transactions!' THEN s.location END,
                t.id DESC LIMIT 5""",
-            (account,),
+            (account,owner),
         ).fetchall()
+        # Search only the authenticated account's recent ledger. Never substitute unrelated rows.
+        pattern = r"(?:transactions?|payments?) (?:at|to|from|for) ([\w &.-]{2,48})"
+        merchant = re.search(pattern,raw)
+        if not merchant and previous=="transactions" and selected and not re.search(r"transaction|payment",raw):
+            last = db.execute("SELECT body FROM messages WHERE chat=? AND role='caller' ORDER BY seq DESC LIMIT 1",(cid,)).fetchone()
+            merchant = re.search(pattern,last[0].lower()) if last else None
+        if merchant and not re.match(r"(?:my|last|this|the|account|today|yesterday)\b",merchant[1]):
+            term = merchant[1].strip(" .").casefold()
+            rows = [r for r in rows if term in r[1].casefold()]
+        if not rows:
+            return reply("unavailable", unavailable)
         if re.search(r"latest|last one|आखिरी", t):
             rows = rows[:1]
         return reply(

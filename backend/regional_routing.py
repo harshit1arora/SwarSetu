@@ -37,6 +37,8 @@ def recognized(text,lang):
             found.discard("pin")
     if lang=="kn" and {"atm","pin","reset"}<=found:return "pin"
     if "recent" in found and "transactions" in found:return "last_transactions"
+    if lang=="mr" and re.fullmatch(r"माझी (?:उपलब्ध )?शिल्लक किती(?: आहे)?[?।. ]*",text.strip()):
+        return "get_balance"
     if {"account","balance"}<=found:return "get_balance"
     if {"card","pin"}<=found:return "pin"
     if {"card","fee"}<=found:return "fees"

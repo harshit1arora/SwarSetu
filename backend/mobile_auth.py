@@ -12,7 +12,7 @@ from twilio.http.http_client import TwilioHttpClient
 from twilio.rest import Client
 from twilio.base.exceptions import TwilioException
 import server
-from backend import storage, step_up
+from backend import storage, step_up, policy
 
 def limit(key,maximum,seconds):
     digest=hashlib.sha256(key.encode()).hexdigest()
@@ -196,8 +196,13 @@ def install(app):
                 key,until=step_up.pending(db,owner,login,data,phone)
                 if action=="send":
                     step_up.begin(db,owner,key,until)
+                    cid=db.execute("SELECT id FROM calls WHERE session=?",(data["session"],)).fetchone()[0]
+                    policy.log(db,cid,"otp","Protected","Challenge started")
                     return jsonify(widgetId=os.environ["MSG91_WIDGET_ID"],tokenAuth=os.environ["MSG91_WIDGET_TOKEN"])
-                return jsonify(grant=step_up.finish(db,owner,key,started,data["proof"]))
+                grant=step_up.finish(db,owner,key,started,data["proof"])
+                cid=db.execute("SELECT id FROM calls WHERE session=?",(data["session"],)).fetchone()[0]
+                policy.log(db,cid,"otp","Protected","OTP verified")
+                return jsonify(grant=grant)
         except ValueError as exc:
             return jsonify(error=str(exc)),400
 

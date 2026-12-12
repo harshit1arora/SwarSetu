@@ -1,5 +1,12 @@
 const get=id=>document.getElementById(id);
 let key='',timer,signature='';
+function describeEvent(event){
+  if(event.event!=='decision')return event.detail;
+  try{
+    const d=JSON.parse(event.detail);
+    return [d.lang,d.intent,d.risk,d.outcome,d.source].filter(Boolean).join(' · ');
+  }catch{return 'Decision unavailable';}
+}
 async function load(action='inbox',values={}){
   const credential=key;
   const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,...values})});
@@ -42,7 +49,7 @@ async function load(action='inbox',values={}){
     label.textContent=item.id;trace.append(label);
     for(const event of item.events){
       const entry=document.createElement('p');
-      entry.textContent=[new Date(event.created*1000).toLocaleTimeString(),event.event,event.detail,event.ms?Math.round(event.ms)+" ms":""].filter(Boolean).join(' · ');
+      entry.textContent=[new Date(event.created*1000).toLocaleTimeString(),event.event,describeEvent(event),event.ms?Math.round(event.ms)+" ms":""].filter(Boolean).join(' · ');
       trace.append(entry);
     }
     calls.append(trace);
@@ -59,7 +66,7 @@ async function load(action='inbox',values={}){
     trace.append(summary);
     for(const event of item.events||[]){
       const entry=document.createElement('p');
-      entry.textContent=[new Date(event.created*1000).toLocaleTimeString(),event.event,event.detail,event.ms?Math.round(event.ms)+" ms":""].filter(Boolean).join(' · ');
+      entry.textContent=[new Date(event.created*1000).toLocaleTimeString(),event.event,describeEvent(event),event.ms?Math.round(event.ms)+" ms":""].filter(Boolean).join(' · ');
       trace.append(entry);
     }
     card.append(trace);

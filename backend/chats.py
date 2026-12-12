@@ -1,5 +1,5 @@
 """Account-owned, append-only chat transcripts for the local sandbox."""
-from backend import judge_bank, step_up
+from backend import judge_bank, step_up, policy
 import re
 import time
 import hashlib
@@ -49,6 +49,7 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             db.execute("DELETE FROM cards WHERE owner=?",(result['call'],))
         judge_bank.event(db,result['call'],'start',data.get('lang','en')+' · signed in')
         judge_bank.event(db,result['call'],'authentication','verified session')
+        policy.log(db,result["call"],"session","Identity","Signed in",judge_bank.mode())
         record(db,result['call'],'assistant',greeting)
         number=os.getenv('TWILIO_PHONE_NUMBER')
         if number and not os.getenv('TWILIO_VERIFY_SERVICE_SID') and os.getenv('TWILIO_AUTH_TOKEN') and data.get('lang','en') in ('en','hi','mix'):
@@ -89,31 +90,35 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         if not row: raise ValueError("Start a call first.")
         return run(db,"login",dict(code=row[0],pin=row[1]))
     previous=None
-    if action=='approve':previous=db.execute('SELECT state FROM calls WHERE id=?',(cid,)).fetchone()[0]
-    if action=='approve' and previous!='succeeded' and step_up.required():
-        step_up.consume(db,owner,login,data)
+    if action=="approve":
+        previous=policy.authorize(db,cid,owner,login,data)
     start=time.perf_counter()
     judge=judge_bank.mode() in judge_bank.DATA_MODES
     if action=='turn':
+        if not db.execute("SELECT 1 FROM calls WHERE id=? AND live=1",(cid,)).fetchone():
+            raise ValueError("Call unavailable.")
         lang=data.get('lang') or db.execute("SELECT lang FROM calls WHERE id=?",(cid,)).fetchone()[0]
         if lang not in languages:raise ValueError("Unknown language")
         text=str(data.get('text',''))[:1200]
         if data.get('final') is False:
             return dict(intent='interim',text='')
+        db.execute("UPDATE calls SET lang=? WHERE id=? AND lang<>?",(lang,cid,lang))
         confidence=data.get('confidence')
         if confidence is not None and (type(confidence) not in (int,float) or not 0.55<=confidence<=1):
             judge_bank.event(db,cid,'clarify','low speech confidence')
             db.execute("UPDATE calls SET misses=misses+1 WHERE id=?",(cid,))
             prompt = 'कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?' if lang in ('hi','mix') else languages[lang]['agentHelp']
             result=dict(intent='clarify',text=prompt)
+            policy.log(db,cid,'clarify','Guardrail','Low speech confidence',lang=lang)
             record(db,cid,'assistant',result['text'])
             return result
         secret=re.search(r'(?<!\d)(?:\d[ -]?){6,}|(?:otp|cvv|mpin|pin|password|पासवर्ड|ओटीपी|पिन)\s*(?:(?:is|hai|है|हैं|[:=])\s*\S+|\d{3,})',text,re.I)
-        if secret:
+        if secret or text=="[sensitive utterance withheld]":
             data=dict(data,text='[sensitive utterance withheld]')
-            result=dict(intent='clarify',text=languages[lang]['agentHelp'])
+            result=dict(intent='clarify',text=languages[lang]['agentHelp'],_guard='Sensitive input withheld')
+        elif policy.denied(text):
+            result=dict(intent="denied",text=languages[lang]["tools"]["denied"])
         elif judge:
-            db.execute("UPDATE calls SET lang=? WHERE id=?",(lang,cid))
             result=judge_bank.handle(db,cid,owner,lang,text,languages)
             if result.get('intent') not in ('clarify','unavailable'):
                 db.execute("UPDATE calls SET misses=0 WHERE id=?",(cid,))
@@ -132,11 +137,16 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         if action=='wallet':
             result['bound']=bool(step_up.registered(db,owner))
             result['sharedDemo']=owner.lower()=='swarsetu123'
+    if action=="status" and data.get("trace") is True:
+        result["decisions"]=policy.snapshot(db,cid,owner)
+        result["otpPolicy"]=step_up.required()
     if action=='turn' and judge:
         if result.get('intent')=='approval':
             pending=db.execute("SELECT op FROM calls WHERE id=?",(cid,)).fetchone()
             r=judge_bank.request_row(db,cid,pending[0])
-            if r:judge_bank.event(db,cid,'confirmation requested',r['operation']+' · •••• '+r['card'])
+            if r:
+                result['operation']=r['operation']+' · •••• '+r['card']
+                judge_bank.event(db,cid,'confirmation requested',result['operation'])
         elif result.get('intent') in ('balance','fd','loan','credit','transactions','card','summary'):
             scope=db.execute("SELECT account FROM bank_context WHERE chat=?",(cid,)).fetchone()
             masked=' · •••• '+scope[0][-4:] if scope and scope[0] and result['intent'] in ('balance','transactions','card') else ''
@@ -147,6 +157,16 @@ def dispatch(db,action,data,owner,run,languages,login=None):
                 result['source'] = f"{dataset[0]} · {dataset[1]} · {location} · {result['intent']}{masked}"
             judge_bank.event(db,cid,'bank lookup',result['intent']+' · '+result.get('source','authorized dataset record'))
     if action in ('turn','approve','decline','retry','end'):
+        if action=="turn":
+            decision=policy.decision(result,judge_bank.mode())
+            if result.pop('_guard',None):
+                decision=('clarify','Guardrail','Sensitive input withheld','')
+            policy.log(db,cid,*decision,lang=lang)
+        elif action=="approve" and previous!="succeeded" and result.get("receipt"):
+            policy.log(db,cid,"approve","Protected","Wallet approved","Receipt "+result["receipt"])
+        elif action!="approve":
+            policy.log(db,cid,action,"Session" if action=="end" else "Protected",
+                       {"end":"Call ended","retry":"Review renewed","decline":"Declined"}[action])
         name=result.get('intent') or ('handoff' if result.get('case') else action)
         detail=result.get('source') or result.get('operation') or result.get('case') or ''
         if action=='approve' and result.get('receipt'):
@@ -162,4 +182,6 @@ def dispatch(db,action,data,owner,run,languages,login=None):
     elif action=='approve' and previous!='succeeded' and result.get('receipt'):
         db.execute("DELETE FROM chat_focus WHERE chat=?", (cid,))
         record(db,cid,'receipt',(result.get('operation') or 'Card')+' •••• '+str(data['card'])+' · '+result['receipt'])
+    if action=="end" and data.get("trace") is True:
+        result.update(run(db,"status",{"call":cid}),decisions=policy.snapshot(db,cid,owner),otpPolicy=step_up.required())
     return result

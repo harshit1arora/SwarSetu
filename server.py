@@ -137,6 +137,7 @@ def api(db, path, a):
     if state=='pending' and c['until']<=now:
         state='expired'
         update(state=state)
+        chats.policy.log(db,cid,'expiry','Protected','Request expired')
     if path=='retry':
         if not c['live'] or state not in ('expired','declined') or a.get('op')!=c['op']:
             raise ValueError('Refresh the request status before retrying.')

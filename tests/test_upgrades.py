@@ -97,6 +97,8 @@ class UpgradeJourney(unittest.TestCase):
                 response=invoke('turn',call=cid,text='माझ्या खात्यात किती पैसे आहेत?')
                 self.assertEqual(response['intent'],'get_balance')
                 self.assertIn('तुमच्या डेमो खात्यात',response['text'])
+                fresh=invoke('start',lang='mr')['call']
+                self.assertEqual(invoke('turn',call=fresh,text='माझी शिल्लक किती आहे?')['intent'],'get_balance')
 
     def test_demo_tools(self):
         with closing(storage.connect(server.DB)) as db,db:

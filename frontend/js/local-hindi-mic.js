@@ -1,8 +1,15 @@
 // Dedicated mic stream with endpointing after the caller finishes a phrase.
 const LocalHindiMic=(()=>{
-  function listen(final,failed,end,groqLanguage,onLevel){
+  function listen(final,failed,end,groqLanguage,onLevel,draft){
     const controller=new AbortController();
-    let stream,context,node,stopped=false;
+    let stream,context,node,stopped=false,previewBusy=false,finalizing=false;
+    const url=groqLanguage?'/api/groq-asr?lang='+encodeURIComponent(groqLanguage):'/api/local-hindi-asr';
+    async function transcribe(data,timeout){
+      const resp=await fetch(url,{method:'POST',headers:{'Content-Type':'application/octet-stream'},
+        signal:AbortSignal.any([controller.signal,AbortSignal.timeout(timeout)]),body:data});
+      if(!resp.ok)throw Error();
+      return resp.json();
+    }
     function release(){
       node?.disconnect();stream?.getTracks().forEach(track=>track.stop());context?.close().catch(()=>{});
     }
@@ -15,18 +22,26 @@ const LocalHindiMic=(()=>{
         await context.audioWorklet.addModule('/hindi-capture.js');
         if(stopped)return;
         await context.resume();
-        node=new AudioWorkletNode(context,'hindi-capture',{processorOptions:{limit:groqLanguage?30:12}});
+        node=new AudioWorkletNode(context,'hindi-capture',{processorOptions:{limit:groqLanguage?30:12,preview:!!(groqLanguage&&draft)}});
         const mic=context.createMediaStreamSource(stream);
         mic.connect(node);node.connect(context.destination);
         node.port.onmessage=async({data})=>{
           if(stopped)return;
           if(typeof data==="number"){onLevel?.(data);return;}
-          release();
+          if(data.preview){
+            // At most one preview in flight. Only the complete recording can initiate a turn.
+            if(previewBusy||finalizing)return;
+            previewBusy=true;
+            try{
+              const interim=await transcribe(data.preview,2800);
+              if(!stopped&&!finalizing&&interim.text)draft(interim.text);
+            }catch{}finally{previewBusy=false;}
+            return;
+          }
+          finalizing=true;release();
           try{
             if(!data.length){failed('no-speech');return;}
-            const resp=await fetch(groqLanguage?'/api/groq-asr?lang='+encodeURIComponent(groqLanguage):'/api/local-hindi-asr',{method:'POST',headers:{'Content-Type':'application/octet-stream'},signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]),body:data});
-            if(!resp.ok)throw Error();
-            const r=await resp.json();
+            const r=await transcribe(data,15000);
             if(!stopped){if(r.text)final(r.text,r.confidence);else failed('no-speech');}
           }catch{if(!stopped)failed('unavailable');}finally{if(!stopped)end();}
         };
@@ -34,5 +49,40 @@ const LocalHindiMic=(()=>{
     }
     capture();return {abort};
   }
-  return {listen};
+  // Monitor locally. Never upload the assistant's playback as a caller turn.
+  function monitor(interrupt){
+    let stream,context,frame,closed=false;
+    function abort(){
+      closed=true;cancelAnimationFrame(frame);
+      stream?.getTracks().forEach(t=>t.stop());context?.close().catch(()=>{});
+    }
+    async function start(){
+      try{
+        stream=await navigator.mediaDevices.getUserMedia({audio:{
+          echoCancellation:true,noiseSuppression:true,autoGainControl:false}});
+        if(closed){abort();return;}
+        context=new AudioContext();
+        const analyser=context.createAnalyser();analyser.fftSize=1024;
+        context.createMediaStreamSource(stream).connect(analyser);
+        const samples=new Float32Array(analyser.fftSize);
+        let since=0,noise=.008;
+        const start=performance.now();
+        function tick(now){
+          if(closed)return;
+          analyser.getFloatTimeDomainData(samples);
+          const rms=Math.sqrt(samples.reduce((sum,x)=>sum+x*x,0)/samples.length);
+          if(now-start<220||rms<Math.max(.035,noise*3)){
+            noise=.93*noise+.07*rms;since=0;
+          }else{
+            since=since||now;
+            if(now-since>=180){interrupt();return;}
+          }
+          frame=requestAnimationFrame(tick);
+        }
+        frame=requestAnimationFrame(tick);
+      }catch{abort();}
+    }
+    start();return {abort};
+  }
+  return {listen,monitor};
 })();

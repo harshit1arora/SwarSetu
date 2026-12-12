@@ -62,6 +62,23 @@ class CardSecurity(unittest.TestCase):
         self.assertEqual(result.status_code,200,result.json)
         return result.json['grant']
 
+    def test_private_decision_feed(self):
+        grant=self.grant()
+        def snapshot():
+            return self.run_action("status",call=self.call,trace=True)
+        self.assertEqual(snapshot()["state"],"pending")
+        events=snapshot()["decisions"]
+        self.assertEqual([e["outcome"] for e in events[:2]],["OTP verified","Challenge started"])
+        with storage.request_transaction(server.DB) as db:
+            with self.assertRaises(PermissionError):
+                chats.dispatch(db,"status",dict(call=self.call,trace=True),"other",server.api,server.LANGUAGES)
+        result=self.run_action("approve",**self.fields,grant=grant)
+        self.assertIn(result["receipt"],snapshot()["decisions"][0]["source"])
+        self.assertNotIn("decisions",self.run_action("status",call=self.call))
+        for secret in (grant,self.phone,self.sid,self.fields["session"],self.fields["op"]):
+            self.assertNotIn(secret,str(snapshot()["decisions"]))
+        self.assertEqual(self.run_action("end",call=self.call,trace=True)["decisions"][0]["outcome"],"Call ended")
+
     def test_direct_bypass_and_wrong_phone(self):
         for grant in ('','fake'):
             with self.assertRaises(ValueError):

@@ -637,3 +637,18 @@ body.auth-page #sms-toggle {
 body.auth-page #sms-toggle:is(:hover,:focus-visible,[aria-expanded=true]) {border-color:currentColor}
 body.auth-page #sms-login p {font-size:.9rem;margin:0}
 body.auth-page #sms-login p:empty {display:none}
+
+/* Authenticated decision feed */
+#audit-panel {background:#112e2c;color:#fff6e9;padding:16px 18px;border-radius:20px;margin:0 0 18px;overflow-wrap:anywhere;text-align:left;min-width:0}
+#audit-panel summary {cursor:pointer;font-size:1rem;font-weight:650}
+#audit-live {float:right;background:#224843;border-radius:20px;color:#aaf4cf;font-size:.78rem;padding:3px 10px}
+#audit-info {clear:both;color:#b8d7cf;font-size:.82rem;line-height:1.55;padding:10px 0}
+#audit-events {padding:0;margin:0;max-height:235px;overflow:auto;list-style:none;scrollbar-width:thin}
+#audit-events li {padding:10px 6px 10px 17px;border-top:1px solid #ffffff24;position:relative;font-size:.82rem;line-height:1.5;color:#bfd5d2}
+#audit-events b {font-size:.93rem;color:#fff6e9}
+#audit-events li::before {content:"";width:7px;height:7px;background:#88eabd;border-radius:50%;position:absolute;top:18px;left:1px}
+#audit-events li:is([data-risk=Guardrail],[data-risk=Protected])::before {background:#ffb775}
+#live-draft:empty {display:none}
+#live-draft {border-inline-start:3px solid #cf7539;padding-inline-start:12px;overflow-wrap:anywhere}
+#voice-wave[data-phase=speaking] {cursor:pointer;pointer-events:auto}
+@media(max-width:640px){#audit-panel{padding:14px}#audit-events{max-height:185px}}
