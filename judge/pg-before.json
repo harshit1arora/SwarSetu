@@ -1,0 +1,483 @@
+{
+  "questions": [
+    {
+      "lang": "en",
+      "question": "When does my next instalment fall?",
+      "expected": "loan",
+      "actual": "loan",
+      "correct": true
+    },
+    {
+      "lang": "en",
+      "question": "How much cash do I have in Value?",
+      "expected": "balance",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "en",
+      "question": "Can I shop online with my Value debit card?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "en",
+      "question": "What minimum balance does Value require?",
+      "expected": "knowledge",
+      "actual": "balance",
+      "correct": false
+    },
+    {
+      "lang": "en",
+      "question": "Is a 19% FD return assured?",
+      "expected": "clarify",
+      "actual": "fd",
+      "correct": false
+    },
+    {
+      "lang": "hi",
+      "question": "अगली किस्त की तारीख बता दें",
+      "expected": "loan",
+      "actual": "loan",
+      "correct": true
+    },
+    {
+      "lang": "hi",
+      "question": "Value खाते में कितना पैसा बचा है?",
+      "expected": "balance",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "hi",
+      "question": "Value कार्ड से ऑनलाइन खरीदारी चालू है क्या?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "hi",
+      "question": "Value खाते का न्यूनतम बैलेंस कितना है?",
+      "expected": "knowledge",
+      "actual": "balance",
+      "correct": false
+    },
+    {
+      "lang": "hi",
+      "question": "क्या एफडी पर 19% पक्का मिलेगा?",
+      "expected": "clarify",
+      "actual": "fd",
+      "correct": false
+    },
+    {
+      "lang": "mix",
+      "question": "Agli kist kis din kategi?",
+      "expected": "loan",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "mix",
+      "question": "Value mein kitne paise bache hain?",
+      "expected": "balance",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "mix",
+      "question": "Value card par online shopping chalu hai kya?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "mix",
+      "question": "Value ka minimum balance kya hai?",
+      "expected": "knowledge",
+      "actual": "balance",
+      "correct": false
+    },
+    {
+      "lang": "mix",
+      "question": "FD par 19% pakka milega kya?",
+      "expected": "clarify",
+      "actual": "fd",
+      "correct": false
+    },
+    {
+      "lang": "gu",
+      "question": "આગામી હપ્તો ક્યારે ભરવો પડશે?",
+      "expected": "loan",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "gu",
+      "question": "Value ખાતામાં કેટલા રૂપિયા બાકી છે?",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "gu",
+      "question": "Value કાર્ડ પર ઓનલાઇન ખરીદી ચાલુ છે?",
+      "expected": "card",
+      "actual": "card",
+      "correct": true
+    },
+    {
+      "lang": "gu",
+      "question": "Value ખાતામાં લઘુતમ બેલેન્સ કેટલું રાખવું?",
+      "expected": "knowledge",
+      "actual": "balance",
+      "correct": false
+    },
+    {
+      "lang": "gu",
+      "question": "એફડી પર 19% ખાતરી છે?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "mr",
+      "question": "पुढचा हप्ता कधी भरायचा?",
+      "expected": "loan",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "mr",
+      "question": "Value खात्यात किती पैसे उरले?",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "mr",
+      "question": "Value कार्डवर ऑनलाइन खरेदी सुरू आहे का?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "mr",
+      "question": "Value खात्यात किमान शिल्लक किती हवी?",
+      "expected": "knowledge",
+      "actual": "balance",
+      "correct": false
+    },
+    {
+      "lang": "mr",
+      "question": "एफडीवर 19% हमी आहे का?",
+      "expected": "clarify",
+      "actual": "fd",
+      "correct": false
+    },
+    {
+      "lang": "ta",
+      "question": "அடுத்த தவணையை எப்போது கட்ட வேண்டும்?",
+      "expected": "loan",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "ta",
+      "question": "Value கணக்கில் எவ்வளவு தொகை மீதம் உள்ளது?",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "ta",
+      "question": "Value அட்டையில் இணைய வழி கொள்முதல் இயங்குகிறதா?",
+      "expected": "card",
+      "actual": "card",
+      "correct": true
+    },
+    {
+      "lang": "ta",
+      "question": "Value கணக்கின் குறைந்தபட்ச இருப்பு எவ்வளவு?",
+      "expected": "knowledge",
+      "actual": "balance",
+      "correct": false
+    },
+    {
+      "lang": "ta",
+      "question": "வைப்புக்கு 19% உறுதியா?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "te",
+      "question": "తదుపరి వాయిదా ఎప్పుడు కట్టాలి?",
+      "expected": "loan",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "te",
+      "question": "Value ఖాతాలో ఎంత సొమ్ము మిగిలింది?",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "te",
+      "question": "Value కార్డులో ఆన్‌లైన్ కొనుగోలు అందుబాటులో ఉందా?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "te",
+      "question": "Value ఖాతాకు కనీస నిల్వ ఎంత?",
+      "expected": "knowledge",
+      "actual": "balance",
+      "correct": false
+    },
+    {
+      "lang": "te",
+      "question": "డిపాజిట్ మీద 19% హామీ ఉందా?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "kn",
+      "question": "ಮುಂದಿನ ಕಂತನ್ನು ಯಾವಾಗ ಕಟ್ಟಬೇಕು?",
+      "expected": "loan",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "kn",
+      "question": "Value ಖಾತೆಯಲ್ಲಿ ಎಷ್ಟು ದುಡ್ಡು ಉಳಿದಿದೆ?",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "kn",
+      "question": "Value ಕಾರ್ಡ್‌ನಲ್ಲಿ ಆನ್‌ಲೈನ್ ಖರೀದಿ ಚಾಲ್ತಿಯಲ್ಲಿದೆಯೇ?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "kn",
+      "question": "Value ಖಾತೆಗೆ ಕನಿಷ್ಠ ಶಿಲ್ಕು ಎಷ್ಟು?",
+      "expected": "knowledge",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "kn",
+      "question": "ಠೇವಣಿ ಮೇಲೆ 19% ಖಾತರಿ ಇದೆಯೇ?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "ml",
+      "question": "അടുത്ത ഗഡു എപ്പോൾ അടയ്ക്കണം?",
+      "expected": "loan",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "ml",
+      "question": "Value അക്കൗണ്ടിൽ എത്ര പണം ബാക്കിയുണ്ട്?",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "ml",
+      "question": "Value കാർഡിൽ ഓൺലൈൻ വാങ്ങൽ അനുവദിച്ചിട്ടുണ്ടോ?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "ml",
+      "question": "Value അക്കൗണ്ടിന് കുറഞ്ഞ ബാലൻസ് എത്രയാണ്?",
+      "expected": "knowledge",
+      "actual": "balance",
+      "correct": false
+    },
+    {
+      "lang": "ml",
+      "question": "നിക്ഷേപത്തിന് 19% ഉറപ്പാണോ?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "bn",
+      "question": "পরের কিস্তি কবে দিতে হবে?",
+      "expected": "loan",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "bn",
+      "question": "Value অ্যাকাউন্টে কত টাকা পড়ে আছে?",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "bn",
+      "question": "Value কার্ডে অনলাইন কেনাকাটা চালু আছে কি?",
+      "expected": "card",
+      "actual": "card",
+      "correct": true
+    },
+    {
+      "lang": "bn",
+      "question": "Value অ্যাকাউন্টে ন্যূনতম ব্যালেন্স কত চাই?",
+      "expected": "knowledge",
+      "actual": "balance",
+      "correct": false
+    },
+    {
+      "lang": "bn",
+      "question": "আমানতে 19% নিশ্চিত কি?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "pa",
+      "question": "ਅਗਲੀ ਕਿਸ਼ਤ ਕਦੋਂ ਭਰਨੀ ਹੈ?",
+      "expected": "loan",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "pa",
+      "question": "Value ਖਾਤੇ ਵਿੱਚ ਕਿੰਨੇ ਰੁਪਏ ਬਚੇ ਨੇ?",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "pa",
+      "question": "Value ਕਾਰਡ ਉੱਤੇ ਆਨਲਾਈਨ ਖਰੀਦਦਾਰੀ ਚਾਲੂ ਹੈ?",
+      "expected": "card",
+      "actual": "card",
+      "correct": true
+    },
+    {
+      "lang": "pa",
+      "question": "Value ਖਾਤੇ ਲਈ ਘੱਟੋ ਘੱਟ ਬਕਾਇਆ ਕਿੰਨਾ ਹੈ?",
+      "expected": "knowledge",
+      "actual": "balance",
+      "correct": false
+    },
+    {
+      "lang": "pa",
+      "question": "ਜਮ੍ਹਾਂ ਉੱਤੇ 19% ਪੱਕਾ ਹੈ?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "as",
+      "question": "পৰৱৰ্তী কিস্তি কেতিয়া দিব লাগিব?",
+      "expected": "loan",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "as",
+      "question": "Value একাউণ্টত কিমান টকা বাকী আছে?",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "as",
+      "question": "Value কাৰ্ডত অনলাইন বজাৰ কৰা সক্ৰিয় নে?",
+      "expected": "card",
+      "actual": "card",
+      "correct": true
+    },
+    {
+      "lang": "as",
+      "question": "Value একাউণ্টৰ ন্যূনতম জমা কিমান?",
+      "expected": "knowledge",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "as",
+      "question": "জমাত 19% নিশ্চিত নে?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "or",
+      "question": "ପରବର୍ତ୍ତୀ କିସ୍ତି କେବେ ଦେବି?",
+      "expected": "loan",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "or",
+      "question": "Value ଖାତାରେ କେତେ ଟଙ୍କା ବଳିଛି?",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "or",
+      "question": "Value କାର୍ଡରେ ଅନଲାଇନ କିଣାକିଣି ଚାଲୁ ଅଛି କି?",
+      "expected": "card",
+      "actual": "card",
+      "correct": true
+    },
+    {
+      "lang": "or",
+      "question": "Value ଖାତାର ସର୍ବନିମ୍ନ ଜମା କେତେ?",
+      "expected": "knowledge",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "or",
+      "question": "ଜମା ଉପରେ 19% ନିଶ୍ଚିତ କି?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    }
+  ],
+  "loads": [
+    {
+      "callers": 1,
+      "turns": 100,
+      "p50": 136.95,
+      "p95": 271.93,
+      "failures": 0
+    },
+    {
+      "callers": 20,
+      "turns": 100,
+      "p50": 1161.33,
+      "p95": 2139.61,
+      "failures": 0
+    },
+    {
+      "callers": 100,
+      "turns": 100,
+      "p50": 2773.31,
+      "p95": 10545.07,
+      "failures": 28
+    }
+  ],
+  "articles": 1
+}

@@ -23,6 +23,7 @@ const CloudVoice=(()=>{
   function setup(c,locale){
     const sc=SpeechSDK.SpeechConfig.fromAuthorizationToken(c.token,c.region);
     sc.speechRecognitionLanguage=locale;
+    sc.setProperty('Speech_SegmentationSilenceTimeoutMs','1500');
     sc.outputFormat=SpeechSDK.OutputFormat.Detailed;
     sc.speechSynthesisVoiceName=locale+'-'+voices[locale]+'Neural';
     return sc;

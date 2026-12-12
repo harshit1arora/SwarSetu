@@ -154,6 +154,14 @@ function callDesk() {
   function play(text,language,rate,code=el('lang').value){
     stopAudio();
     cancelMic();
+    // Keep exact values in the transcript and use the caller's locale for speech.
+    const dates=new Intl.DateTimeFormat(language,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+    const rupees=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
+    text=text.replace(/₹(\d+(?:,\d+)*(?:\.\d{1,2})?)/g,(_,v)=>'₹'+rupees.format(Number(v.replaceAll(',',''))))
+      .replace(/\b\d{4}-\d{2}-\d{2}\b/g,value=>{
+      const date=new Date(value);
+      return Number.isNaN(date.getTime())?value:dates.format(date);
+    }).replace(/••••\s*(\d{4})/g,(_,digits)=>digits.split('').join(' '));
     if(call)setPhase('speaking');
     const id=generation;
     const fallback=()=>localPlayback(text,language,rate,id,code);
@@ -240,7 +248,13 @@ function callDesk() {
       controls(true);
       if(requested===select.value)say(s.greeting);else scheduleListening();
       el('hint').textContent='';
-      timer=setInterval(()=>{if(!busy)refresh().catch(()=>el('hint').textContent=ui().again);},900);await refresh();
+      let polling=false;
+      timer=setInterval(async()=>{
+        if(busy||polling||lastStatus?.state!=='pending')return;
+        polling=true;
+        try{await refresh();}catch{el('hint').textContent=ui().again;}finally{polling=false;}
+      },1200);
+      await refresh();
     } catch(e){el('hint').textContent=ui().again;if(!call)controls(false);}
   };
   async function turn(text,confidence) {
@@ -290,7 +304,7 @@ function callDesk() {
     try {
       const config=await CloudVoice.ready();
       if(!current())return;
-      if(config.groqSpeech&&['en','hi','mix'].includes(select.value)){
+      if(config.groqSpeech&&Date.now()>=cloudPauseUntil){
         recognition=LocalHindiMic.listen(heard,failed,finish,select.value,showMicLevel);
         setPhase('listen');return;
       }
@@ -305,10 +319,28 @@ function callDesk() {
     }catch{}
     if(!current())return;
     if(!Recognition){failed('unavailable');finish();return;}
-    const r=new Recognition();recognition=r;r.lang=locale();r.continuous=false;r.interimResults=false;
-    r.onresult=e=>{const result=e.results[e.resultIndex||0];if(result?.isFinal)heard(result[0].transcript,result[0].confidence||undefined);};
-    r.onerror=e=>failed(e.error);
-    r.onend=finish;
+    const r=new Recognition();
+    recognition=r;r.lang=locale();r.continuous=true;r.interimResults=true;
+    let silence,words='',confidence;
+    r.onresult=e=>{
+      if(!current())return;
+      clearTimeout(silence);
+      let partial='';
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const result=e.results[i],best=result[0];
+        if(result.isFinal){
+          words+=' '+best.transcript;
+          if(best.confidence>0)confidence=Math.min(confidence??1,best.confidence);
+        }else partial+=best.transcript;
+      }
+      if(!partial&&words)silence=setTimeout(()=>{if(current())r.stop();},1500);
+    };
+    r.onerror=e=>{words='';clearTimeout(silence);failed(e.error);};
+    r.onend=()=>{
+      clearTimeout(silence);
+      if(words&&current())heard(words.trim(),confidence);
+      finish();
+    };
     try{r.start();setPhase('listen');if(test)target.textContent=ui().listen;}catch{failed('unavailable');finish();}
   }
   el('end').onclick=async()=>{

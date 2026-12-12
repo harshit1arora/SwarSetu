@@ -5,6 +5,7 @@ import os
 import followups
 import regional_routing
 import assistant_tools
+import grounding
 import chats
 import storage
 from neural_voice import render_recording
@@ -15,7 +16,8 @@ import secrets
 import sqlite3
 import time
 from contextlib import closing
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer as BaseHTTPServer
+
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -29,8 +31,30 @@ token = secrets.token_urlsafe
 
 LANGUAGES=json.loads((ROOT/'languages.json').read_text(encoding='utf8'))
 
+class ThreadingHTTPServer(BaseHTTPServer):
+    request_queue_size = 256
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Keep the WAL open between turns so each HTTP request does not force
+        # a last-connection checkpoint. Workers still have isolated transactions.
+        self.anchor = None
+        if not os.getenv("DATABASE_URL"):
+            self.anchor = sqlite3.connect(DB, check_same_thread=False)
+            self.anchor.row_factory = sqlite3.Row
+            self.anchor.execute("SELECT count(*) FROM sqlite_master").fetchone()
+
+    def server_close(self):
+        super().server_close()
+        if getattr(self,"anchor",None):
+            self.anchor.close()
+            self.anchor = None
+
+
 def init():
     with closing(storage.connect(DB)) as db:
+        if isinstance(db, sqlite3.Connection):
+            db.execute("PRAGMA journal_mode=WAL")
         storage.begin_write(db)
         chats.create_tables(db)
         db.executescript("""
@@ -213,6 +237,8 @@ def api(db, path, a):
             update(misses=0)
             return answer(detail, lang)
         return dict(intent='clarify', text=pack['agentHelp'])
+    if grounding.general(t,lang) and re.search(r"minimum|interest|loan|senior|%|annual|guarantee|न्यूनतम|ब्याज", t):
+        return dict(intent="clarify",text=pack["agentHelp"])
     tool=assistant_tools.pick(t)
     if tool=="deny":
         return dict(intent="denied",text=pack['tools']['denied'])
@@ -427,8 +453,8 @@ class Handler(BaseHTTPRequestHandler):
                 if pcm is None:raise ValueError('Recording unavailable.')
                 self.public_audio=any(card.get(code)==text for card in CARDS.values()) or text==LANGUAGES[code].get('sample')
                 return self.send(200,pcm,'audio/wav')
-            with closing(storage.connect(DB)) as db, db:
-                storage.begin_write(db)
+            scoped = not self.path.startswith('/api/account/') and self.path[5:] not in ('inbox','case-update')
+            with storage.request_transaction(DB, self.owner if scoped else None, getattr(self.server,'anchor',None)) as db:
                 if self.path.startswith('/api/account/'):
                     result,cookie=account(db,self.path.split('/')[-1],a,self.headers.get('Cookie',''))
                 elif self.path[5:] in ('inbox','case-update'):
@@ -440,11 +466,11 @@ class Handler(BaseHTTPRequestHandler):
             code=400 if 'error' in result else 200
         except PermissionError as exc:
             result,code=dict(error=str(exc)),403
-        except sqlite3.DatabaseError:
+        except storage.DATABASE_ERRORS:
             result,code=dict(error="Storage is unavailable. The request could not be completed."),503
         except (ValueError,TypeError) as exc:
             result,code=dict(error=str(exc)),400
-        if code>=400 and self.path in ('/api/approve','/api/turn','/api/decline','/api/retry') and isinstance(a,dict):
+        if 400<=code<500 and self.path in ('/api/approve','/api/turn','/api/decline','/api/retry') and isinstance(a,dict):
             # Log an owned failure after rollback; never serialize caller input or credentials.
             try:
                 with closing(storage.connect(DB)) as audit_db,audit_db:
@@ -453,7 +479,7 @@ class Handler(BaseHTTPRequestHandler):
                     row=audit_db.execute("""SELECT c.id FROM calls c JOIN chats h ON h.id=c.id
                         WHERE h.owner=? AND (c.id=? OR c.session=?)""",(owner,a.get('call'),a.get('session'))).fetchone()
                     if row:chats.judge_bank.event(audit_db,row[0],'request failed',self.path.split('/')[-1]+' · '+str(code))
-            except sqlite3.DatabaseError:pass
+            except storage.DATABASE_ERRORS:pass
         self.send(code,json.dumps(result).encode(),'application/json',cookie)
 if __name__=='__main__':
     parser=argparse.ArgumentParser()

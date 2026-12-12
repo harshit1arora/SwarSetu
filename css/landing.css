@@ -617,3 +617,6 @@ body.home #site-nav.scroll-away:not(:has(:focus-visible)) {translate:0 calc(-100
 .conversation-panel:has(#voice-wave:not([hidden])) #log {
   padding-bottom:54px;scroll-padding-bottom:54px;box-sizing:border-box
 }
+.trust-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.trust-metrics div {padding:14px;border:1px solid var(--line);border-radius:16px}
+.trust-metrics dd {margin:6px 0 0;font-size:1.4rem;font-weight:650}

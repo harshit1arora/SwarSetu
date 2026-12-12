@@ -62,7 +62,7 @@ def install(app):
             if not server.account(db, "profile", {}, request.headers.get("Cookie", ""))[0]["name"]:
                 return jsonify(error="Sign in first"), 403
         lang = request.args.get("lang")
-        if lang not in ("hi", "en", "mix"):
+        if lang not in server.LANGUAGES:
             return jsonify(error="Unknown language"), 400
         request.max_content_length = 964096
         if request.mimetype != "application/octet-stream":
@@ -74,7 +74,7 @@ def install(app):
         with wave.open(audio, "wb") as writer:
             writer.setparams((1, 2, 16000, 0, "NONE", ""))
             writer.writeframes(pcm)
-        data = {"model": "whisper-large-v3", "temperature": "0"}
+        data = {"model": "whisper-large-v3", "temperature": "0", "response_format": "verbose_json"}
         data["language"] = "hi" if lang == "mix" else lang
         if lang == "mix":
             data["prompt"] = "हिंदी और English में बैंकिंग बातचीत। शब्दावली: EMI, due date, balance, instalment, debit card."
@@ -84,7 +84,15 @@ def install(app):
                 files={"file": ("turn.wav", audio.getvalue(), "audio/wav")},
                 data=data, timeout=(3, 12))
             result.raise_for_status()
-            return jsonify(text=result.json()["text"]), 200, {"Cache-Control": "no-store"}
+            payload = result.json()
+            segments = payload.get("segments") or []
+            # Treat likely silence or repeated, low likelihood speech as uncertain.
+            uncertain = any(s.get("no_speech_prob",0)>0.65 or s.get("avg_logprob",0)<-1.0
+                            or s.get("compression_ratio",0)>2.4 for s in segments)
+            response = {"text":payload["text"].strip()}
+            if uncertain:
+                response["confidence"] = 0
+            return jsonify(response), 200, {"Cache-Control": "no-store"}
         except (requests.RequestException, KeyError, ValueError):
             return jsonify(error="Speech recognition unavailable"), 503
 

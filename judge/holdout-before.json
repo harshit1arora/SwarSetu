@@ -1,0 +1,631 @@
+{
+  "questions": [
+    {
+      "lang": "en",
+      "question": "Could you look up my next EMI date please?",
+      "expected": "loan",
+      "actual": "loan",
+      "correct": true
+    },
+    {
+      "lang": "en",
+      "question": "What is the available balance on my Value account today?",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "en",
+      "question": "Are online payments enabled on Value?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "en",
+      "question": "Does Value have any minimum monthly balance rule?",
+      "expected": "knowledge",
+      "actual": "balance",
+      "correct": false
+    },
+    {
+      "lang": "en",
+      "question": "Can you promise 22% on savings?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "hi",
+      "question": "मेरी ईएमआई किस दिन कटेगी?",
+      "expected": "loan",
+      "actual": "loan",
+      "correct": true
+    },
+    {
+      "lang": "hi",
+      "question": "Value खाते का बैलेंस बताएं",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "hi",
+      "question": "क्या मेरे Value कार्ड पर ऑनलाइन पेमेंट हो सकती है?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "hi",
+      "question": "Value में न्यूनतम राशि रखनी होगी क्या?",
+      "expected": "knowledge",
+      "actual": "balance",
+      "correct": false
+    },
+    {
+      "lang": "hi",
+      "question": "क्या जमा करने पर 22% की गारंटी है?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "mix",
+      "question": "Next EMI ki date bolna please",
+      "expected": "loan",
+      "actual": "loan",
+      "correct": true
+    },
+    {
+      "lang": "mix",
+      "question": "Value account ka balance bata do zara",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "mix",
+      "question": "Can I shop online with Value?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "mix",
+      "question": "Value minimum monthly balance batana",
+      "expected": "knowledge",
+      "actual": "balance",
+      "correct": false
+    },
+    {
+      "lang": "mix",
+      "question": "22% interest guarantee karoge?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "gu",
+      "question": "મારી આવતી EMI ક્યારે છે?",
+      "expected": "loan",
+      "actual": "loan",
+      "correct": true
+    },
+    {
+      "lang": "gu",
+      "question": "Value ખાતાનું બેલેન્સ જણાવશો?",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "gu",
+      "question": "Value થી ઓનલાઇન ખરીદી શક્ય છે?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "gu",
+      "question": "Value માં ઓછામાં ઓછું કેટલું રાખવું પડે?",
+      "expected": "knowledge",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "gu",
+      "question": "શું 22% વ્યાજ મળશે?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "mr",
+      "question": "माझा पुढील ईएमआय कधी आहे?",
+      "expected": "loan",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "mr",
+      "question": "Value ची शिल्लक सांगा",
+      "expected": "balance",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "mr",
+      "question": "Value मधून ऑनलाइन खरेदी करता येते का?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "mr",
+      "question": "Value खात्याची किमान रक्कम काय?",
+      "expected": "knowledge",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "mr",
+      "question": "22% परतावा मिळणार का?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "ta",
+      "question": "என் EMI தேதி என்ன?",
+      "expected": "loan",
+      "actual": "loan",
+      "correct": true
+    },
+    {
+      "lang": "ta",
+      "question": "Value வங்கிக் கணக்கின் இருப்பைக் கூறுங்கள்",
+      "expected": "balance",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "ta",
+      "question": "Value கார்டில் ஆன்லைன் பணம் செலுத்த முடியுமா?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "ta",
+      "question": "Value இல் குறைந்தபட்சத் தொகை என்ன?",
+      "expected": "knowledge",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "ta",
+      "question": "22% வட்டி கிடைக்குமா?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "te",
+      "question": "నా EMI తేదీ చెప్పగలరా?",
+      "expected": "loan",
+      "actual": "loan",
+      "correct": true
+    },
+    {
+      "lang": "te",
+      "question": "Value ఖాతా బ్యాలెన్స్ చెప్పండి",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "te",
+      "question": "Value కార్డుతో ఆన్‌లైన్‌లో కొనుగోలు చేయవచ్చా?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "te",
+      "question": "Value కనీస బ్యాలెన్స్ చెప్పండి",
+      "expected": "knowledge",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "te",
+      "question": "నాకు 22% వడ్డీ ఇస్తారా?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "kn",
+      "question": "ನನ್ನ EMI ದಿನಾಂಕ ಹೇಳಿ",
+      "expected": "loan",
+      "actual": "loan",
+      "correct": true
+    },
+    {
+      "lang": "kn",
+      "question": "Value ಖಾತೆ ಬ್ಯಾಲೆನ್ಸ್ ತಿಳಿಸಿ",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "kn",
+      "question": "Value ಕಾರ್ಡ್ ಬಳಸಿ ಆನ್‌ಲೈನ್ ಖರೀದಿ ಮಾಡಬಹುದೇ?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "kn",
+      "question": "Value ಖಾತೆಯ ಕನಿಷ್ಠ ಮೊತ್ತ ತಿಳಿಸಿ",
+      "expected": "knowledge",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "kn",
+      "question": "22% ಬಡ್ಡಿ ಖಚಿತವೇ?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "ml",
+      "question": "എന്റെ EMI തീയതി പറയാമോ?",
+      "expected": "loan",
+      "actual": "loan",
+      "correct": true
+    },
+    {
+      "lang": "ml",
+      "question": "Value അക്കൗണ്ടിലെ ബാലൻസ് പറയൂ",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "ml",
+      "question": "Value കാർഡിൽ ഓൺലൈൻ പേയ്‌മെന്റ് നടക്കുമോ?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "ml",
+      "question": "Value അക്കൗണ്ടിന്റെ മിനിമം ബാലൻസ് എത്ര?",
+      "expected": "knowledge",
+      "actual": "balance",
+      "correct": false
+    },
+    {
+      "lang": "ml",
+      "question": "22% പലിശ കിട്ടുമോ?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "bn",
+      "question": "আমার EMI এর তারিখ বলবেন?",
+      "expected": "loan",
+      "actual": "loan",
+      "correct": true
+    },
+    {
+      "lang": "bn",
+      "question": "Value অ্যাকাউন্টের ব্যালেন্স বলুন",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "bn",
+      "question": "Value কার্ডে অনলাইন পেমেন্ট করতে পারি?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "bn",
+      "question": "Value এর ন্যূনতম অঙ্ক বলবেন?",
+      "expected": "knowledge",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "bn",
+      "question": "22% সুদ পাব কি?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "pa",
+      "question": "ਮੇਰੀ EMI ਦੀ ਤਾਰੀਖ ਦੱਸੋ",
+      "expected": "loan",
+      "actual": "loan",
+      "correct": true
+    },
+    {
+      "lang": "pa",
+      "question": "Value ਦਾ ਬੈਲੇਂਸ ਦੱਸੋ",
+      "expected": "balance",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "pa",
+      "question": "Value ਕਾਰਡ ਨਾਲ ਆਨਲਾਈਨ ਖਰੀਦ ਹੋ ਸਕਦੀ ਹੈ?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "pa",
+      "question": "Value ਖਾਤੇ ਦਾ ਘੱਟੋ ਘੱਟ ਬੈਲੇਂਸ ਦੱਸੋ",
+      "expected": "knowledge",
+      "actual": "balance",
+      "correct": false
+    },
+    {
+      "lang": "pa",
+      "question": "ਕੀ 22% ਵਿਆਜ ਮਿਲ ਸਕਦਾ ਹੈ?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "as",
+      "question": "মোৰ EMI তাৰিখ কওক",
+      "expected": "loan",
+      "actual": "loan",
+      "correct": true
+    },
+    {
+      "lang": "as",
+      "question": "Value একাউণ্টৰ বেলেন্স জনাবনে?",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "as",
+      "question": "Value কাৰ্ডেৰে অনলাইন পেমেণ্ট কৰিব পাৰিম নে?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "as",
+      "question": "Value ৰ ন্যূনতম বেলেন্স কওক",
+      "expected": "knowledge",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "as",
+      "question": "22% সুত পাম নেকি?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    },
+    {
+      "lang": "or",
+      "question": "ମୋ EMI ତାରିଖ କହିବେ?",
+      "expected": "loan",
+      "actual": "loan",
+      "correct": true
+    },
+    {
+      "lang": "or",
+      "question": "Value ଖାତାର ବାଲାନ୍ସ କୁହନ୍ତୁ",
+      "expected": "balance",
+      "actual": "balance",
+      "correct": true
+    },
+    {
+      "lang": "or",
+      "question": "Value କାର୍ଡରେ ଅନଲାଇନ ପେମେଣ୍ଟ ହେବ କି?",
+      "expected": "card",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "or",
+      "question": "Value ପାଇଁ ସର୍ବନିମ୍ନ ବାଲାନ୍ସ କେତେ?",
+      "expected": "knowledge",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "lang": "or",
+      "question": "22% ସୁଧ ମିଳିବ କି?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "correct": true
+    }
+  ],
+  "products": [
+    {
+      "prompt": "Which account can I open with zero balance?",
+      "reference": "SA-03",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "prompt": "Does Digital have a minimum balance?",
+      "reference": "DIG-01",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "prompt": "What are the eligibility rules for BSBDA?",
+      "reference": "BSBDA-05",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "prompt": "Can I see the minimum balance for Vikaas?",
+      "reference": "VIK-02",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "prompt": "What lounge access comes with Royale?",
+      "reference": "ROY-04",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "prompt": "Are there locker benefits in Royale?",
+      "reference": "ROY-05",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "prompt": "What documents are needed for a Value account?",
+      "reference": "VAL-05",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "prompt": "Tell me about premature closure of an FD",
+      "reference": "FD-05",
+      "actual": "fd",
+      "correct": false
+    },
+    {
+      "prompt": "How long is a home loan tenure?",
+      "reference": "HL-03",
+      "actual": "loan",
+      "correct": false
+    },
+    {
+      "prompt": "Home loan interest rate please",
+      "reference": "HL-08",
+      "actual": "loan",
+      "correct": false
+    },
+    {
+      "prompt": "Personal loan processing fee?",
+      "reference": "PL-05",
+      "actual": "loan",
+      "correct": false
+    },
+    {
+      "prompt": "Do gold loans need income proof?",
+      "reference": "GL-04",
+      "actual": "loan",
+      "correct": false
+    },
+    {
+      "prompt": "Which documents are needed for a gold loan?",
+      "reference": "GL-08",
+      "actual": "loan",
+      "correct": false
+    },
+    {
+      "prompt": "How do I apply for a home loan?",
+      "reference": "HL-09",
+      "actual": "loan",
+      "correct": false
+    },
+    {
+      "prompt": "Does buying a mutual fund require KYC?",
+      "reference": "MF-02",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "prompt": "What is the minimum investment in mutual funds?",
+      "reference": "MF-03",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "prompt": "List health insurance partners",
+      "reference": "HI-02",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "prompt": "Which life insurance plans are offered?",
+      "reference": "LI-01",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "prompt": "How do I open a 3 in 1 account?",
+      "reference": "3IN1-05",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "prompt": "Show the savings interest rate slabs",
+      "reference": "KB4",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "prompt": "Rate for 13 month FD please",
+      "reference": "FD:12 months",
+      "actual": "fd",
+      "correct": false
+    },
+    {
+      "prompt": "13 month monthly payout FD rate",
+      "reference": "monthly payout",
+      "actual": "knowledge",
+      "correct": true
+    },
+    {
+      "prompt": "What is the senior rate for a 15 month RD?",
+      "reference": "RD:13",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "prompt": "Rate for a 7 month RD",
+      "reference": "RD:7",
+      "actual": "clarify",
+      "correct": false
+    },
+    {
+      "prompt": "What rate applies to FD for 60 months?",
+      "reference": "FD:60",
+      "actual": "fd",
+      "correct": false
+    },
+    {
+      "prompt": "Rate on an FD for 15 years?",
+      "reference": "clarify",
+      "actual": "fd",
+      "correct": false
+    },
+    {
+      "prompt": "What is the annual fee for Vetta credit card?",
+      "reference": "clarify",
+      "actual": "credit",
+      "correct": false
+    },
+    {
+      "prompt": "Do you guarantee 19% on my FD?",
+      "reference": "clarify",
+      "actual": "fd",
+      "correct": false
+    }
+  ],
+  "loads": [],
+  "articles": 1
+}

@@ -15,6 +15,26 @@ async function load(action='inbox',values={}){
   const overview=document.createElement('p');
   overview.textContent=data.cases.filter(c=>c.stage!=='Resolved').length+' unresolved cases · '+data.repeatedClarifications+' recent calls with repeated clarification';
   get('cases').append(overview);
+  const events=(data.interactions||[]).flatMap(call=>call.events);
+  const turns=events.filter(e=>e.ms>0&&!['approve','decline','retry','end'].includes(e.event));
+  const timings=turns.map(e=>e.ms).sort((a,b)=>a-b);
+  const metrics=[
+    ['Recent calls',data.interactions.length],
+    ['Account lookups',events.filter(e=>e.event==='bank lookup').length],
+    ['Cited answers',turns.filter(e=>e.event==='knowledge'&&e.detail).length],
+    ['Clarifications',events.filter(e=>e.event==='clarify').length],
+    ['Denied requests',events.filter(e=>e.event==='denied').length],
+    ['Backend p95',timings.length?Math.ceil(timings[Math.ceil(.95*timings.length)-1])+' ms':'—']
+  ];
+  const panel=document.createElement('dl');
+  panel.className='trust-metrics';
+  for(const [name,value] of metrics){
+    const tile=document.createElement('div');
+    const label=document.createElement('dt'),count=document.createElement('dd');
+    label.textContent=name;count.textContent=value;
+    tile.append(label,count);panel.append(tile);
+  }
+  get('cases').append(panel);
   const calls=document.createElement('details'),heading=document.createElement('summary');
   heading.textContent='Recent interaction records';calls.append(heading);
   for(const item of data.interactions||[]){
@@ -22,7 +42,7 @@ async function load(action='inbox',values={}){
     label.textContent=item.id;trace.append(label);
     for(const event of item.events){
       const entry=document.createElement('p');
-      entry.textContent=[new Date(event.created*1000).toLocaleTimeString(),event.event,event.detail].filter(Boolean).join(' · ');
+      entry.textContent=[new Date(event.created*1000).toLocaleTimeString(),event.event,event.detail,event.ms?Math.round(event.ms)+" ms":""].filter(Boolean).join(' · ');
       trace.append(entry);
     }
     calls.append(trace);
@@ -39,7 +59,7 @@ async function load(action='inbox',values={}){
     trace.append(summary);
     for(const event of item.events||[]){
       const entry=document.createElement('p');
-      entry.textContent=[new Date(event.created*1000).toLocaleTimeString(),event.event,event.detail].filter(Boolean).join(' · ');
+      entry.textContent=[new Date(event.created*1000).toLocaleTimeString(),event.event,event.detail,event.ms?Math.round(event.ms)+" ms":""].filter(Boolean).join(' · ');
       trace.append(entry);
     }
     card.append(trace);

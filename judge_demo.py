@@ -107,7 +107,8 @@ def rehearsal_rate_articles(archive):
                   en="For a monthly-payout FD below ₹3 crore, from 12 months and one day to 15 months, the September 1, 2026 table lists 7.06% for resident/NRO and 7.55% for senior citizens.",
                   hi="1 सितंबर 2026 की तालिका में, तीन करोड़ रुपये से कम की मासिक ब्याज वाली एफडी पर, 12 महीने एक दिन से 15 महीने तक, निवासी या एनआरओ के लिए 7.06 प्रतिशत और वरिष्ठ नागरिक के लिए 7.55 प्रतिशत है।",
                   mix="1 September 2026 ke schedule mein, 3 crore se kam ki monthly payout FD par, 12 months 1 day se 15 months tak, resident/NRO rate 7.06 percent aur senior citizen rate 7.55 percent hai.")
-    return [dict(answer, topic="rate:monthly-payout-13-month")]
+    from rehearsal_kb import extract
+    return [dict(answer, topic="rate:monthly-payout-13-month"), *extract(archive)]
 
 
 def reconciliation(data):

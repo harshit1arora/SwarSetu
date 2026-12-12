@@ -1,6 +1,48 @@
 """Postgres connection exposing the small SQL interface used by the sandbox."""
+import atexit
 import os
 import sqlite3
+from contextlib import closing, contextmanager, nullcontext
+from threading import Lock
+import psycopg
+from psycopg_pool import PoolTimeout, TooManyRequests
+
+DATABASE_ERRORS = (sqlite3.DatabaseError, psycopg.Error, PoolTimeout, TooManyRequests)
+
+_pool_lock = Lock()
+_pools = {}
+_writer = Lock()
+
+
+def get_pool(url):
+    from psycopg.rows import class_row
+    from psycopg_pool import ConnectionPool
+    with _pool_lock:
+        if url not in _pools:
+            _pools[url] = ConnectionPool(
+                url, min_size=0, max_size=int(os.getenv("SWARSETU_POOL_SIZE", "8")),
+                timeout=10, max_waiting=128, max_idle=60, open=True,
+                kwargs={"row_factory": class_row(Row), "prepare_threshold": None},
+            )
+            atexit.register(_pools[url].close)
+        return _pools[url]
+
+
+@contextmanager
+def request_transaction(path, owner_for=None, writer=None):
+    # Serialize local SQLite writers before they contend for a filesystem lock.
+    gate = nullcontext() if os.getenv("DATABASE_URL") else _writer
+    with gate, (nullcontext(writer) if writer is not None else closing(connect(path))) as db, db:
+        if isinstance(db, Postgres) and owner_for:
+            # Exclusive maintenance and inbound operations still fence web requests.
+            owner = owner_for(db)
+            if not owner:
+                raise PermissionError("Sign in first.")
+            db.execute("SELECT pg_advisory_xact_lock_shared(793887201) AS fence, "
+                       "pg_advisory_xact_lock(101,hashtext(?)) AS locked", (owner,))
+        else:
+            begin_write(db)
+        yield db
 
 
 def connect(path):
@@ -9,7 +51,9 @@ def connect(path):
         return Postgres(url)
     if os.environ.get("VERCEL"):
         raise RuntimeError("Configure DATABASE_URL before serving requests")
-    return sqlite3.connect(path, timeout=8)
+    db = sqlite3.connect(path, timeout=8)
+    db.row_factory = sqlite3.Row
+    return db
 
 
 class Row(dict):
@@ -21,12 +65,11 @@ class Row(dict):
 
 class Postgres:
     def __init__(self, url):
-        import psycopg
-        from psycopg.rows import class_row
-        self.connection = psycopg.connect(url, row_factory=class_row(Row), prepare_threshold=None)
+        self.pool = get_pool(url)
+        self.connection = self.pool.getconn()
 
     def execute(self, sql, params=()):
-        return self.connection.execute(sql.replace("?", "%s"), params)
+        return self.connection.execute(sql.replace("?", "%s"), params or None)
 
     def executemany(self, sql, params):
         with self.connection.cursor() as cursor:
@@ -43,13 +86,21 @@ class Postgres:
         self.connection.commit()
 
     def close(self):
-        self.connection.close()
+        if self.connection is not None:
+            connection, self.connection = self.connection, None
+            try:
+                connection.rollback()
+            finally:
+                self.pool.putconn(connection)
 
     def __enter__(self):
         return self
 
     def __exit__(self, *exc):
-        self.connection.__exit__(*exc)
+        if exc[0] is None:
+            self.connection.commit()
+        else:
+            self.connection.rollback()
 
 
 def begin_write(db):
