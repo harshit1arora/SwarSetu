@@ -627,3 +627,13 @@ dialog.phone-check::backdrop {background:#14100db3}
 .phone-check :is(input,button) {width:100%;min-height:44px;font-size:1rem}
 .phone-check [hidden] {display:none!important}
 .phone-check h2 {font-size:1.5rem;letter-spacing:normal}
+
+body.auth-page .account-inner [hidden] {display:none!important}
+body.auth-page #sms-toggle {
+  width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:9px;
+  padding:9px 14px;margin:0 0 12px;border:1px solid var(--line);border-radius:999px;
+  color:var(--ink);background:transparent;font-weight:600;
+}
+body.auth-page #sms-toggle:is(:hover,:focus-visible,[aria-expanded=true]) {border-color:currentColor}
+body.auth-page #sms-login p {font-size:.9rem;margin:0}
+body.auth-page #sms-login p:empty {display:none}

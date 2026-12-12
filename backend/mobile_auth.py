@@ -104,6 +104,67 @@ def install(app):
         if not limit(("auth:" if auth else "web:")+ip,35 if auth else 360,60):
             return jsonify(error="Too many requests. Please wait a minute."),429
 
+    @app.post("/api/mobile/login/<action>")
+    def sms_login(action):
+        origin=os.getenv("PUBLIC_ORIGIN") or request.host_url.rstrip("/")
+        if request.headers.get("Origin") != origin:
+            return jsonify(error="Invalid origin"),403
+        enabled=(os.getenv("SMS_PROVIDER")=="msg91" and len(os.getenv("SWARSETU_PHONE_KEY",""))>=32
+                 and all(os.getenv(k) for k in ("MSG91_WIDGET_ID","MSG91_WIDGET_TOKEN","MSG91_AUTH_KEY")))
+        if action=="status":
+            return jsonify(enabled=enabled)
+        if not enabled:
+            return jsonify(error="SMS sign-in unavailable."),503
+        data=request.get_json(silent=True)
+        if not isinstance(data,dict) or action not in ("send","verify"):
+            return jsonify(error="Invalid request."),400
+        phone=str(data.get("phone","")).strip()
+        if not re.fullmatch(r"\+91[6-9][0-9]{9}",phone):
+            return jsonify(error="Enter a valid Indian mobile number."),400
+        number=step_up.phone_id("sms-login",phone)
+        secure=bool(request.is_secure or origin.startswith("https://") or os.getenv("VERCEL"))
+        if action=="send":
+            if not limit("sms-login:"+number,1,60) or not limit("sms-hour:"+number,5,3600):
+                return jsonify(error="Please wait before requesting another code."),429
+            nonce=secrets.token_urlsafe(32)
+            with closing(storage.connect(server.DB)) as db,db:
+                storage.begin_write(db)
+                db.execute("DELETE FROM sms_logins WHERE started<=?",(time.time()-180,))
+                db.execute("INSERT INTO sms_logins VALUES(?,?,?)",(step_up.digest(nonce),number,time.time()))
+            response=jsonify(widgetId=os.environ["MSG91_WIDGET_ID"],tokenAuth=os.environ["MSG91_WIDGET_TOKEN"])
+            response.set_cookie("sw_otp",nonce,max_age=180,httponly=True,secure=secure,samesite="Strict",path="/api/mobile/login")
+            return response
+        challenge=step_up.digest(request.cookies.get("sw_otp",""))
+        with closing(storage.connect(server.DB)) as db:
+            row=db.execute("SELECT started FROM sms_logins WHERE challenge=? AND number_hash=? AND started>?",
+                           (challenge,number,time.time()-180)).fetchone()
+        if not row or not limit("sms-check:"+challenge,4,180):
+            return jsonify(error="Request a new code."),400
+        proof=data.get("proof")
+        try:
+            widget_verify(phone,proof)
+            step_up.verify_freshness(row[0],proof)
+            with closing(storage.connect(server.DB)) as db,db:
+                storage.begin_write(db)
+                if not db.execute("""DELETE FROM sms_logins WHERE challenge=? AND number_hash=?
+                    AND started>? RETURNING challenge""",(challenge,number,time.time()-180)).fetchone():
+                    raise ValueError("Request a new code.")
+                step_up.remember(db,proof)
+                # The suffix only narrows the search. Require one full keyed match.
+                rows=db.execute("""SELECT p.owner,b.fingerprint FROM phone_checks p
+                    JOIN phone_bindings b ON b.owner=p.owner WHERE p.suffix=? AND p.verified IS NOT NULL""",
+                    (phone[-4:],))
+                matches=[r[0] for r in rows if secrets.compare_digest(r[1],step_up.phone_id(r[0],phone))]
+                if len(matches)!=1 or matches[0].lower()=="swarsetu123":
+                    return jsonify(error="Sign in with Google or password and verify your mobile in Profile."),400
+                _,cookie=server.issue_session(db,matches[0],step_up.digest(request.cookies.get("sw_session","")))
+            response=jsonify(ok=True)
+            response.headers["Set-Cookie"]=cookie+("; Secure" if secure else "")
+            response.delete_cookie("sw_otp",path="/api/mobile/login")
+            return response
+        except ValueError as exc:
+            return jsonify(error=str(exc)),400
+
     @app.post("/api/mobile/wallet/<action>")
     def wallet_phone(action):
         if request.headers.get("Origin") not in (None,os.getenv("PUBLIC_ORIGIN") or request.host_url.rstrip("/")):

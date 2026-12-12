@@ -60,6 +60,7 @@ def init():
         db.executescript("""
         CREATE TABLE IF NOT EXISTS limits(bucket TEXT PRIMARY KEY, hits INTEGER, expires REAL);
         CREATE TABLE IF NOT EXISTS phone_checks(owner TEXT PRIMARY KEY, challenge TEXT, expires REAL, suffix TEXT, verified REAL);
+        CREATE INDEX IF NOT EXISTS phone_suffix ON phone_checks(suffix);
         CREATE TABLE IF NOT EXISTS mobile_users(phone TEXT PRIMARY KEY, owner TEXT UNIQUE, salt BLOB, digest BLOB);
         CREATE TABLE IF NOT EXISTS phone_auth(sid TEXT PRIMARY KEY, phone TEXT, lang TEXT, phase TEXT, expires REAL);
         CREATE TABLE IF NOT EXISTS operator_access(key TEXT PRIMARY KEY);

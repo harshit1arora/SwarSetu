@@ -16,6 +16,9 @@ def required():
 def schema(db):
     db.executescript("""
         CREATE TABLE IF NOT EXISTS phone_bindings(owner TEXT PRIMARY KEY, fingerprint TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS sms_logins(
+            challenge TEXT PRIMARY KEY, number_hash TEXT NOT NULL, started REAL NOT NULL);
+        CREATE INDEX IF NOT EXISTS sms_login_age ON sms_logins(started);
         CREATE TABLE IF NOT EXISTS wallet_checks(
             owner TEXT PRIMARY KEY, binding TEXT NOT NULL, started REAL NOT NULL,
             expires REAL NOT NULL, grant_hash TEXT);
@@ -110,7 +113,7 @@ def remember(db,proof):
         raise ValueError("Code already used.")
 
 
-def finish(db,owner,key,started,proof):
+def verify_freshness(started,proof):
     # Only parse claims after MSG91 has validated this exact token and phone.
     try:
         payload=proof.split('.')[1]
@@ -119,6 +122,10 @@ def finish(db,owner,key,started,proof):
             raise ValueError
     except (ValueError,IndexError,AttributeError,TypeError):
         raise ValueError("Request a fresh verification code.") from None
+
+
+def finish(db,owner,key,started,proof):
+    verify_freshness(started,proof)
     remember(db,proof)
     grant=secrets.token_urlsafe(32)
     if not db.execute("""UPDATE wallet_checks SET grant_hash=? WHERE owner=? AND binding=?

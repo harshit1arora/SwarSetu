@@ -5,6 +5,13 @@
 <div class="account-panel"><div class="account-inner">
 <div class="switcher" aria-label="Account options"><button id="signin" type="button" aria-pressed="true">Sign in</button><button id="signup" type="button" aria-pressed="false">Sign up</button></div>
 <h2 id="account-title" class="visually-hidden">Sign in</h2>
-<div id="google-auth"></div><div id="google-status" role="status"></div><form id="account-form"><label>Username<input name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_.\-]{3,32}" autocomplete="username"></label>
+<div id="google-auth"></div><div id="google-status" role="status"></div><button type="button" id="sms-toggle" aria-controls="sms-login" aria-expanded="false" hidden>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 18h4"/></svg><span>Log in with OTP</span></button>
+<form id="sms-login" hidden>
+<label><span>Verified mobile number</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" placeholder="+91 98765 43210" required></label>
+<button class="submit-account" type="submit">Send OTP</button>
+<p role="status"></p>
+</form>
+<form id="account-form"><label>Username<input name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_.\-]{3,32}" autocomplete="username"></label>
 <label>Password<input type="password" name="password" minlength="10" maxlength="128" required autocomplete="current-password"></label>
 <button class="submit-account" id="submit-account">Sign in</button><p id="account-message" role="status"></p></form></div></div></main><script src="/account.js"></script></body></html>

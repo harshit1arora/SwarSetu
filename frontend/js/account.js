@@ -1,8 +1,70 @@
 const accountForm=document.querySelector('#account-form');
+const smsToggle=document.getElementById('sms-toggle');
+const smsForm=document.getElementById('sms-login');
+const smsText={
+  en:['Log in with OTP','Use password','Verified mobile number','Send OTP'],
+  hi:['ओटीपी से लॉग इन करें','पासवर्ड इस्तेमाल करें','सत्यापित मोबाइल नंबर','ओटीपी भेजें'],
+  mix:['OTP se login karein','Password use karein','Verified mobile number','OTP bhejein'],
+  gu:['OTP વડે લૉગ ઇન કરો','પાસવર્ડ વાપરો','ચકાસેલો મોબાઇલ નંબર','OTP મોકલો'],
+  mr:['OTP ने लॉग इन करा','पासवर्ड वापरा','पडताळलेला मोबाइल क्रमांक','OTP पाठवा'],
+  ta:['OTP மூலம் உள்நுழையவும்','கடவுச்சொல்லைப் பயன்படுத்தவும்','சரிபார்க்கப்பட்ட கைபேசி எண்','OTP அனுப்பவும்'],
+  te:['OTPతో లాగిన్ అవ్వండి','పాస్‌వర్డ్ వాడండి','ధృవీకరించిన మొబైల్ నంబర్','OTP పంపండి'],
+  kn:['OTP ಮೂಲಕ ಲಾಗಿನ್ ಮಾಡಿ','ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ','ಪರಿಶೀಲಿಸಿದ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ','OTP ಕಳುಹಿಸಿ'],
+  ml:['OTP വഴി ലോഗിൻ ചെയ്യുക','പാസ്‌വേഡ് ഉപയോഗിക്കുക','സ്ഥിരീകരിച്ച മൊബൈൽ നമ്പർ','OTP അയയ്ക്കുക'],
+  bn:['OTP দিয়ে লগ ইন করুন','পাসওয়ার্ড ব্যবহার করুন','যাচাই করা মোবাইল নম্বর','OTP পাঠান'],
+  pa:['OTP ਨਾਲ ਲੌਗ ਇਨ ਕਰੋ','ਪਾਸਵਰਡ ਵਰਤੋ','ਤਸਦੀਕ ਕੀਤਾ ਮੋਬਾਈਲ ਨੰਬਰ','OTP ਭੇਜੋ'],
+  as:['OTP ৰে লগ ইন কৰক','পাছৱৰ্ড ব্যৱহাৰ কৰক','যাচাই কৰা মোবাইল নম্বৰ','OTP পঠাওক'],
+  or:['OTP ଦ୍ୱାରା ଲଗ୍ ଇନ୍ କରନ୍ତୁ','ପାସୱାର୍ଡ ବ୍ୟବହାର କରନ୍ତୁ','ଯାଞ୍ଚ ହୋଇଥିବା ମୋବାଇଲ ନମ୍ବର','OTP ପଠାନ୍ତୁ']
+};
+let smsEnabled=false, smsVersion=0;
+function showSms(active){
+  smsVersion++;
+  const labels=smsText[localStorage.getItem('swarsetu-call-language')]||smsText.en;
+  smsToggle.hidden=!smsEnabled||accountMode!=='signin';
+  smsToggle.setAttribute('aria-expanded',String(active));
+  smsToggle.querySelector('span').textContent=labels[active?1:0];
+  accountForm.hidden=active;
+  smsForm.hidden=!active;
+  smsForm.querySelector('span').textContent=labels[2];
+  smsForm.querySelector('button').textContent=labels[3];
+  smsForm.querySelector('button').disabled=false;
+  smsForm.querySelector('p').textContent='';
+  smsForm.phone.readOnly=false;
+  if(active){accountForm.password.value='';smsForm.phone.focus();}
+}
+async function smsRequest(action,data={}){
+  const response=await fetch('/api/mobile/login/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const result=await response.json();
+  if(!response.ok)throw Error(result.error||'Please try again.');
+  return result;
+}
+smsToggle.onclick=()=>showSms(smsForm.hidden);
+smsRequest('status').then(result=>{smsEnabled=result.enabled;showSms(false);}).catch(()=>{});
+smsForm.onsubmit=async event=>{
+  event.preventDefault();
+  const button=smsForm.querySelector('button'),status=smsForm.querySelector('p');
+  const phone=smsForm.phone.value.replace(/[ ()-]/g,'').replace(/^(?:91)?([6-9][0-9]{9})$/,'+91$1');
+  const version=++smsVersion;
+  button.disabled=smsForm.phone.readOnly=true;
+  status.textContent='';
+  try{
+    const config=await smsRequest('send',{phone});
+    if(version!==smsVersion)return;
+    const proof=await smsWidget(config,phone);
+    if(version!==smsVersion)return;
+    await smsRequest('verify',{phone,proof});
+    location.replace('/desk');
+  }catch(error){
+    if(version===smsVersion)status.textContent=error.message;
+  }finally{
+    if(version===smsVersion)button.disabled=smsForm.phone.readOnly=false;
+  }
+};
 let accountMode='signin';
 for(const mode of ['signin','signup']){
   document.getElementById(mode).onclick=()=>{
     accountMode=mode;
+    showSms(false);
     for(const key of ['signin','signup']) document.getElementById(key).setAttribute('aria-pressed',String(key===mode));
     const create=mode==='signup';
     document.getElementById('account-title').textContent=create?'Create your account':'Welcome back';
