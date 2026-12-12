@@ -48,6 +48,11 @@ class CustomerEnrollment(unittest.TestCase):
         self.assertFalse(policy.needs_otp(self.db,"test"))
         self.assertIsNone(server.chats.step_up.registered(self.db,owner))
 
+    def test_postgres_row(self):
+        from backend.storage import Row
+        self.db.row_factory=lambda cur,values: Row(zip((c[0] for c in cur.description),values))
+        self.test_enroll()
+
     def test_cif_and_expiry(self):
         otp=self.call("customer-otp",phone=self.phone)
         args=dict(phone=self.phone,challenge=otp["challenge"],otp=otp["simulatedOtp"],proof="CIFA",mpin="100100")

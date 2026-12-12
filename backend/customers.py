@@ -86,7 +86,7 @@ def account(db,action,data,session_hash,issue):
     row=db.execute("SELECT customer,display FROM customer_directory WHERE phone=?",(phone,)).fetchone()
     if not row:
         return fail("not a registered customer")
-    cif,name=row
+    cif,name=row[0],row[1]
     paired=db.execute("SELECT owner FROM bank_pair WHERE customer=?",(cif,)).fetchone()
     pin=data.get("mpin")
     if action=="customer-login":
