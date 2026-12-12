@@ -13,7 +13,7 @@ class PhoneProfile(unittest.TestCase):
     def test_verification_keeps_account_and_rejects_replay(self):
         with tempfile.TemporaryDirectory() as root, patch.object(server,'DB',Path(root)/'test.db'), patch.dict(
             os.environ, DATABASE_URL='', PUBLIC_ORIGIN='', SMS_PROVIDER='msg91', MSG91_AUTH_KEY='fixture',
-            MSG91_TEMPLATE_ID='fixture', MSG91_WIDGET_ID='', SWARSETU_LEGACY_MOBILE=''
+            MSG91_TEMPLATE_ID='fixture', MSG91_WIDGET_ID='', SWARSETU_PHONE_KEY='x'*40, SWARSETU_LEGACY_MOBILE=''
         ), patch.object(mobile_auth.requests,'request') as sms:
             server.init()
             app=Flask(__name__)

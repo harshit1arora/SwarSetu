@@ -211,7 +211,7 @@ function callDesk() {
     inlineCard.querySelector('time').textContent=el('clock').textContent;
     const link=inlineCard.querySelector('a');
     link.href='/bank#'+encodeURIComponent(call);
-    link.textContent=ui().review+' ↗';
+    link.textContent=(s.requireOtp?pack().otpButton+' · ':'')+ui().review+' ↗';
   }
   async function refresh(){
     const id=call, epoch=++statusEpoch;if(!id)return;
@@ -363,7 +363,42 @@ function callDesk() {
   window.addEventListener('pagehide',()=>{cancelMic();stopAudio();clearInterval(timer);if(call)fetch('/api/end',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({call}),keepalive:true}).catch(()=>{});});
 }
 function bankApp(){
-  let session,op,selected,signature;
+  let session,op,selected,signature,grant,revision=0,grantTimer;
+  const verifyButton=el('verify-action');
+  const phone=el('registered-phone');
+  function invalidate(){
+    revision++;
+    clearTimeout(grantTimer);
+    grant=null;
+    el('approve').disabled=true;
+    verifyButton.disabled=!selected;
+  }
+  phone.oninput=invalidate;
+  verifyButton.onclick=async()=>{
+    const number=phone.value.trim().replace(/^(?=[6-9][0-9]{9}$)/,'+91');
+    if(!/^\+91[6-9][0-9]{9}$/.test(number)){
+      phone.focus();el('notice').textContent='+91 · '+walletUI().again;return;
+    }
+    invalidate();
+    const version=revision, fields={session,op,card:selected,phone:number};
+    verifyButton.disabled=true;
+    el('notice').textContent='';
+    try{
+      const config=await api('mobile/wallet/send',fields);
+      if(version!==revision)return;
+      const proof=await smsWidget(config,number);
+      if(version!==revision)return;
+      const verified=await api('mobile/wallet/verify',{...fields,proof});
+      if(version!==revision||!verified.grant)return;
+      grant=verified.grant;
+      el('approve').disabled=false;
+      el('notice').textContent='✓ SMS · •••• '+selected;
+      el('approve').focus();
+      grantTimer=setTimeout(()=>{invalidate();el('notice').textContent=walletUI().again;},120000);
+    }catch{
+      if(version===revision){invalidate();el('notice').textContent=walletUI().again;}
+    }
+  };
   const walletPack=()=>SWAR_LANGUAGES[el('site-language').value];
   const walletUI=()=>walletPack().ui;
   function labels(){
@@ -380,12 +415,20 @@ function bankApp(){
     countdown(w.until);
     const next=JSON.stringify(w);if(next===signature)return;signature=next;op=w.op;selected=null;
     el('cards').replaceChildren();const pending=Boolean(w.live&&w.state==='pending');
-    el('approve').disabled=true;el('decline').disabled=!pending;
+    invalidate();
+    el('security').hidden=!pending||!w.requireOtp;
+    el('otp-instructions').textContent=w.bound?language.otpNotice:'';
+    el('otp-fields').hidden=!w.bound;
+    el('enroll-phone').hidden=!!w.bound;
+    el('enroll-phone').textContent=language.otpEnroll+' ↗';
+    el('enroll-phone').href=w.sharedDemo?'/account':'/';
+    verifyButton.textContent=language.otpButton;
+    el('decline').disabled=!pending;
     el('review').textContent=w.operation?[w.operationLabel,'•••• '+w.target,w.receipt].filter(Boolean).join(' · '):w.receipt?(language.ui.blocked+' · •••• '+w.last4+' · '+language.ui.receipt+' '+w.receipt):pending?(language.approval||language.ui.review):stateLabel(w.state,language.ui);
     for(const card of w.cards){
       const label=document.createElement('label'),radio=document.createElement('input');radio.type='radio';radio.name='card';radio.disabled=!pending||!!card.blocked;
       label.append(radio,document.createTextNode(' •••• '+card.last4+' · '+(card.blocked?language.ui.blocked:language.ui.active)));el('cards').append(label);
-      radio.onchange=()=>{selected=card.last4;el('approve').disabled=false;el('review').textContent=w.operation?w.operationLabel+' · •••• '+selected:language.approve?language.approve+' · •••• '+selected+'?':'Approve blocking debit card ending '+selected+'?';};
+      radio.onchange=()=>{selected=card.last4;invalidate();el('notice').textContent='';el('approve').disabled=!!w.requireOtp;el('review').textContent=w.operation?w.operationLabel+' · •••• '+selected:language.approve?language.approve+' · •••• '+selected+'?':'Approve blocking debit card ending '+selected+'?';};
     }
   }
   el('login').onsubmit=async e=>{e.preventDefault();try{
@@ -395,7 +438,7 @@ function bankApp(){
   }catch(e){el('notice').textContent=walletUI().again;}};
   for(const action of ['approve','decline'])el(action).onclick=async()=>{
     el('approve').disabled=el('decline').disabled=true;
-    try{const result=await api(action,{session,op,card:selected});el('notice').textContent=result.operation|| (action==='approve'?walletUI().blocked:walletUI().same);}
+    try{const result=await api(action,{session,op,card:selected,grant});el('notice').textContent=result.operation|| (action==='approve'?walletUI().blocked:walletUI().same);}
     catch(e){el('notice').textContent=walletUI().again;}
     signature=null;await refresh();
   };

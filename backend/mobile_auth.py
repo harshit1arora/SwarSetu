@@ -12,7 +12,7 @@ from twilio.http.http_client import TwilioHttpClient
 from twilio.rest import Client
 from twilio.base.exceptions import TwilioException
 import server
-from backend import storage
+from backend import storage, step_up
 
 def limit(key,maximum,seconds):
     digest=hashlib.sha256(key.encode()).hexdigest()
@@ -104,6 +104,42 @@ def install(app):
         if not limit(("auth:" if auth else "web:")+ip,35 if auth else 360,60):
             return jsonify(error="Too many requests. Please wait a minute."),429
 
+    @app.post("/api/mobile/wallet/<action>")
+    def wallet_phone(action):
+        if request.headers.get("Origin") not in (None,os.getenv("PUBLIC_ORIGIN") or request.host_url.rstrip("/")):
+            return jsonify(error="Invalid origin"),403
+        data=request.get_json(silent=True)
+        if not isinstance(data,dict) or action not in ("send","verify"):
+            return jsonify(error="Invalid request"),400
+        if not all(os.getenv(k) for k in ("MSG91_WIDGET_ID","MSG91_WIDGET_TOKEN","MSG91_AUTH_KEY")):
+            return jsonify(error="Verification unavailable."),503
+        cookie=request.headers.get("Cookie","")
+        login=server.session_cookie(cookie)
+        phone=str(data.get("phone","")).strip()
+        try:
+            with closing(storage.connect(server.DB)) as db:
+                owner=server.account(db,"profile",{},cookie)[0]["name"]
+                if not owner or owner.lower()=="swarsetu123":
+                    return jsonify(error="Sign into a personal account."),403
+                key,until=step_up.pending(db,owner,login,data,phone)
+                if action=="verify":
+                    started=step_up.challenge(db,owner,key)
+            if not limit("wallet-"+action+":"+owner,3 if action=="send" else 6,600):
+                return jsonify(error="Too many attempts."),429
+            if action=="verify":
+                widget_verify(phone,data.get("proof"))
+            with closing(storage.connect(server.DB)) as db,db:
+                storage.begin_write(db)
+                if server.account(db,"profile",{},cookie)[0]["name"]!=owner:
+                    return jsonify(error="Session expired."),403
+                key,until=step_up.pending(db,owner,login,data,phone)
+                if action=="send":
+                    step_up.begin(db,owner,key,until)
+                    return jsonify(widgetId=os.environ["MSG91_WIDGET_ID"],tokenAuth=os.environ["MSG91_WIDGET_TOKEN"])
+                return jsonify(grant=step_up.finish(db,owner,key,started,data["proof"]))
+        except ValueError as exc:
+            return jsonify(error=str(exc)),400
+
     @app.post("/api/mobile/profile/<action>")
     def profile_phone(action):
         if request.headers.get("Origin") not in (None,os.getenv("PUBLIC_ORIGIN") or request.host_url.rstrip("/")):
@@ -117,8 +153,9 @@ def install(app):
             if not owner or owner.lower()=="swarsetu123":
                 return jsonify(enabled=False),403
             row=db.execute("SELECT challenge,expires,suffix FROM phone_checks WHERE owner=?",(owner,)).fetchone()
+            bound=bool(step_up.registered(db,owner))
         if action=="status":
-            return jsonify(enabled=True,widget=widget,suffix=row[2] if row else None)
+            return jsonify(enabled=True,widget=widget,bound=bound,suffix=row[2] if row else None)
         data=request.get_json(silent=True)
         if not isinstance(data,dict) or action not in ("send","verify"):
             return jsonify(error="Invalid request"),400
@@ -127,6 +164,9 @@ def install(app):
             return jsonify(error="Enter a valid Indian mobile number with +91."),400
         challenge=hashlib.sha256((request.cookies.get("sw_session","")+":"+phone).encode()).hexdigest()
         try:
+            if step_up.required():
+                with closing(storage.connect(server.DB)) as db:
+                    step_up.check_number(db,owner,phone,enrollment=True)
             if action=="send":
                 if not limit("profile-send:"+owner,3,600):
                     return jsonify(error="Try again in ten minutes."),429
@@ -153,6 +193,10 @@ def install(app):
                 verify(phone,str(data.get("otp","")))
             with closing(storage.connect(server.DB)) as db,db:
                 storage.begin_write(db)
+                if step_up.required():
+                    step_up.bind_number(db,owner,phone)
+                    if widget:
+                        step_up.remember(db,data["proof"])
                 if not db.execute("""UPDATE phone_checks SET challenge=NULL,expires=NULL,suffix=?,verified=?
                     WHERE owner=? AND challenge=? AND expires>? RETURNING owner""",
                     (phone[-4:],time.time(),owner,challenge,time.time())).fetchone():

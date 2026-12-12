@@ -192,18 +192,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-async function installPhoneVerification(profile) {
-  async function api(action, data={}) {
-    const response=await fetch('/api/mobile/profile/'+action,{
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)
-    });
-    const result=await response.json();
-    if(!response.ok)throw Error(result.error || 'Verification unavailable.');
-    return result;
-  }
-  const state=await api('status');
-  function widget(config,number){
-    return new Promise((resolve,reject)=>{
+function smsWidget(config,number){
+  return new Promise((resolve,reject)=>{
       const fail=()=>reject(Error('SMS verification did not finish. Please retry.'));
       const start=()=>window.initSendOTP({...config,identifier:number.slice(1),exposeMethods:false,
         success:data=>resolve(data.message),failure:fail});
@@ -215,18 +205,30 @@ async function installPhoneVerification(profile) {
       document.head.append(sdk);
     });
   }
+
+async function installPhoneVerification(profile) {
+  async function api(action, data={}) {
+    const response=await fetch('/api/mobile/profile/'+action,{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)
+    });
+    const result=await response.json();
+    if(!response.ok)throw Error(result.error || 'Verification unavailable.');
+    return result;
+  }
+  const state=await api('status');
   if(!state.enabled)return;
   const trigger=document.createElement('button');
   trigger.type='button';
   const label=suffix=>trigger.textContent=suffix?'Verified •••• '+suffix:'Verify mobile';
   label(state.suffix);
+  if(state.suffix&&!state.bound)trigger.textContent='Reverify •••• '+state.suffix;
   profile.querySelector('.profile-options small').before(trigger);
   const dialog=document.createElement('dialog');
   dialog.className='phone-check';
   dialog.setAttribute('aria-labelledby','phone-title');
   dialog.innerHTML=`<form>
     <h2 id="phone-title">Verify mobile</h2>
-    <p>MSG91 sends a temporary SMS code. Your profile saves the last four digits and verification time. Your login stays the same.</p>
+    <p>MSG91 sends a temporary SMS code. Your profile saves a protected mobile number fingerprint, the last four digits and verification time. Your login stays the same.</p>
     <label>Indian mobile number<input name="phone" type="tel" autocomplete="tel" value="+91" required pattern="[+]91[6-9][0-9]{9}"></label>
     <label hidden>Six-digit code<input name="otp" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required disabled></label>
     <div role="status"></div>
@@ -261,7 +263,7 @@ async function installPhoneVerification(profile) {
         const number=phone.value;
         dialog.close();
         profile.querySelector('[role=status]').textContent='';
-        const proof=await widget(result,number);
+        const proof=await smsWidget(result,number);
         const verified=await api('verify',{phone:number,proof});
         label(verified.suffix);
         profile.open=true;

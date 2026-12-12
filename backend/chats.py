@@ -1,5 +1,5 @@
 """Account-owned, append-only chat transcripts for the local sandbox."""
-from backend import judge_bank
+from backend import judge_bank, step_up
 import re
 import time
 import hashlib
@@ -8,6 +8,7 @@ import secrets
 
 def create_tables(db):
     judge_bank.schema(db)
+    step_up.schema(db)
     db.executescript("""
         CREATE TABLE IF NOT EXISTS phone_pairs(chat TEXT PRIMARY KEY, digest TEXT UNIQUE, expires REAL,
             sid TEXT UNIQUE, next_step TEXT, last_step TEXT, response TEXT);
@@ -24,7 +25,7 @@ def record(db,chat,role,text,source=None,url=None):
     db.execute('INSERT INTO messages(chat,role,body,source,url,created) VALUES(?,?,?,?,?,?)',
                (chat,role,text,source,url,time.time()))
 
-def dispatch(db,action,data,owner,run,languages):
+def dispatch(db,action,data,owner,run,languages,login=None):
     if action=='history':
         rows=db.execute("""SELECT h.id,h.created,c.lang,c.state,r.operation,
             (SELECT substr(body,1,80) FROM messages WHERE chat=h.id AND role='caller' ORDER BY seq LIMIT 1) AS title
@@ -89,6 +90,8 @@ def dispatch(db,action,data,owner,run,languages):
         return run(db,"login",dict(code=row[0],pin=row[1]))
     previous=None
     if action=='approve':previous=db.execute('SELECT state FROM calls WHERE id=?',(cid,)).fetchone()[0]
+    if action=='approve' and previous!='succeeded' and step_up.required():
+        step_up.consume(db,owner,login,data)
     start=time.perf_counter()
     judge=judge_bank.mode() in judge_bank.DATA_MODES
     if action=='turn':
@@ -124,6 +127,11 @@ def dispatch(db,action,data,owner,run,languages):
         db.execute("INSERT INTO bank_request VALUES(?,?,?,?,?)",(op,cid,old['account'],old['operation'],old['revision']))
     else:result=run(db,action,data)
     if judge and action in ('status','wallet'):judge_bank.details(db,cid,result)
+    if action in ('status','wallet') and result.get('state')=='pending' and step_up.required():
+        result['requireOtp']=True
+        if action=='wallet':
+            result['bound']=bool(step_up.registered(db,owner))
+            result['sharedDemo']=owner.lower()=='swarsetu123'
     if action=='turn' and judge:
         if result.get('intent')=='approval':
             pending=db.execute("SELECT op FROM calls WHERE id=?",(cid,)).fetchone()
@@ -148,6 +156,8 @@ def dispatch(db,action,data,owner,run,languages):
         db.execute("INSERT INTO chat_focus(chat,intent) VALUES(?,?) ON CONFLICT(chat) DO UPDATE SET intent=excluded.intent",
                    (cid,result.pop('_focus', result.get('intent') or '')))
         record(db,cid,'caller',str(data.get('text',''))[:1200])
+        if result.get('intent')=='approval' and step_up.required():
+            result['text']+=' '+languages[lang]['otpNotice']
         record(db,cid,'assistant',result['text'],result.get('source'),result.get('url'))
     elif action=='approve' and previous!='succeeded' and result.get('receipt'):
         db.execute("DELETE FROM chat_focus WHERE chat=?", (cid,))

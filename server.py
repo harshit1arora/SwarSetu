@@ -176,6 +176,7 @@ def api(db, path, a):
     def has(key):
         return regional and any(term in t for term in pack[key].split(','))
     def reply(key, en, hi, mix, **more):
+        if key=="approval": more["intent"]="approval"
         if regional:
             text=pack[key].format(case=more.get('case',''),digits=c['last4'],receipt=c['receipt'])
             return dict(text=text,**more)
@@ -300,6 +301,10 @@ def api(db, path, a):
                      'जी, मैं आपकी मदद कर सकती हूँ। कृपया डेमो बैंकिंग ऐप में साइन इन कीजिए। अपना खोया हुआ कार्ड चुनिए और उसे ब्लॉक करने की पुष्टि कीजिए।', 'जी, मैं help कर सकती हूँ। Please demo banking app में sign in कीजिए। अपना खोया हुआ card चुनिए और block request approve कीजिए।')
     update(misses=c['misses']+1)
     return dict(intent='clarify',text=pack['agentHelp'])
+
+
+def session_cookie(header):
+    return next((p.strip().partition('=')[2] for p in header.split(';') if p.strip().startswith('sw_session=')), '')
 
 
 def account(db, action, data, cookie_header):
@@ -470,7 +475,7 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     owner=self.owner(db)
                     if not owner:raise PermissionError('Sign in first.')
-                    result=chats.dispatch(db,self.path[5:],a,owner,api,LANGUAGES)
+                    result=chats.dispatch(db,self.path[5:],a,owner,api,LANGUAGES,login=session_cookie(self.headers.get('Cookie','')))
             code=400 if 'error' in result else 200
         except PermissionError as exc:
             result,code=dict(error=str(exc)),403
