@@ -8,7 +8,7 @@ async function accountRequest(action, data={}) {
   const nav=document.querySelector('#site-nav');
   if (!nav) {
     document.documentElement.dataset.theme = localStorage.getItem('swarsetu-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    document.addEventListener('DOMContentLoaded',initPageLanguage);
+    initPageLanguage();
     // Deferred page scripts also need the current locale during parsing.
     function initPageLanguage(){
       const picker=document.querySelector('#site-language');

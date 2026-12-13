@@ -413,7 +413,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header('Content-Type',mime)
         self.send_header('Content-Length',str(len(data)))
-        self.send_header('Cache-Control','no-store')
+        if getattr(self, 'public_asset', False) and code == 200 and not cookie:
+            self.send_header('Cache-Control','public, max-age=300, s-maxage=86400')
+        else:
+            self.send_header('Cache-Control','no-store')
         if self.path == '/account':
             self.send_header('Cross-Origin-Opener-Policy','same-origin-allow-popups')
         self.send_header('X-Content-Type-Options','nosniff')
@@ -437,6 +440,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.end_headers()
                     return
         if self.path=='/languages.js':
+            self.public_asset = True
             payload='window.SWAR_LANGUAGES='+json.dumps(LANGUAGES,ensure_ascii=False)+';'
             return self.send(200,payload.encode(),'text/javascript; charset=utf-8')
         pages = {"": "home", "desk": "index", "history": "history", "bank": "bank",
@@ -455,9 +459,16 @@ class Handler(BaseHTTPRequestHandler):
         name=files.get(self.path)
         if not name: return self.send_error(404)
         extension=name.split('.')[-1]
+        self.public_asset = extension != 'html'
         if extension=='woff2': return self.send(200,(ROOT/name).read_bytes(),'font/woff2')
         mime={'png':'image/png','svg':'image/svg+xml','jpg':'image/jpeg','html':'text/html','css':'text/css','js':'text/javascript'}[extension]
-        self.send(200,(ROOT/name).read_bytes(),mime+'; charset=utf-8')
+        data = (ROOT/name).read_bytes()
+        # Invalidate shared browser assets on each production deployment.
+        revision = os.getenv('VERCEL_GIT_COMMIT_SHA', '')[:12]
+        if extension == 'html' and re.fullmatch('[a-f0-9]{12}', revision):
+            data = re.sub(rb'((?:src|href)="/[a-zA-Z0-9./_-]+\.(?:js|css|jpg|svg|png))(?:\?v=\d+)?"',
+                          lambda m: m[1]+b'?v='+revision.encode()+b'"', data)
+        self.send(200,data,mime+'; charset=utf-8')
     def do_POST(self):
         host = self.headers.get('Host', '')
         public_origin = os.environ.get('PUBLIC_ORIGIN', '')
