@@ -102,3 +102,27 @@ class CustomerEnrollment(unittest.TestCase):
         self.assertIn("error",self.call("customer-sms",phone=self.phone,challenge=cfg["challenge"],accessToken="alias-proof"))
         result=self.call("customer-sms",phone=alias,challenge=cfg["challenge"],accessToken="alias-proof")
         self.assertEqual(self.call("customer-login",phone=alias,mpin="0412")["name"],result["name"])
+
+    @patch.dict(os.environ,SWAR_SMS_ALIAS="+919000000009")
+    def test_alias_setup_requires_sms_once(self):
+        self.test_enroll()
+        self.db.execute("INSERT INTO bank_customer_source VALUES('CIFA','Customer_Master!7')")
+        self.db.execute("DELETE FROM phone_bindings")
+        self.db.execute("DELETE FROM phone_checks")
+        alias=os.environ["SWAR_SMS_ALIAS"]
+        salt=os.urandom(16)
+        digest=customers.derive("9127",salt)
+        scope=customers.hashlib.sha256(alias.encode()).hexdigest()
+        os.environ["SWAR_ALIAS_PIN_SETUP"]=".".join((scope,salt.hex(),digest.hex()))
+        self.assertIsNone(customers.initial_alias_pin("+919000000007"))
+        self.assertIn("error",self.call("customer-login",phone=alias,mpin="9127"))
+        cfg=self.call("customer-otp",phone=alias)
+        data=dict(phone=alias,challenge=cfg["challenge"],accessToken="alias-setup-proof")
+        with patch("backend.mobile_auth.widget_verify",side_effect=ValueError("invalid proof")):
+            self.assertIn("error",self.call("customer-sms",**data))
+        self.assertIn("error",self.call("customer-login",phone=alias,mpin="9127"))
+        owner=self.call("customer-sms",**data)["name"]
+        self.assertIn("error",self.call("customer-sms",**data))
+        self.assertEqual(self.call("customer-login",phone=alias,mpin="9127")["name"],owner)
+        self.assertIn("error",self.call("customer-login",phone=alias,mpin="0412"))
+        self.assertIn("challenge",self.call("customer-otp",phone=alias))

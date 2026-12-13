@@ -115,6 +115,24 @@ def lookup(db,number):
     return row[0],row[1],number==alias
 
 
+def initial_alias_pin(number):
+    # Optional provisioning for the operator-approved synthetic row only.
+    # The bundle is scoped to the phone and cannot authenticate a session.
+    value=os.getenv("SWAR_ALIAS_PIN_SETUP","").strip()
+    if not value or number!=os.getenv("SWAR_SMS_ALIAS"):
+        return None
+    try:
+        destination,salt,digest=value.split(".")
+        if not secrets.compare_digest(destination,hashlib.sha256(number.encode()).hexdigest()):
+            return None
+        salt,digest=bytes.fromhex(salt),bytes.fromhex(digest)
+        if len(salt)==16 and len(digest)==64:
+            return salt,digest
+    except (ValueError,TypeError):
+        pass
+    return None
+
+
 def account(db,action,data,session_hash,issue,browser=""):
     def fail(message):
         return {"error":message},None
@@ -151,11 +169,13 @@ def account(db,action,data,session_hash,issue,browser=""):
     if os.getenv("SWAR_SMS_ALIAS") and not alias and db.execute(
         "SELECT 1 FROM bank_customer_source WHERE customer=? AND location=?",(cif,"Customer_Master!7")).fetchone():
         return fail("Use the verified test phone for SMS sign-in.")
+    setup=initial_alias_pin(number) if alias and owner and not bound and not enrolling else None
+    purpose="signup" if enrolling else "bootstrap:"+step_up.digest(setup[1].hex()) if setup else "login"
     if action=="customer-otp":
         if os.getenv("SMS_PROVIDER")!="msg91" or not all(os.getenv(k) for k in
                 ("MSG91_AUTH_KEY","MSG91_WIDGET_ID","MSG91_WIDGET_TOKEN")):
             return fail("SMS verification is unavailable. Please try later.")
-        if owner and not bound:
+        if owner and not bound and not setup:
             if not pin:
                 return {"needMpin":True},None
             if not budget(db,"login:"+phone,8) or not check_pin(db,owner,pin):
@@ -165,12 +185,12 @@ def account(db,action,data,session_hash,issue,browser=""):
         challenge=secrets.token_urlsafe(32)
         db.execute("DELETE FROM customer_otp WHERE phone=? OR expiry<=?",(phone,time.time()))
         db.execute("INSERT INTO customer_otp VALUES(?,?,?,?)",
-                   (phone,step_up.digest(challenge),"signup" if enrolling else "login",time.time()+180))
+                   (phone,step_up.digest(challenge),purpose,time.time()+180))
         return dict(challenge=challenge,widgetId=os.environ["MSG91_WIDGET_ID"],
                     tokenAuth=os.environ["MSG91_WIDGET_TOKEN"]),None
     challenge=db.execute("""SELECT expiry FROM customer_otp WHERE phone=? AND challenge=?
         AND proof=? AND expiry>?""",(phone,step_up.digest(str(data.get("challenge",""))),
-        "signup" if enrolling else "login",time.time())).fetchone()
+        purpose,time.time())).fetchone()
     if not challenge or not budget(db,"verify:"+phone,6):
         return fail("Request a new SMS code.")
     if enrolling:
@@ -192,6 +212,11 @@ def account(db,action,data,session_hash,issue,browser=""):
         db.execute("INSERT INTO bank_pair VALUES(?,?)",(owner,cif))
         db.execute("INSERT INTO profile_names VALUES(?,?)",(owner,name.split()[0]))
     step_up.bind_number(db,owner,number)
+    if setup:
+        # Only after a fresh, single-use MSG91 proof for this exact alias.
+        db.execute("UPDATE customer_pins SET salt=?,digest=? WHERE owner=?",(*setup,owner))
+        db.execute("DELETE FROM user_sessions WHERE name=?",(owner,))
+        db.execute("DELETE FROM limits WHERE bucket=?",(step_up.digest("customer:login:"+phone),))
     db.execute("""INSERT INTO phone_checks(owner,suffix,verified) VALUES(?,?,?)
         ON CONFLICT(owner) DO UPDATE SET suffix=excluded.suffix,verified=excluded.verified,
         challenge=NULL,expires=NULL""",(owner,number[-4:],time.time()))

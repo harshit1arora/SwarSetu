@@ -16,7 +16,7 @@
     fields.mpin.autocomplete=signup?'new-password':'current-password';
     $('submit-account').textContent=signup?'Verify by SMS and sign up':sms?'Send OTP':'Sign in';
     $('use-otp').hidden=signup||Boolean(linkTicket);
-    $('use-otp').textContent=sms?'Use MPIN instead':'Log in with OTP';
+    $('use-otp').textContent=sms?'Use MPIN instead':'Forgot MPIN? Log in with OTP';
   }
   function mode(create,otp=false){
     if(busy)return;
@@ -27,7 +27,7 @@
   $('signin').onclick=()=>mode(false);
   $('signup').onclick=()=>mode(true);
   $('use-otp').onclick=()=>mode(false,!sms);
-  mode(params.get('mode')==='signup');
+  mode(params.get('mode')==='signup',params.get('mode')==='otp');
   function enter(){
     const phone=params.get('phone');
     location.replace(['callback','inbound'].includes(phone)?'/?verifyPhone='+phone:'/desk');
@@ -41,12 +41,16 @@
     e.preventDefault();
     if(busy)return;
     const phone=fields.phone.value.replace(/[ ()-]/g,'').replace(/^(?:91)?([0-9]{10})$/,'+91$1');
+    if(!/^\+91[6-9][0-9]{9}$/.test(phone)){
+      message.textContent='Enter a 10-digit Indian mobile number, with or without +91.';
+      fields.phone.focus();return;
+    }
     const data={phone,mpin:fields.mpin.value,linkTicket};
     lock(true);message.textContent='';
     try{
       if(signup||sms){
         const {challenge,widgetId,tokenAuth,needMpin}=await accountRequest('customer-otp',{phone,signup,mpin:!signup?data.mpin:undefined});
-        if(needMpin){firstLink=true;render();fields.mpin.focus();return;}
+        if(needMpin){firstLink=true;render();message.textContent='First-time verification needs your existing MPIN before SMS can be sent.';fields.mpin.focus();return;}
         message.textContent='Complete SMS verification in the MSG91 window.';
         let timer;
         try{
