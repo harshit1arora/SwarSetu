@@ -312,6 +312,9 @@ def session_cookie(header):
     return next((p.strip().partition('=')[2] for p in header.split(';') if p.strip().startswith('sw_session=')), '')
 
 
+def step_browser(cookie):
+    return hashlib.sha256(cookie.get('sw_google','').encode()).hexdigest()
+
 def account(db, action, data, cookie_header):
     # Google's g_state can contain raw JSON. Parsing the whole header as
     # SimpleCookie discards even valid session cookies after that value.
@@ -322,8 +325,8 @@ def account(db, action, data, cookie_header):
             cookie.setdefault(name, value)
     sid = cookie.get('sw_session', '')
     session_hash = hashlib.sha256(sid.encode()).hexdigest()
-    if customers.enabled() and action not in ('profile','logout'):
-        return customers.account(db,action,data,session_hash,issue_session)
+    if customers.enabled() and action not in ('profile','logout','google','google-config'):
+        return customers.account(db,action,data,session_hash,issue_session,step_browser(cookie))
     if action=='google-config':
         client=os.environ.get('GOOGLE_CLIENT_ID','')
         if not client:return {'enabled':False},None
@@ -347,6 +350,8 @@ def account(db, action, data, cookie_header):
         if not identity.get('sub') or not secrets.compare_digest(row[0],str(identity.get('nonce',''))):
             raise ValueError('Google sign-in did not match this browser.')
         db.execute('DELETE FROM google_challenges WHERE browser=?',(challenge,))
+        if customers.enabled():
+            return customers.google(db,identity['sub'],challenge,session_hash,issue_session)
         owner='google:'+identity['sub']
         if db.execute("SELECT 1 FROM mobile_users WHERE owner=?",(owner,)).fetchone():
             raise ValueError("Sign in with your registered mobile and MPIN.")

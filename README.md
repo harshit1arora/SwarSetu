@@ -8,9 +8,9 @@ SwarSetu answers banking questions, handles follow-ups and simulates card servic
 
 ## Customer enrollment on the live demo
 
-Use [Sign up](https://swarsetu-nine.vercel.app/account?mode=signup) with a mobile number in the private synthetic Customer_Master workbook. Enter the simulated OTP shown on screen, then the same row’s debit card ending or CIF ID. Choose a 4–6 digit MPIN. Subsequent logins use the registered mobile and MPIN. Each CIF can be enrolled once. Generic username, Google and SMS-only sign-in are disabled in customer mode.
+Use [Sign up](https://swarsetu-nine.vercel.app/account?mode=signup) with a mobile number in the private synthetic Customer_Master workbook. Enter the debit card ending or CIF ID and choose a 4–6 digit MPIN. Complete the MSG91 SMS check on your phone. Subsequent logins support MPIN, SMS or a linked Google account. To connect Google, select Continue with Google and finish the one-time SMS check. The first SMS login for an existing unverified account also requires the current MPIN.
 
-The server links the session to a CIF. It reads savings, loan, deposit, card and ledger records from the imported stand-in data. The wallet checks the MPIN again before applying a change. The displayed OTP is a hackathon simulation and cannot verify physical ownership. Real callbacks require separate verification of the receiving phone. Never dial synthetic workbook numbers.
+The server links each session to its CIF. It reads savings, loan, deposit, card and ledger records from the imported stand-in data. Wallet approval requires the MPIN. Only use numbers you control. The optional private SWAR_SMS_ALIAS setting routes verification for the existing synthetic Customer_Master row 7 to an authorized test phone without editing the workbook. No OTP is displayed by the app.
 
 ## Choose how to talk
 
