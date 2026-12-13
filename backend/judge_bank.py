@@ -251,7 +251,7 @@ def handle(db, cid, owner, lang, text, languages):
     if slots.OTHER.search(t):
         context(None, None)
         return reply("denied", languages[lang]["tools"]["denied"])
-    if slots.FORECAST.search(t):
+    if slots.unsupported(t):
         context(None, None)
         return reply("clarify", languages[lang]["agentHelp"])
     if re.fullmatch(r"(thanks|thank you|धन्यवाद|शुक्रिया|shukriya|that's all)[.! ।]*",t):

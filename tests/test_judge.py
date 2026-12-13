@@ -42,6 +42,22 @@ class JudgeJourney(unittest.TestCase):
 
     api = test_flow.Workflow.api
 
+    def test_language_and_recap(self):
+        from backend.conversation import COPY
+        cid=self.api("start",lang="en")["call"]
+        self.api("turn",call=cid,text="next EMI date")
+        for code,fields in COPY.items():
+            command="Switch to "+fields[0].split("|")[0]
+            self.assertEqual(self.api("turn",call=cid,text=command)["lang"],code)
+            risk=self.api("turn",call=cid,text="someone asked me to share my OTP")
+            self.assertEqual(risk["text"], fields[1])
+            self.assertEqual(self.api("status",call=cid)["state"], "idle")
+        self.api("turn",call=cid,text="Hindi mein bolo")
+        result=self.api("end",call=cid,trace=True)
+        self.assertIn(COPY["hi"][5], result["recap"]["topics"])
+        history=self.api("transcript",call=cid,lang="hi")
+        self.assertEqual(history["recap"],result["recap"])
+
     def test_four_journeys(self):
         for lang, question in [
             ("mix", "Meri next EMI kab hai, aur kitni baaki hain?"),

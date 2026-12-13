@@ -12,8 +12,8 @@ from contextlib import closing
 import requests
 from flask import Response, jsonify, request
 import server
-from backend import chats, step_up, storage, rehearsal_profile
-from backend.mobile_auth import limit
+from backend import conversation, chats, step_up, storage, rehearsal_profile
+from backend.mobile_auth import limit, within_limits
 
 
 def enabled():
@@ -29,9 +29,31 @@ def sarvam():
     return enabled() and bool(os.getenv("SARVAM_API_KEY"))
 
 
+_inbound_cache=None
+
+
 def number():
+    global _inbound_cache
     value = os.getenv("BOLNA_INBOUND_NUMBER", "")
-    return value if value not in ("+91180012001200","+180012001200") and re.fullmatch(r"\+[1-9]\d{7,14}", value) else ""
+    if value in ("+91180012001200","+180012001200") or not re.fullmatch(r"[+][1-9][0-9]{7,14}",value):
+        return ""
+    if not os.getenv("VERCEL"):
+        return value
+    # Production never publishes an unassigned, expired or foreign AI number.
+    agent=os.getenv("BOLNA_INBOUND_AGENT_ID") or os.getenv("BOLNA_AGENT_ID")
+    if not agent or not os.getenv("BOLNA_API_KEY"):
+        return ""
+    now=time.monotonic()
+    cache=_inbound_cache
+    if cache and cache[:2]==(agent,value) and now<cache[2]:
+        return cache[3]
+    try:
+        linked=verified_line(value,agent,inbound=True)
+    except (requests.RequestException,ValueError):
+        linked=False
+    result=value if linked else ""
+    _inbound_cache=(agent,value,now+(60 if linked else 10),result)
+    return result
 
 
 def ready():
@@ -51,11 +73,25 @@ def locale(lang):
     return {"or":"od","mix":"hi"}.get(lang,lang)+"-IN"
 
 
+# Reuse TLS connections across STT/TTS without sharing cookies or mutable sessions.
+_speech_pool=requests.adapters.HTTPAdapter(pool_connections=1,pool_maxsize=16,max_retries=0)
+
+
+def speech_post(url,**kwargs):
+    client=requests.Session()
+    client.mount("https://api.sarvam.ai/",_speech_pool)
+    try:
+        return client.post(url,allow_redirects=False,**kwargs)
+    finally:
+        client.adapters.pop("https://api.sarvam.ai/")
+        client.close()
+
+
 def speech(kind, user):
     lang=request.args.get("lang")
     if not sarvam() or lang not in server.LANGUAGES or kind not in ("recognize","speak"):
         return jsonify(error="Speech unavailable"),503
-    if not limit("sarvam:"+user,40,600) or not limit("sarvam-total",80,86400):
+    if not within_limits(("sarvam:"+user,40,600), ("sarvam-total",80,86400)):
         return jsonify(error="Rehearsal limit reached"),429
     headers={"api-subscription-key":os.environ["SARVAM_API_KEY"]}
     try:
@@ -68,7 +104,7 @@ def speech(kind, user):
             with wave.open(buf,"wb") as wav:
                 wav.setparams((1,2,16000,0,"NONE",""))
                 wav.writeframes(pcm)
-            r=requests.post("https://api.sarvam.ai/speech-to-text",headers=headers,
+            r=speech_post("https://api.sarvam.ai/speech-to-text",headers=headers,
                 files={"file":("turn.wav",buf.getvalue(),"audio/wav")},
                 data={"model":"saaras:v4","language_code":locale(lang),
                       "mode":"codemix" if lang=="mix" else "transcribe"},timeout=(3,12))
@@ -78,7 +114,7 @@ def speech(kind, user):
         text=data.get("text") if isinstance(data,dict) else None
         if lang=="as" or not isinstance(text,str) or not 0<len(text)<=750:
             return jsonify(error="Use device voice"),400
-        r=requests.post("https://api.sarvam.ai/text-to-speech",headers=headers,
+        r=speech_post("https://api.sarvam.ai/text-to-speech",headers=headers,
             json={"model":"bulbul:v4-flash","speaker":"simran_enhi_customer",
                   "text":text,"language_code":locale(lang),"pace":1.25,
                   "output_audio_codec":"wav"},timeout=(3,10))
@@ -93,6 +129,42 @@ def speech(kind, user):
 
 def dispatch(db,user,action,**data):
     return chats.dispatch(db,action,data,user,server.api,server.LANGUAGES)
+
+
+TERMINAL={"busy","no-answer","failed","canceled","cancelled","completed","call-disconnected","rejected","not-connected"}
+
+
+def verified_line(line,agent,inbound=False):
+    r=requests.get("https://api.bolna.ai/phone-numbers/all",
+                   headers={"Authorization":"Bearer "+os.environ["BOLNA_API_KEY"]},
+                   timeout=(2,4),allow_redirects=False)
+    r.raise_for_status()
+    entries=r.json()
+    return isinstance(entries,list) and any(isinstance(item,dict)
+            and item.get("phone_number")==line and item.get("telephony_provider")!="whatsapp"
+            and item.get("agent_id") in ((agent,) if inbound else (None,"",agent)) for item in entries)
+
+
+def callback_line():
+    """Only use an outbound override verified against this account's inventory."""
+    line=os.getenv("BOLNA_FROM_NUMBER","").strip()
+    if not line:
+        return {}
+    if not re.fullmatch(r"[+][1-9][0-9]{7,14}",line):
+        raise ValueError("Invalid outbound number")
+    if not verified_line(line,os.environ["BOLNA_AGENT_ID"]):
+        raise ValueError("Line unavailable")
+    return {"from_phone_number":line}
+
+
+def open_callback(user):
+    with closing(storage.connect(server.DB)) as db:
+        row=db.execute("""SELECT v.chat,c.lang FROM voice_links v JOIN chats h ON h.id=v.chat
+            JOIN calls c ON c.id=v.chat WHERE h.owner=? AND c.live=1 AND v.expires>?
+            AND v.phase IN ('dialing','waiting','uncertain','active')
+            AND (v.phase='dialing' OR v.execution IS NOT NULL)
+            ORDER BY h.created DESC LIMIT 1""",(user,time.time())).fetchone()
+        return {"call":row[0],"lang":row[1]} if row else {}
 
 
 def start(data,user):
@@ -114,12 +186,24 @@ def start(data,user):
         return jsonify(error="Too many call requests. Please try later."),429
     if mode=="inbound" and not limit("inbound-links:"+user,6,600):
         return jsonify(error="Too many inbound link requests."),429
+    if mode=="callback":
+        try:
+            route=callback_line()
+        except (requests.RequestException,ValueError):
+            return jsonify(error="The configured callback line could not be verified. Use the browser desk."),503
+        with closing(storage.connect(server.DB)) as db:
+            old_link=db.execute("""SELECT v.chat FROM voice_links v JOIN chats h ON h.id=v.chat
+                WHERE h.owner=? AND v.phase IN ('waiting','active') AND v.execution IS NOT NULL
+                AND v.expires>?""",(user,time.time())).fetchone()
+        if old_link and dial_result(old_link[0],user) in TERMINAL:
+            with storage.request_transaction(server.DB) as db:
+                close_link(db,user,old_link[0])
     code=secrets.token_hex(32) if mode=="callback" else f"{secrets.randbelow(100000000):08d}"
     with storage.request_transaction(server.DB) as db:
         step_up.check_number(db,user,phone)
         now=time.time()
         # A double click cannot place another call while this one is connected.
-        if mode=="callback" and db.execute("""SELECT 1 FROM voice_links v JOIN chats h ON h.id=v.chat
+        if db.execute("""SELECT 1 FROM voice_links v JOIN chats h ON h.id=v.chat
             WHERE h.owner=? AND v.expires>? AND v.phase NOT IN ('ended','failed')
             AND (v.phase='dialing' OR v.execution IS NOT NULL)""",(user,now)).fetchone():
             return jsonify(error="A callback is already open. Disconnect that link first."),409
@@ -134,7 +218,7 @@ def start(data,user):
         try:
             r=requests.post("https://api.bolna.ai/call",headers={
                 "Authorization":"Bearer "+os.environ["BOLNA_API_KEY"]},
-                json={"agent_id":os.environ["BOLNA_AGENT_ID"],"recipient_phone_number":phone,
+                json={**route,"agent_id":os.environ["BOLNA_AGENT_ID"],"recipient_phone_number":phone,
                       "user_data":{"swar_ref":code},
                       "agent_data":{"language":{"mix":"hi","or":"od"}.get(lang,lang)}},timeout=(3,12))
             if 400<=r.status_code<500 and r.status_code!=408:
@@ -162,8 +246,9 @@ def start(data,user):
                            (execution,cid))
         except (requests.RequestException,ValueError,TypeError,KeyError):
             with storage.request_transaction(server.DB) as db:
-                close_link(db,user,cid)
-            return jsonify(error="Callback could not be confirmed. Check Bolna before retrying."),502
+                # Retain the authenticated reference when the provider may have accepted the dial.
+                db.execute("UPDATE voice_links SET phase='uncertain',execution=? WHERE chat=? AND phase='dialing'",("unconfirmed-"+cid,cid))
+            return jsonify(call=cid,linkCode=None,number="",uncertain=True),202,{"Cache-Control":"no-store"}
     return jsonify(call=cid,linkCode=code if mode=="inbound" else None,number=number() if mode=="inbound" else ""),200,{"Cache-Control":"no-store"}
 
 
@@ -285,6 +370,17 @@ def phone_turn(messages):
     hi=lang in ("hi","mix")
     if not turns:
         return "जी, बताइए।" if hi else "How can I help?"
+    if not any(call_link(t) for t in turns) and "SWAR_REF=" not in system:
+        for t in reversed(turns):
+            requested=conversation.switch(t)
+            if requested:
+                lang=requested
+                hi=lang in ("hi","mix")
+                break
+        if conversation.switch(question):
+            return server.LANGUAGES[lang]["agentHelp"]
+        if conversation.fraud(question):
+            return conversation.COPY[lang][1]
     farewell=rehearsal_profile.goodbye(question,hi) if lang in ("en","hi","mix") else None
     if farewell:return farewell
     # Only the authenticated provider system message may bind an outbound call.
@@ -310,6 +406,8 @@ def phone_turn(messages):
                 turns=turns[index:]
                 break
         else:
+            if conversation.fraud(question):
+                return conversation.COPY[lang][1]
             if re.fullmatch(r"(?:hello|hi|yes|yes,? i am there|namaste|नमस्ते|हाँ|जी)[.!। ]*",question):
                 return "जी, आपकी आवाज़ आ रही है। बताइए, मैं क्या मदद कर सकती हूँ?" if hi else "I can hear you. How can I help?"
             if re.search(r"(?:\d[ -]*){4,}|otp|password|cvv|mpin|ओटीपी|पासवर्ड",question):
@@ -329,7 +427,7 @@ def phone_turn(messages):
             return "Call link unavailable. Please restart from SwarSetu."
         cid,user=row["chat"],row["owner"]
         hi=row["lang"] in ("hi","mix")
-        if ref and row["phase"]=="waiting":
+        if ref and row["phase"] in ("waiting","uncertain"):
             db.execute("UPDATE voice_links SET phase='active',expires=? WHERE chat=?",(time.time()+300,cid))
         if not ref and row["phase"]=="waiting":
             if len(turns)!=1:
@@ -352,7 +450,7 @@ def phone_turn(messages):
         if not step_up.registered(db,user):
             return "कृपया अपना मोबाइल नंबर सत्यापित कीजिए।" if hi else "Phone verification required."
         answer=None
-        if chats.judge_bank.mode()=="sandbox" and row["lang"] in ("hi","mix","en"):
+        if not conversation.fraud(question) and not conversation.switch(question) and chats.judge_bank.mode()=="sandbox" and row["lang"] in ("hi","mix","en"):
             if os.getenv("SWAR_VOICE_PERSONA")=="fixture" and ref and not chats.policy.denied(question):
                 answer=rehearsal_profile.answer(turns,hi)
             if not answer:
@@ -371,7 +469,7 @@ def dial_result(cid,user):
         row=db.execute("""SELECT v.execution FROM voice_links v JOIN chats h ON h.id=v.chat
             WHERE v.chat=? AND h.owner=? AND v.phase IN ('waiting','active') AND v.expires>?""",
             (cid,user,time.time())).fetchone()
-    if not row or not row[0] or not outbound() or not limit("dial-check:"+cid,1,6):
+    if not row or not row[0] or row[0].startswith("unconfirmed-") or not outbound() or not limit("dial-check:"+cid,1,6):
         return None
     try:
         r=requests.get("https://api.bolna.ai/executions/"+row[0],
@@ -379,7 +477,7 @@ def dial_result(cid,user):
         r.raise_for_status()
         result=r.json()
         status=result.get("status")
-        if status in ("busy","no-answer","failed","canceled","cancelled","completed","call-disconnected"):
+        if status in TERMINAL or status in ("ringing","queued","in-progress"):
             return status
     except (requests.RequestException,ValueError,AttributeError):
         pass
@@ -400,6 +498,8 @@ def install(app):
         user=owner()
         if not user:
             return jsonify(error="Sign in first."),401
+        if action=="resume":
+            return jsonify(open_callback(user)),200,{"Cache-Control":"no-store"}
         if action in ("recognize","speak"):
             return speech(action,user)
         data=request.get_json(silent=True)
@@ -418,7 +518,9 @@ def install(app):
                 if not row:
                     return jsonify(error="Unknown call"),404
                 phase=row[0]
-                if terminal and phase in ("waiting","active"):
+                if phase in ("ended","failed"):
+                    return jsonify(phase="ended")
+                if terminal in TERMINAL and phase in ("waiting","active"):
                     close_link(db,user,cid)
                     return jsonify(phase="ended",reason=terminal,linked=phase=="active")
                 if action=="end" or row[1]<=time.time():
@@ -428,7 +530,7 @@ def install(app):
                     db.execute("UPDATE voice_links SET phase='active',expires=? WHERE chat=?",(time.time()+600,cid))
                     phase="active"
                 status=dispatch(db,user,"status",call=cid,trace=True)
-                return jsonify(phase=phase,state=status["state"],decisions=status["decisions"])
+                return jsonify(phase=phase,provider=terminal,state=status["state"],decisions=status["decisions"])
         except (ValueError,PermissionError):
             return jsonify(error="Use the mobile number verified in your profile."),403
 

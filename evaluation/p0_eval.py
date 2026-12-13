@@ -17,20 +17,7 @@ def evaluate(path):
     extra="--extra" in sys.argv
     data=Path(__file__).with_name("p0_extra.psv" if extra else "p0_dialogues.psv").read_text(encoding="utf-8-sig")
     targets=[19,18,None,None] if extra else [5,19,18,16,12,14,13,None,None,None]
-    os.environ["SWAR_ROWS_0"]=pack(path)
-    book=openpyxl.load_workbook(path,data_only=True,read_only=True)
-    rows=list(book["Customer_Master"].values)[1:]
-    book.close()
-    rng=random.Random(20261213)
-    candidates=[r for r in rows if r[12] and r[16] and not r[6]]
-    db=sqlite3.connect(":memory:")
-    db.row_factory=sqlite3.Row
-    chats.create_tables(db)
-    customers.seed(db)
-    db.executescript("""CREATE TABLE calls(id TEXT PRIMARY KEY,code TEXT UNIQUE,pin TEXT,lang TEXT,live INTEGER DEFAULT 1,attempts INTEGER DEFAULT 0,session TEXT,expiry REAL,op TEXT,state TEXT DEFAULT 'idle',until REAL,last4 TEXT,receipt TEXT,topic TEXT DEFAULT '',misses INTEGER DEFAULT 0,case_id TEXT);
-    CREATE TABLE cards(owner TEXT,last4 TEXT,blocked INTEGER DEFAULT 0);""")
-    for i,r in enumerate(rows):
-        db.execute("INSERT INTO bank_pair VALUES(?,?)",(str(i),str(r[2])))
+    db,rows,candidates,rng=fixture(path)
     results={}
     for line in data.splitlines():
         lang,*qs=line.split("|")
@@ -61,6 +48,23 @@ def evaluate(path):
         results[lang]=metrics
         print(lang,*metrics.values())
     return results
+
+def fixture(path):
+    os.environ["SWAR_ROWS_0"]=pack(path)
+    book=openpyxl.load_workbook(path,data_only=True,read_only=True)
+    rows=list(book["Customer_Master"].values)[1:]
+    book.close()
+    rng=random.Random(20261213)
+    candidates=[r for r in rows if r[12] and r[16] and not r[6]]
+    db=sqlite3.connect(":memory:")
+    db.row_factory=sqlite3.Row
+    chats.create_tables(db)
+    customers.seed(db)
+    db.executescript("""CREATE TABLE calls(id TEXT PRIMARY KEY,code TEXT UNIQUE,pin TEXT,lang TEXT,live INTEGER DEFAULT 1,attempts INTEGER DEFAULT 0,session TEXT,expiry REAL,op TEXT,state TEXT DEFAULT 'idle',until REAL,last4 TEXT,receipt TEXT,topic TEXT DEFAULT '',misses INTEGER DEFAULT 0,case_id TEXT);
+    CREATE TABLE cards(owner TEXT,last4 TEXT,blocked INTEGER DEFAULT 0);""")
+    for i,r in enumerate(rows):
+        db.execute("INSERT INTO bank_pair VALUES(?,?)",(str(i),str(r[2])))
+    return db,rows,candidates,rng
 
 if __name__=="__main__":
     result=evaluate(Path(sys.argv[1]))

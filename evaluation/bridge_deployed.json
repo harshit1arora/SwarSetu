@@ -1,0 +1,8 @@
+{
+  "channel": "production HTTP bridge, public questions, no dialing",
+  "attempts": 50,
+  "correct": 50,
+  "under1500": 0,
+  "p50_ms": 12008,
+  "p95_ms": 12897
+}

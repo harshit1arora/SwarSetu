@@ -1,5 +1,5 @@
 """Account-owned, append-only chat transcripts for the local sandbox."""
-from backend import customers, judge_bank, step_up, policy
+from backend import conversation, slots, customers, judge_bank, step_up, policy
 import re
 import time
 import hashlib
@@ -88,7 +88,9 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             summary=dict(last4=card['last4'],receipt=card['receipt'],
                          created=approval['created'] if approval else None,
                          guidance=answer('replacement',lang if lang in languages else card['lang']))
-        return {"messages":messages,"block":summary}
+        locale=data.get("lang",card["lang"])
+        return {"messages":messages,"block":summary,
+                "recap":conversation.recap(policy.snapshot(db,cid,owner),locale if locale in languages else card["lang"],languages)}
     if action=="wallet-open":
         row=db.execute("SELECT code,pin FROM calls WHERE id=? AND live=1",(cid,)).fetchone()
         if not row: raise ValueError("Start a call first.")
@@ -113,7 +115,7 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         text=str(data.get('text',''))[:1200]
         if data.get('final') is False:
             return dict(intent='interim',text='')
-        db.execute("UPDATE calls SET lang=? WHERE id=? AND lang<>?",(lang,cid,lang))
+
         confidence=data.get('confidence')
         if confidence is not None and (type(confidence) not in (int,float) or not 0.55<=confidence<=1):
             judge_bank.event(db,cid,'clarify','low speech confidence')
@@ -123,17 +125,29 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             policy.log(db,cid,'clarify','Guardrail','Low speech confidence',lang=lang)
             record(db,cid,'assistant',result['text'])
             return result
-        secret=re.search(r'(?<!\d)(?:\d[ -]?){6,}|(?:otp|cvv|mpin|pin|password|पासवर्ड|ओटीपी|पिन)\s*(?:(?:is|hai|है|हैं|[:=])\s*\S+|\d{3,})',text,re.I)
+        requested=conversation.switch(text)
+        lang=requested or lang
+        db.execute("UPDATE calls SET lang=? WHERE id=? AND lang<>?",(lang,cid,lang))
+        normalized=conversation.normalize(text)
+        secret=re.search(r'(?:o[. -]?t[. -]?p|ओटीपी|पिन|ઓટીપી|ওটিপি|ఓటీపీ|ಒಟಿಪಿ|ਓਟੀਪੀ|ഒടിപി|ஓடிபி|ଓଟିପି|cvv|mpin|password|pin)[^\d]{0,12}(?:\d[ .-]?){3,}|(?<!\d)(?:\d[ -]?){6,}|(?:otp|cvv|mpin|pin|password|पासवर्ड|ओटीपी|पिन)\s*(?:(?:is|hai|है|हैं|[:=])\s*\S+|\d{3,})',normalized,re.I)
         if secret or text=="[sensitive utterance withheld]":
             data=dict(data,text='[sensitive utterance withheld]')
-            result=dict(intent='clarify',text=languages[lang]['agentHelp'],_guard='Sensitive input withheld')
-        elif policy.denied(text):
+            result=dict(intent='fraud_warning',text=conversation.COPY[lang][1])
+        elif conversation.fraud(text):
+            result=dict(intent='fraud_warning',text=conversation.COPY[lang][1])
+        elif requested:
+            result=dict(intent="language",lang=lang,text=languages[lang]["name"]+" · "+languages[lang]["agentHelp"])
+        elif policy.denied(normalized) or slots.OTHER.search(normalized):
             result=dict(intent="denied",text=languages[lang]["tools"]["denied"])
+        elif slots.unsupported(normalized):
+            result=dict(intent="clarify",text=languages[lang]["agentHelp"])
         elif judge:
             result=judge_bank.handle(db,cid,owner,lang,text,languages)
             if result.get('intent') not in ('clarify','unavailable'):
                 db.execute("UPDATE calls SET misses=0 WHERE id=?",(cid,))
         else:result=run(db,action,data)
+        if (result.get("intent") in ("denied","fraud_warning") or slots.unsupported(normalized)) and judge:
+            db.execute("DELETE FROM bank_context WHERE chat=? AND topic IN ('loan','fd','balance')",(cid,))
     elif judge and action=='approve':result=judge_bank.approve(db,cid,data)
     elif judge and action=='retry':
         old=judge_bank.request_row(db,cid,data.get('op'))
@@ -197,4 +211,6 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         record(db,cid,'receipt',(result.get('operation') or 'Card')+' •••• '+str(data['card'])+' · '+result['receipt'])
     if action=="end" and data.get("trace") is True:
         result.update(run(db,"status",{"call":cid}),decisions=policy.snapshot(db,cid,owner),otpPolicy=policy.needs_otp(db,cid))
+        locale=db.execute("SELECT lang FROM calls WHERE id=?",(cid,)).fetchone()[0]
+        result["recap"]=conversation.recap(result["decisions"],locale,languages)
     return result
