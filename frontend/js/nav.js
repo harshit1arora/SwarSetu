@@ -110,7 +110,7 @@ async function accountRequest(action, data={}) {
     if(!name)return;
     const profile=document.createElement('details');
     profile.className='profile-menu';
-    profile.innerHTML='<summary aria-label="Profile menu" title="Profile menu"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></summary><div class="profile-options"><b></b><a href="/desk">Call desk</a><a href="/history">Chat history</a><button type="button">Sign out</button><small role="status"></small></div>';
+    profile.innerHTML='<summary aria-label="Profile menu" title="Profile menu"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></summary><div class="profile-options"><b></b><a href="/desk">Call desk</a><a href="/history">Chat history</a><a href="/profile">Edit profile</a><button type="button">Sign out</button><small role="status"></small></div>';
 
     profile.querySelector('button').onclick=async event=>{
       const button=event.currentTarget;
@@ -120,7 +120,7 @@ async function accountRequest(action, data={}) {
     };
     const labels=()=>{
       const pack=SWAR_LANGUAGES[picker.value];
-      profile.querySelector('b').textContent=displayName?translate('Hi')+' '+displayName:translate('Hello');
+      profile.querySelector('b').textContent=displayName?translate('Hi')+' '+displayName.split(' ')[0]:translate('Hello');
       profile.querySelector('summary').setAttribute('aria-label',translate('Profile menu'));
       profile.querySelector('summary').title=translate('Profile menu');
       profile.querySelector('button').textContent=translate('Sign out');

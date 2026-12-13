@@ -141,7 +141,15 @@ def account(db,action,data,session_hash,issue,browser=""):
     digits=re.sub(r"[\s()-]","",str(data.get("phone","")))
     number=re.sub(r"^(?:\+?91)?([0-9]{10})$",r"+91\1",digits)
     phone=mobile(number)
-    cif,name,alias=lookup(db,number)
+    otp_login = action in ("customer-otp","customer-sms") and not data.get("signup")
+    if not re.fullmatch(r"\+91[6-9][0-9]{9}", number):
+        return fail("not a registered customer")
+    try:
+        cif,name,alias=lookup(db,number)
+    except ValueError:
+        if not otp_login:
+            raise
+        cif,name,alias=None,None,False
     paired=db.execute("SELECT owner FROM bank_pair WHERE customer=?",(cif,)).fetchone()
     owner=paired[0] if paired else None
     pin=data.get("mpin")
@@ -153,7 +161,7 @@ def account(db,action,data,session_hash,issue,browser=""):
             return fail("Too many attempts. Try again in five minutes.")
         if alias and not bound:
             return fail("Choose Log in with OTP to verify this phone first.")
-        if alias:
+        if bound:
             step_up.check_number(db,owner,number)
         if not owner or not check_pin(db,owner,pin):
             return fail("Incorrect MPIN or enrollment incomplete.")
@@ -162,24 +170,20 @@ def account(db,action,data,session_hash,issue,browser=""):
     enrolling=action=="customer-enroll" or (action=="customer-otp" and data.get("signup") is True)
     if enrolling and (owner or alias):
         return fail("Already enrolled. Select Sign in and Log in with OTP.")
-    if not enrolling and not owner:
-        return fail("Please sign up first.")
-    if bound:
-        step_up.check_number(db,owner,number)
-    if os.getenv("SWAR_SMS_ALIAS") and not alias and db.execute(
-        "SELECT 1 FROM bank_customer_source WHERE customer=? AND location=?",(cif,"Customer_Master!7")).fetchone():
-        return fail("Use the verified test phone for SMS sign-in.")
     setup=initial_alias_pin(number) if alias and owner and not bound and not enrolling else None
-    purpose="signup" if enrolling else "bootstrap:"+step_up.digest(setup[1].hex()) if setup else "login"
+    # A phone can access a bank row only through its existing verified binding
+    # or the explicitly provisioned first-link alias. Others get isolated FAQ access.
+    visitor = otp_login and not setup and (not bound or bound != step_up.phone_id(owner,number))
+    if visitor:
+        owner = "visitor:" + step_up.phone_id("visitor",number)
+    elif bound:
+        step_up.check_number(db,owner,number)
+    purpose = ("signup" if enrolling else "visitor" if visitor else
+               "bootstrap:"+step_up.digest(setup[1].hex()) if setup else "login")
     if action=="customer-otp":
         if os.getenv("SMS_PROVIDER")!="msg91" or not all(os.getenv(k) for k in
                 ("MSG91_AUTH_KEY","MSG91_WIDGET_ID","MSG91_WIDGET_TOKEN")):
             return fail("SMS verification is unavailable. Please try later.")
-        if owner and not bound and not setup:
-            if not pin:
-                return {"needMpin":True},None
-            if not budget(db,"login:"+phone,8) or not check_pin(db,owner,pin):
-                return fail("Incorrect MPIN or too many attempts.")
         if not budget(db,"send:"+phone,4):
             return fail("Too many requests. Try again in five minutes.")
         challenge=secrets.token_urlsafe(32)
@@ -215,6 +219,8 @@ def account(db,action,data,session_hash,issue,browser=""):
         db.execute("INSERT INTO customer_pins VALUES(?,?,?)",(owner,salt,derive(pin,salt)))
         db.execute("INSERT INTO bank_pair VALUES(?,?)",(owner,cif))
         db.execute("INSERT INTO profile_names VALUES(?,?)",(owner,name.split()[0]))
+    if visitor and data.get("linkTicket"):
+        raise ValueError("Google linking needs an enrolled customer. Reload to use OTP only.")
     step_up.bind_number(db,owner,number)
     if setup:
         # Only after a fresh, single-use MSG91 proof for this exact alias.

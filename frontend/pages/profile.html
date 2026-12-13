@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Edit profile · SwarSetu</title>
+<link rel="icon" href="/swarsetu.svg"><link rel="stylesheet" href="/css/landing.css">
+<script defer src="/nav.js"></script><script defer src="/profile.js"></script>
+<style>
+*{box-sizing:border-box}
+body.workspace{margin:0;padding:clamp(16px,5vw,64px) 15px}
+main.settings{max-width:700px;margin:auto}
+.settings a,.settings button{color:inherit;font:inherit;text-decoration:none;font-weight:600}
+.settings section{margin:20px 0;background:var(--nav-bg);border:1px solid var(--line);border-radius:26px;overflow:hidden}
+.settings header{display:flex;align-items:center;gap:18px;background:#153632;color:#fff5e8;padding:clamp(20px,5vw,38px)}
+.settings h1{color:#fff5e8;font-size:clamp(30px,5vw,46px);letter-spacing:-.045em;margin:0}
+body.workspace .settings header small{color:#ffc38d;letter-spacing:.14em;font-weight:600}
+#avatar{background:#ffb779;color:#38210d;border-radius:50%;inline-size:68px;aspect-ratio:1;display:grid;place-items:center;font-size:25px;font-weight:600;flex:none}
+.settings form{padding:clamp(18px,5vw,36px)}
+.settings label{display:block;font-weight:600}
+.settings input{display:block;width:100%;padding:13px 14px;margin:7px 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;font:inherit;font-weight:400}
+.settings input:disabled{opacity:.74}
+.settings p{line-height:1.45;margin:0 0 18px;font-size:15px}
+.settings button{border:none;cursor:pointer;min-height:44px;background:transparent}
+.settings button:disabled{opacity:.5;cursor:default}
+.settings .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-block:1px solid var(--line);padding:16px 0;margin:22px 0}
+#change{border:1px solid var(--line);border-radius:24px;padding:9px 16px}
+#save{background:#b44d14;color:white;border-radius:28px;width:100%;padding:14px}
+#status:not(:empty){padding:12px;background:var(--bg);border-radius:12px}
+#status[role=alert]{border-left:4px solid #dc762f}
+.settings fieldset{border:none;margin:0;padding:0;min-width:0}
+</style></head>
+<body class="workspace auth-page"><main class="settings">
+<a href="/">← Back to SwarSetu</a>
+<section><header><span id="avatar" aria-hidden="true">S</span><div><small>MY ACCOUNT</small><h1>Edit profile</h1></div></header>
+<form method="post" id="settings">
+<label>Display name<input id="display" required maxlength="60" autocomplete="name" disabled></label>
+<p>Your first name appears in greetings. Your bank records stay the same.</p>
+<div class="row"><div><strong>Registered mobile</strong><br><span id="mobile">Loading…</span></div>
+<button type="button" id="change" hidden aria-expanded="false" aria-controls="numbers">Change number</button></div>
+<fieldset id="numbers" disabled hidden>
+<p>Confirm your MPIN, then verify the current and new numbers by SMS. Other sessions will be signed out.</p>
+<label>Current mobile<input id="current" type="tel" required autocomplete="tel" placeholder="+91"></label>
+<label>New mobile<input id="next" type="tel" required autocomplete="off" placeholder="+91"></label>
+<label>Current MPIN<input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="current-password" required></label>
+</fieldset>
+<label>Customer ID · Bank managed<input id="customer" disabled></label>
+<p id="status" role="status" aria-live="polite"></p>
+<button id="save" disabled>Save changes</button>
+</form></section></main></body></html>

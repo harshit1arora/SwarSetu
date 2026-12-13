@@ -337,6 +337,12 @@ def account(db, action, data, cookie_header):
             cookie.setdefault(name, value)
     sid = cookie.get('sw_session', '')
     session_hash = hashlib.sha256(sid.encode()).hexdigest()
+    if action in ('profile-details','profile-save','profile-phone','profile-confirm'):
+        owner = account(db,'profile',{},cookie_header)[0]['name']
+        if not owner:
+            raise PermissionError('Sign in first.')
+        from backend.profile_settings import edit
+        return edit(db, owner, session_hash, action, data, issue_session)
     if customers.enabled() and action not in ('profile','logout','google','google-config'):
         return customers.account(db,action,data,session_hash,issue_session,step_browser(cookie))
     if action=='google-config':
@@ -377,7 +383,10 @@ def account(db, action, data, cookie_header):
         return issue_session(db,owner,session_hash)
     if action == 'profile':
         row = db.execute('SELECT s.name,p.display_name FROM user_sessions s LEFT JOIN profile_names p ON p.owner=s.name WHERE s.id=? AND s.expiry>?', (session_hash,time.time())).fetchone()
-        if row and customers.enabled() and not db.execute('SELECT 1 FROM customer_pins p JOIN bank_pair b ON b.owner=p.owner WHERE p.owner=?',(row[0],)).fetchone():
+        if row and customers.enabled() and row[0].startswith("visitor:"):
+            if not db.execute("SELECT 1 FROM phone_bindings WHERE owner=?", (row[0],)).fetchone():
+                return {"name":None,"displayName":None},None
+        elif row and customers.enabled() and not db.execute('SELECT 1 FROM customer_pins p JOIN bank_pair b ON b.owner=p.owner WHERE p.owner=?',(row[0],)).fetchone():
             row=None
         if not row:return {'name':None,'displayName':None},None
         return {'name':row[0],'displayName':row[1] or (row[0] if ':' not in row[0] else None)},None
@@ -431,7 +440,7 @@ class Handler(BaseHTTPRequestHandler):
     def owner(self,db):
         return account(db,'profile',{},self.headers.get('Cookie',''))[0]['name']
     def do_GET(self):
-        if self.path in ('/desk','/history','/bank'):
+        if self.path in ('/desk','/history','/bank','/profile'):
             with closing(storage.connect(DB)) as db:
                 if not self.owner(db):
                     self.send_response(303)
@@ -443,12 +452,12 @@ class Handler(BaseHTTPRequestHandler):
             self.public_asset = True
             payload='window.SWAR_LANGUAGES='+json.dumps(LANGUAGES,ensure_ascii=False)+';'
             return self.send(200,payload.encode(),'text/javascript; charset=utf-8')
-        pages = {"": "home", "desk": "index", "history": "history", "bank": "bank",
+        pages = {"profile": "profile", "": "home", "desk": "index", "history": "history", "bank": "bank",
                  "account": "account", "operator": "operator", "explore": "explore"}
         files = {f"/{url}": f"frontend/pages/{page}.html" for url,page in pages.items()}
         if customers.enabled():
             files["/account"]="frontend/pages/customer.html"
-        scripts = ("customer", "account", "app", "cloud-voice", "explore", "hindi-capture", "history",
+        scripts = ("profile", "customer", "account", "app", "cloud-voice", "explore", "hindi-capture", "history",
                    "phone", "home", "home-locales", "home-scene", "local-hindi-mic", "nav", "operator")
         files.update({f"/{name}.js": f"frontend/js/{name}.js" for name in scripts})
         files.update({"/style.css":"frontend/css/style.css", "/css/landing.css":"frontend/css/landing.css",
