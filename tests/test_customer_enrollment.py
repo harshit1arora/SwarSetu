@@ -7,6 +7,22 @@ import server
 from backend import customers, policy
 
 
+class AccountTime(unittest.TestCase):
+    def test_provider_claims(self):
+        import base64, json, time
+        from backend.step_up import verify_account_time, verify_freshness
+        now = int(time.time())
+        def jwt(claims):
+            return "header." + base64.urlsafe_b64encode(json.dumps(claims).encode()).decode() + ".signature"
+        for claims in ({}, {"iat":str(now)}, {"iat":now*1000}, {"iat":now-5,"exp":now+60}):
+            verify_account_time(now,jwt(claims))
+        for claims in ({"iat":now-100}, {"exp":now-1}, {"iat":None}, {"iat":now+100}):
+            with self.assertRaises(ValueError):
+                verify_account_time(now,jwt(claims))
+        with self.assertRaises(ValueError):
+            verify_freshness(now,jwt({}))
+
+
 class CustomerEnrollment(unittest.TestCase):
     def setUp(self):
         env=patch.dict(os.environ,SWAR_CUSTOMER_MODE="1",SMS_PROVIDER="msg91",MSG91_WIDGET_ID="id",MSG91_WIDGET_TOKEN="widget",MSG91_AUTH_KEY="auth",SWARSETU_PHONE_KEY="x"*40)
@@ -27,7 +43,7 @@ class CustomerEnrollment(unittest.TestCase):
         CREATE TABLE profile_names(owner TEXT PRIMARY KEY,display_name TEXT);
         CREATE TABLE user_sessions(id TEXT PRIMARY KEY,name TEXT,expiry REAL);
         """)
-        for target in ("backend.mobile_auth.widget_verify","backend.step_up.verify_freshness"):
+        for target in ("backend.mobile_auth.widget_verify","backend.step_up.verify_account_time"):
             mock=patch(target)
             mock.start()
             self.addCleanup(mock.stop)

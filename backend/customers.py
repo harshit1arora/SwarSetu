@@ -203,8 +203,12 @@ def account(db,action,data,session_hash,issue,browser=""):
     from backend.mobile_auth import widget_verify
     token=data.get("accessToken")
     widget_verify(number,token)
-    step_up.verify_freshness(challenge[0]-180,token)
+    step_up.verify_account_time(challenge[0]-180,token)
     step_up.remember(db,token)
+    if not db.execute("""DELETE FROM customer_otp WHERE phone=? AND challenge=?
+            AND proof=? AND expiry>? RETURNING phone""",
+            (phone,step_up.digest(str(data["challenge"])),purpose,time.time())).fetchone():
+        return fail("Request a new SMS code.")
     if enrolling:
         owner="customer:"+secrets.token_hex(16)
         salt=secrets.token_bytes(16)
@@ -220,5 +224,4 @@ def account(db,action,data,session_hash,issue,browser=""):
     db.execute("""INSERT INTO phone_checks(owner,suffix,verified) VALUES(?,?,?)
         ON CONFLICT(owner) DO UPDATE SET suffix=excluded.suffix,verified=excluded.verified,
         challenge=NULL,expires=NULL""",(owner,number[-4:],time.time()))
-    db.execute("DELETE FROM customer_otp WHERE phone=?",(phone,))
     return finish(db,owner,data,browser,session_hash,issue)
