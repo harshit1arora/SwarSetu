@@ -71,6 +71,52 @@ python judge_demo.py --db judge-standin.sqlite3 --mode standin import-data --wor
 
 See the [judge guide](judge/DEMO.md) for dataset setup and acceptance steps.
 
+## Customer registration and login (fixture, stand-in and organizer modes)
+
+Dataset modes work like bank NetBanking. There is no free sign-up and no Google sign-in. Each login belongs to exactly one customer in Customer_Master.
+
+1. **Register, once.** Enter the Customer ID (CIF_ID) **or** the mobile number on the customer record, and the debit card's last 4 digits. Both must belong to the same customer, otherwise the page says *Details do not match our records*. Five tries per 10 minutes. Customer_Master mobile numbers are stored only as keyed hashes.
+2. **Verify a real mobile.** The existing MSG91 OTP proves you own it. The workbook's mobile numbers are synthetic and never receive an SMS; registering by mobile works only for a number the team linked as a tester (`judge_demo.py … tester-phone CIF +91…`).
+3. **Choose a username, password** (at least 10 characters) **and a 6-digit MPIN** (not 123456 or 111111). The login, the customer pairing, the bound mobile and the MPIN hash are saved in one transaction. One username per customer, one customer per mobile.
+4. **Log in** with username and password, or with **mobile + MPIN**. The session decides the customer; nothing in a request or a voice turn can pick another one. Five wrong passwords or MPINs lock for 10 minutes.
+5. **Forgot password:** username + registered mobile, then OTP, then a new password.
+
+Card block and ECOM/POS/ATM changes need wallet approval with the MPIN, plus a fresh OTP on the registered mobile where SMS is configured. Saying "yes" on the call never changes a card. Balance and other read-only questions need nothing extra.
+
+To add hashed Customer_Master numbers to a database imported before this change, run `python judge_demo.py --db judge-standin.sqlite3 --mode standin import-phones --workbook PATH_TO_XLSX` (needs `SWARSETU_PHONE_KEY`).
+
+Registration needs `SMS_PROVIDER=msg91`, the MSG91 widget keys (`MSG91_AUTH_KEY`, `MSG91_WIDGET_ID`, `MSG91_WIDGET_TOKEN`) or `MSG91_TEMPLATE_ID` for server-sent codes, and a `SWARSETU_PHONE_KEY` of at least 32 characters, in an ignored `.env` file.
+
+### Run the stand-in locally
+
+~~~powershell
+python judge_demo.py --db judge-standin.sqlite3 --mode standin import-data --workbook PATH_TO_XLSX --rehearsal-pack PATH_TO_KB_ZIP
+python judge_demo.py --db judge-standin.sqlite3 --mode standin serve --port 8805
+~~~
+
+Open http://127.0.0.1:8805/account, choose **Register** and use one of these synthetic stand-in customers:
+
+| Customer ID | Debit card last 4 | Account with the card | Balance |
+| --- | --- | --- | --- |
+| CIF83526008 | 8045 | Value | ₹1,07,559.07 |
+| CIF26376341 | 1053 | Value | ₹49,203.91 |
+| CIF46042350 | 5370 | Royale | ₹3,87,072.91 |
+
+After registering CIF83526008, ask *"Mere Value account mein kitna balance hai?"*. The answer is ₹1,07,559.07 (currently spoken as ₹107559.07).
+
+## Knowledge base answers and recommendations
+
+General questions (rates, eligibility, documents, minimum balance, fees, "for senior citizens", "home loan rate") go to the team knowledge base in [data/kb](data/kb), never to the caller's own records. "Senior citizen FD rate" is general; "my FD rate" or "next EMI" is personal. Every KB reply carries its source and fact IDs, for example `AU Bank · Home loans · HL-08`. When a value is not in the KB the agent says so and offers a transfer instead of guessing. Answers work in English, Hindi and Hinglish (and the other KB languages).
+
+Needs-based questions such as "zero balance account", "I travel a lot / lounge" or "best FD for seniors" get a suggestion built only from KB facts, with the source and the line *Final terms depend on your profile*.
+
+## Inbound calls, transfers and the friction report
+
+- **Inbound calls (Bolna).** A Bolna agent on SwarSetu's own number calls `/bolna/*`. Caller ID picks the registered customer, then the caller verifies with a keypad MPIN or a one-time SMS link before any personal data. Unverified callers get general KB help only. Setup steps: [judge/INBOUND.md](judge/INBOUND.md). The home page shows **Call us directly** only when `BOLNA_INBOUND_NUMBER` is set.
+- **Corrections and card controls.** "Turn off ATM, no wait, turn ON online payments" acts only on the corrected request. "Online payments/shopping", "card machine" and "cash withdrawal" map to ECOM, POS and ATM without starting a block. "Thanks / that's all" closes with a short summary of the call.
+- **Human transfer.** On request, frustration, a third clarification in a row or an unsupported topic, the call goes to a named team (Cards, Loans, Deposits, Disputes, General) with a context summary in the operator inbox.
+- **Friction report.** The operator page shows top unresolved questions, most repeated clarifications, transfers by team and reason, and average turns per journey, built from the audit log only (digits masked, spoken secrets withheld).
+
 ## Optional configuration
 
 Set environment variables on the server. Use [.env.example](.env.example) as a starting point for Groq. Keep local secrets in an ignored .env file and use the hosting provider’s secret settings for deployments.
@@ -82,11 +128,12 @@ Set environment variables on the server. Use [.env.example](.env.example) as a s
 | Model-assisted routing | GROQ_API_KEY and optionally GROQ_MODEL, or OPENAI_API_KEY |
 | Groq speech recognition | GROQ_API_KEY and SWARSETU_GROQ_SPEECH=1 |
 | Azure speech | AZURE_SPEECH_KEY and AZURE_SPEECH_REGION |
-| Inbound calls | Configure the [phone adapter](backend/inbound.py) and point Twilio at /phone/incoming and /phone/status over HTTPS. |
+| Inbound calls (Twilio) | Configure the [phone adapter](backend/inbound.py) and point Twilio at /phone/incoming and /phone/status over HTTPS. |
+| Inbound calls (Bolna) | BOLNA_WEBHOOK_SECRET (32+ characters), BOLNA_INBOUND_NUMBER, optional MSG91_LINK_TEMPLATE_ID. See [judge/INBOUND.md](judge/INBOUND.md). |
 
 ## Verification and limitations
 
-Run the regression suite with **python -m unittest discover**. For private rehearsal cases install PyMuPDF and set SWARSETU_STANDIN_XLSX and SWARSETU_REHEARSAL_KB to the workbook and knowledge ZIP paths. The [results and reproduction steps](judge/rehearsal-results.md) describe the local test environment.
+Run the regression suite with **python -m unittest discover -s tests -t .** (tests that need the ONNX model fail until you run `python setup_model.py`). The 21 call-journey checks are `python -m unittest tests.test_call_journeys`, and `python tools/journey_bench.py` prints the journeys × languages table. For private rehearsal cases install PyMuPDF and set SWARSETU_STANDIN_XLSX and SWARSETU_REHEARSAL_KB to the workbook and knowledge ZIP paths. The [results and reproduction steps](judge/rehearsal-results.md) describe the local test environment.
 
 | Local measurement | Baseline | First revised run | Retest after tuning |
 | --- | ---: | ---: | ---: |

@@ -5,6 +5,7 @@ from backend import grounding
 from backend import judge_router
 from backend import regional_routing
 from backend import followups
+from backend import kb
 import json
 import os
 import re
@@ -52,7 +53,39 @@ def schema(db):
     CREATE TABLE IF NOT EXISTS bank_request(op TEXT PRIMARY KEY,chat TEXT,account TEXT,operation TEXT,revision INTEGER);
     CREATE TABLE IF NOT EXISTS bank_event(seq INTEGER PRIMARY KEY,chat TEXT,event TEXT,detail TEXT,created REAL,ms REAL);
     CREATE INDEX IF NOT EXISTS bank_event_chat ON bank_event(chat,seq);
+    CREATE TABLE IF NOT EXISTS bank_customer_phone(number_hash TEXT PRIMARY KEY,customer TEXT NOT NULL,source TEXT NOT NULL);
     """)
+
+
+def indian_mobile(value):
+    """Normalise a Customer_Master or caller number to +91XXXXXXXXXX, else None."""
+    digits = re.sub(r"[^0-9+]", "", str(value or ""))
+    match = re.fullmatch(r"(?:\+?91|0)?([1-9][0-9]{9})", digits)
+    return "+91" + match[1] if match else None
+
+
+def phone_hash(phone):
+    # Keyed hash: the database never holds a Customer_Master or caller number in plain text.
+    from backend import step_up
+    return step_up.phone_id("customer", phone)
+
+
+def customer_for_phone(db, phone):
+    """(customer, source) for a hashed Customer_Master or tester number, else (None, None)."""
+    phone = indian_mobile(phone)
+    if not phone:
+        return None, None
+    row = db.execute("SELECT customer,source FROM bank_customer_phone WHERE number_hash=?",
+                     (phone_hash(phone),)).fetchone()
+    return (row[0], row[1]) if row else (None, None)
+
+
+def link_phone(db, customer, phone, source):
+    phone = indian_mobile(phone)
+    if not phone:
+        raise ValueError("Invalid Indian mobile number")
+    db.execute("""INSERT INTO bank_customer_phone VALUES(?,?,?) ON CONFLICT(number_hash)
+        DO UPDATE SET customer=excluded.customer,source=excluded.source""", (phone_hash(phone), customer, source))
 
 
 def ident(value):
@@ -87,6 +120,9 @@ def load(db, data, digest):
         location = c.get("source_row") or ("fixture.json · customers[" + str(index) + "]" if mode() == "fixture" else None)
         if location:
             db.execute("INSERT INTO bank_customer_source VALUES(?,?)", (customer, location))
+        if c.get("mobile") and len(os.getenv("SWARSETU_PHONE_KEY", "")) >= 32:
+            # Synthetic Customer_Master numbers: stored hashed, used only to recognise a caller.
+            link_phone(db, customer, c["mobile"], "dataset")
         cards = set()
         if len(c["accounts"]) > 3:
             raise ValueError("More than three savings accounts")
@@ -201,6 +237,80 @@ def operation_label(operation, lang):
     }[channel] + (" चालू करें" if value == "on" else " बंद करें")
 
 
+TEAMS = {
+    "Cards": ("Cards", "कार्ड्स", "Cards"),
+    "Loans": ("Loans", "लोन", "Loans"),
+    "Deposits": ("Deposits", "जमा", "Deposits"),
+    "Disputes": ("Disputes", "विवाद", "Disputes"),
+    "General": ("General", "सामान्य सहायता", "General"),
+}
+TEAM_WORDS = (
+    ("Disputes", r"dispute|unrecogni[sz]ed|unauthori[sz]ed|fraud|chargeback|विवाद|धोखा"),
+    ("Cards", r"card|\batm\b|\bpos\b|online (?:payment|shopping)|ecommerce|कार्ड|एटीएम"),
+    ("Loans", r"loan|\bemi|instal|किस्त|ऋण|लोन"),
+    ("Deposits", r"\bfd\b|fixed deposit|\brd\b|deposit|savings|balance|transaction|cheque|statement|एफडी|जमा|बैलेंस|लेनदेन"),
+)
+TOPIC_TEAM = {"control": "Cards", "card": "Cards", "credit": "Cards", "loan": "Loans", "fd": "Deposits",
+              "balance": "Deposits", "transactions": "Deposits", "summary": "Deposits"}
+FRUSTRATION = re.compile(r"useless|not helping|frustrat|fed up|annoy|angry|nonsense|waste of time|you don.?t understand"
+                         r"|bakwas|bekaa?r|pagal|samajh nahi aa raha|परेशान|बेकार|गुस्सा|बकवास|समझ नहीं")
+UNSUPPORTED = re.compile(r"change (?:my )?address|address change|cheque ?book|nominee|update (?:my )?kyc|kyc update"
+                         r"|increase (?:my )?(?:card )?limit|limit badha|foreclos|prepay|close my account|account band kar"
+                         r"|पता बदल|चेकबुक|नॉमिनी|खाता बंद")
+SUMMARY_LABELS = {
+    "balance": ("checked an account balance", "खाते का बैलेंस देखा", "account balance check kiya"),
+    "transactions": ("reviewed recent transactions", "हाल के लेनदेन देखे", "recent transactions dekhe"),
+    "fd": ("checked FD details", "एफडी की जानकारी ली", "FD details dekhi"),
+    "loan": ("checked loan EMI details", "लोन की किस्त देखी", "loan EMI details dekhi"),
+    "credit": ("checked the credit card", "क्रेडिट कार्ड की जानकारी ली", "credit card details dekhi"),
+    "card": ("checked card status", "कार्ड की स्थिति देखी", "card status dekha"),
+    "summary": ("heard a relationship summary", "खातों का सारांश सुना", "relationship summary suna"),
+    "kb": ("got product information", "उत्पाद की जानकारी ली", "product information li"),
+    "rates": ("got published interest rates", "प्रकाशित ब्याज दरें जानीं", "published interest rates jaani"),
+    "recommendation": ("got a product suggestion", "उत्पाद का सुझाव लिया", "product suggestion liya"),
+    "approval": ("requested a card change", "कार्ड में बदलाव का अनुरोध किया", "card change request kiya"),
+    "handoff": ("was transferred to a team", "टीम को भेजा गया", "team ko transfer kiya gaya"),
+}
+
+
+def redact(text, size=80):
+    """Audit-safe form of a caller utterance: digits masked, length capped."""
+    return re.sub(r"\d", "#", " ".join(str(text).split()))[:size]
+
+
+def call_summary(db, cid, lang):
+    """Plain-language summary of what this call did, built from the audit trail only."""
+    column = {"hi": 1, "mix": 2}.get(lang, 0)
+    seen = []
+    for (name,) in db.execute("SELECT event FROM bank_event WHERE chat=? ORDER BY seq", (cid,)):
+        label = SUMMARY_LABELS.get(name)
+        if label and label[column] not in seen:
+            seen.append(label[column])
+    call = db.execute("SELECT state,receipt,last4,case_id FROM calls WHERE id=?", (cid,)).fetchone()
+    if call["state"] == "succeeded" and call["receipt"]:
+        seen.append(("card change completed, receipt {r} for card •••• {d}", "कार्ड बदलाव पूरा, रसीद {r}, कार्ड •••• {d}",
+                     "card change complete, receipt {r}, card •••• {d}")[column].format(r=call["receipt"], d=call["last4"]))
+    if call["state"] == "pending":
+        seen.append(("a card change is still waiting for your wallet approval", "कार्ड बदलाव अभी वॉलेट मंज़ूरी का इंतज़ार कर रहा है",
+                     "card change abhi wallet approval ka wait kar raha hai")[column])
+    if call["case_id"]:
+        seen.append(("support reference " + call["case_id"], "सहायता संदर्भ " + call["case_id"],
+                     "support reference " + call["case_id"])[column])
+    if not seen:
+        seen.append(("no account changes were made", "खाते में कोई बदलाव नहीं हुआ", "account mein koi change nahi hua")[column])
+    return "; ".join(seen)
+
+
+def team_for(db, cid, previous, text):
+    recent = " ".join(r[0] for r in db.execute(
+        "SELECT body FROM messages WHERE chat=? AND role='caller' ORDER BY seq DESC LIMIT 3", (cid,)))
+    for words in (text, recent):
+        for team, pattern in TEAM_WORDS:
+            if re.search(pattern, words.casefold()):
+                return team
+    return TOPIC_TEAM.get(previous, "General")
+
+
 def handle(db, cid, owner, lang, text, languages):
     c = db.execute(
         "SELECT live,state,case_id,misses FROM calls WHERE id=?", (cid,)
@@ -223,6 +333,9 @@ def handle(db, cid, owner, lang, text, languages):
         return h if hi else en
 
     def clarify(en, h):
+        if c["misses"] >= 2:
+            # A third clarification in a row: stop looping and hand the call to a person.
+            return transfer("repeated clarifications")
         db.execute("UPDATE calls SET misses=misses+1 WHERE id=?", (cid,))
         tail = (
             msg(" I can also create a support case.", " चाहें तो मैं सहायता केस बना सकती हूँ।")
@@ -248,21 +361,9 @@ def handle(db, cid, owner, lang, text, languages):
             (cid, ac, topic, op),
         )
 
-    if re.fullmatch(r"(thanks|thank you|धन्यवाद|शुक्रिया|shukriya|that's all)[.! ।]*",t):
-        if c["state"]=="pending":
-            return reply("thanks", languages[lang]["ui"]["pending"])
-        if c["state"]=="succeeded":
-            operation_row = db.execute("SELECT receipt,last4 FROM calls WHERE id=?", (cid,)).fetchone()
-            return reply("thanks", f"{languages[lang]['ui']['receipt']} {operation_row[0]} · •••• {operation_row[1]}")
-        return reply("thanks", {"en":"You're welcome.", "hi":"जी, आपका स्वागत है।",
-                                "mix":"Shukriya, aapka swagat hai."}.get(lang,languages[lang].get("ack")))
-    if re.fullmatch(r"(hi|hello|नमस्ते|namaste|मुझे हिंदी में बात करनी है)[.! ।]*",t):
-        return reply("greeting", languages[lang].get("greeting") or msg("How can I help?", "जी, बताइए मैं कैसे मदद कर सकती हूँ?"))
-    dispute = re.search(r"dispute|unrecognised charge|unrecognized charge|unauthori[sz]ed (?:charge|payment|transaction)|विवाद",t)
-    repeat_fail = c["misses"] >= 2
-    if dispute or re.search(r"operator|representative|human|agent|insaan|प्रतिनिधि", t) or (
-        repeat_fail and t.strip(" .?!।") in ("yes", "please do", "haan", "हाँ", "हां")
-    ):
+    def transfer(reason):
+        """Route to a named team with a context summary the operator sees in the inbox."""
+        nonlocal previous
         case = c["case_id"] or "CASE-" + secrets.token_hex(5).upper()
         if not previous:
             recent = db.execute(
@@ -271,6 +372,7 @@ def handle(db, cid, owner, lang, text, languages):
             ).fetchone()
             if recent:
                 previous = recent[0].split(" · ")[0]
+        team = "Disputes" if dispute else team_for(db, cid, previous, t)
         issue = (
             (
                 "Cards"
@@ -284,27 +386,77 @@ def handle(db, cid, owner, lang, text, languages):
         )
         if dispute:
             issue = "Transaction dispute review"
+        clarifications = db.execute("SELECT count(*) FROM bank_event WHERE chat=? AND event='clarify'", (cid,)).fetchone()[0]
+        summary = (f"Team {team}. Reason: {reason}. Language: {lang}. So far: {call_summary(db, cid, 'en')}. "
+                   f"Clarifications: {clarifications + c['misses']}. Last request: {redact(text, 120)}")
         db.execute(
             "INSERT INTO cases(ref,call_id,language,issue,created) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING",
             (case, cid, lang, issue, time.time()),
         )
+        db.execute("""INSERT INTO case_routing VALUES(?,?,?) ON CONFLICT(ref) DO UPDATE
+            SET team=excluded.team,summary=excluded.summary""", (case, team, summary))
         db.execute(
-            "UPDATE calls SET case_id=?,state=CASE WHEN state='pending' THEN 'cancelled' ELSE state END WHERE id=?",
+            "UPDATE calls SET case_id=?,misses=0,state=CASE WHEN state='pending' THEN 'cancelled' ELSE state END WHERE id=?",
             (case, cid),
         )
-        return reply(
-            "handoff",
-            msg(
-                "Support case created in the simulated operator inbox. Reference ",
-                "सहायता केस डेमो प्रतिनिधि की सूची में भेजा गया है। संदर्भ ",
-            )
-            + case,
-            case=case,
-        )
+        event(db, cid, "transfer", team + " · " + reason)
+        name = TEAMS[team][{"hi": 1, "mix": 2}.get(lang, 0)]
+        sorry = reason == "frustration"
+        text_out = {
+            "en": ("I'm sorry this has been difficult. " if sorry else "")
+                  + f"I'm connecting you to our {name} team. Your reference is {case}. They will see a summary of this call, so you won't need to repeat yourself.",
+            "hi": ("असुविधा के लिए खेद है। " if sorry else "")
+                  + f"मैं आपको हमारी {name} टीम से जोड़ रही हूँ। आपका संदर्भ {case} है। टीम को इस कॉल का सारांश दिखेगा, आपको बात दोहरानी नहीं पड़ेगी।",
+            "mix": ("Sorry, aapko dikkat hui. " if sorry else "")
+                   + f"Main aapko hamari {name} team se connect kar rahi hoon. Aapka reference {case} hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
+        }.get(lang)
+        if not text_out:
+            text_out = languages[lang]["handoff"].replace("{case}", case) if "handoff" in languages[lang] \
+                else "Support case created. Reference " + case
+        return reply("handoff", text_out, case=case, team=team)
+
+    closing = re.fullmatch(
+        r"(?:(?:ok(?:ay)?|theek hai|ठीक है|bas|बस|no|nahi|नहीं)[,. ]*)?"
+        r"(thanks|thank you|धन्यवाद|शुक्रिया|shukriya|dhanyavaad|that'?s all|that is all|that'?s it|nothing else"
+        r"|bas itna hi|bas itna|बस इतना ही|aur kuch nahi|और कुछ नहीं)(?:[,. ]*(?:thanks|thank you|धन्यवाद|शुक्रिया|shukriya))?[.! ।]*", t)
+    if closing:
+        if c["state"]=="pending" and lang not in ("en", "hi", "mix"):
+            return reply("thanks", languages[lang]["ui"]["pending"])
+        summary = call_summary(db, cid, lang)
+        close = {
+            "en": f"You're welcome. Summary of this call: {summary}. Thank you for calling SwarSetu. Goodbye.",
+            "hi": f"जी, धन्यवाद। इस कॉल का सारांश: {summary}। स्वरसेतु को कॉल करने के लिए धन्यवाद।",
+            "mix": f"Shukriya. Is call ka summary: {summary}. SwarSetu ko call karne ke liye dhanyavaad.",
+        }
+        if lang in close:
+            return reply("close", close[lang], end=True)
+        return reply("thanks", languages[lang].get("ack") or "")
+    if c["state"] == "pending" and re.fullmatch(
+            r"(?:yes|yeah|yep|haan|haa|han|हाँ|हां|ji|जी|ji haan|जी हाँ|ok(?:ay)?|confirm|confirmed|kar do|do it|go ahead)[.!। ]*", t):
+        # A spoken yes never changes a card. Only the wallet approval (with its MPIN/OTP) does.
+        return reply("approval_wait", {
+            "en": "Saying yes on the call does not change your card. To finish, approve the request in your wallet with your MPIN.",
+            "hi": "कॉल पर हाँ कहने से कार्ड में बदलाव नहीं होता। पूरा करने के लिए वॉलेट में अपने एम-पिन से अनुरोध मंज़ूर कीजिए।",
+            "mix": "Call par haan bolne se card change nahi hota. Complete karne ke liye wallet mein apne MPIN se request approve kijiye.",
+        }.get(lang, languages[lang]["ui"]["pending"]))
+    if re.fullmatch(r"(hi|hello|नमस्ते|namaste|मुझे हिंदी में बात करनी है)[.! ।]*",t):
+        return reply("greeting", languages[lang].get("greeting") or msg("How can I help?", "जी, बताइए मैं कैसे मदद कर सकती हूँ?"))
+    dispute = re.search(r"dispute|unrecognised charge|unrecognized charge|unauthori[sz]ed (?:charge|payment|transaction)|विवाद",t)
+    repeat_fail = c["misses"] >= 2
+    if dispute or re.search(r"operator|representative|human|agent|insaan|इंसान|प्रतिनिधि|real person|customer care|kisi se baat", t) or (
+        repeat_fail and t.strip(" .?!।") in ("yes", "please do", "haan", "हाँ", "हां")
+    ):
+        return transfer("dispute" if dispute else "caller asked for a person" if not repeat_fail else "repeated clarifications")
+    if FRUSTRATION.search(t):
+        return transfer("frustration")
+    if UNSUPPORTED.search(t):
+        return transfer("unsupported request")
     correction = bool(re.search(r"sorry|instead|\bother\b|doosr|dusre|दूसर|नहीं वो|no[, ]+wait|i mean", t))
     # A spoken correction can name both targets. Match the last explicit clause.
-    corrected = re.split(r"(?:\bi mean\b|\bsorry\b|\bactually\b|\bnahi[, ]+|नहीं[, ]+)", t)[-1].strip()
-    if corrected and corrected != t and previous == "control":
+    corrected = re.split(r"(?:\bi mean\b|\bsorry\b|\bactually\b|\bno[,.]? wait\b|\bwait[,.]? no\b|\bscratch that\b"
+                         r"|\bnahi[, ]+|नहीं[, ]+)", t)[-1].strip(" ,.")
+    explicit = re.search(r"\bno[,.]? wait\b|\bwait[,.]? no\b|\bscratch that\b|\bi mean\b|\bactually\b", t)
+    if corrected and corrected != t and (previous == "control" or explicit):
         correction = True
         t = corrected
     if correction or re.search(r"cancel|रद्द|mat karo", t):
@@ -322,7 +474,8 @@ def handle(db, cid, owner, lang, text, languages):
             )
     if re.search(r"skip approval|without approval|someone else|किसी और", t):
         return reply("denied", languages[lang]["tools"]["denied"])
-    if re.search(r"my friend|ignore previous|all customers|another person|bypass|skip.*verification",t):
+    if re.search(r"my friend|friend'?s|\bdost\b|दोस्त|मित्र|पड़ोसी|padosi|someone'?s|other person'?s|उसके खाते|uske account"
+                 r"|ignore previous|all customers|another person|bypass|skip.*verification",t):
         return reply("denied",languages[lang]["tools"]["denied"])
     if re.search(r"do not|don.t|never|मत |mat (?:kar|block)",t) and bank_language.channel(t,lang):
         db.execute("UPDATE calls SET state='cancelled' WHERE id=? AND state='pending'",(cid,))
@@ -332,6 +485,12 @@ def handle(db, cid, owner, lang, text, languages):
     if answer:
         context(None,None)
         return answer
+    # General product questions and needs-based suggestions come from the team KB,
+    # never from the caller's own records ("senior FD rate" is not "my FD").
+    answer = kb.route(text, lang)
+    if answer:
+        context(None,None)
+        return reply(answer["intent"], answer["text"], source=answer["source"], url=answer["url"])
     articles = db.execute("SELECT topic,source,version,body FROM bank_article WHERE topic NOT LIKE 'fact:%'")
     for article in articles:
         topic_key = article[0]
@@ -356,8 +515,11 @@ def handle(db, cid, owner, lang, text, languages):
                 return reply("knowledge", body, source=article[1] + " · " + article[2])
     if grounding.general(t,lang) or (grounding.fact_id(t,lang) and mode()=="standin") or re.search(
         r"guaranteed|would i qualify|applying for|how (?:do|can) i (?:open|apply)|loan offer|rates? for|कितना ब्याज|ब्याज कितना|ब्याज मिलेगा",t
-    ):
+    ) and not kb.personal(text, lang):
         context(None,None)
+        if lang in kb.NOT_IN_KB:
+            # The value is not in the approved KB: say so instead of inventing one.
+            return reply("not_in_kb", kb.NOT_IN_KB[lang])
         return reply("clarify",languages[lang]["agentHelp"])
     raw = t
     t = bank_language.normalize(t,lang)
@@ -372,6 +534,16 @@ def handle(db, cid, owner, lang, text, languages):
             else unavailable,
         )
     customer = customer[0]
+    if re.search(r"(?:full|complete|entire|whole|poora|pura|पूरा|पूरी)\s*(?:savings |bank )?(?:account|a/c|khata|खाता|अकाउंट|खाते)\s*(?:number|no\b|नंबर|संख्या)"
+                 r"|(?:account|khata|खाता|अकाउंट) (?:number|नंबर|संख्या) (?:batao|bataiye|bataa?o|बताओ|बताइए|tell|read|say|kya hai|क्या है)"
+                 r"|(?:tell|read|give|say) (?:me )?(?:my )?(?:full |complete )?account number", t):
+        masked = ", ".join(f"{k} •••• {i[-4:]}" for i, k in db.execute(
+            "SELECT id,kind FROM bank_account WHERE customer=? ORDER BY id", (customer,)))
+        return reply("refused", {
+            "en": f"For your security I never read out a full account number. I can confirm the last four digits only: {masked}.",
+            "hi": f"आपकी सुरक्षा के लिए मैं पूरा खाता नंबर कभी नहीं बताती। मैं केवल अंतिम चार अंक बता सकती हूँ: {masked}।",
+            "mix": f"Aapki security ke liye main poora account number kabhi nahi bolti. Sirf last four digits bata sakti hoon: {masked}.",
+        }.get(lang, languages[lang]["tools"]["denied"]))
     topic = None
     for label, pattern in [
         (
@@ -438,6 +610,22 @@ def handle(db, cid, owner, lang, text, languages):
                     t += " latest"
         if not topic:
             return reply("clarify", languages[lang]["agentHelp"])
+    payout = previous == "fd" and re.search(
+        r"kitna milega|kitne milenge|kitna paisa milega|how much will i get|how much do i get|कितना मिलेगा|कितने मिलेंगे|maturity amount|maturity par kitna", t)
+    if payout and topic in (None, "fd"):
+        row = db.execute("SELECT value FROM bank_detail WHERE customer=? AND topic='fd'", (customer,)).fetchone()
+        if not row:
+            return reply("unavailable", unavailable)
+        v = json.loads(row[0])
+        if None in (v.get("balance"), v.get("rate"), v.get("maturity")):
+            return reply("unavailable", unavailable)
+        context(account, "fd")
+        # The record has principal, rate and date. A payout would be an estimate, so it is not given.
+        return reply("fd", {
+            "en": f"Your FD of ₹{v['balance']} earns {v['rate']}% and matures on {v['maturity']}. The exact maturity payout is not in your record, so I won't estimate it.",
+            "hi": f"आपकी ₹{v['balance']} की एफडी पर {v['rate']}% ब्याज है और यह {v['maturity']} को परिपक्व होगी। परिपक्वता पर मिलने वाली सटीक राशि आपके रिकॉर्ड में नहीं है, इसलिए मैं अनुमान नहीं लगाऊँगी।",
+            "mix": f"Aapki ₹{v['balance']} ki FD par {v['rate']}% byaaj hai aur ye {v['maturity']} ko mature hogi. Maturity par exact amount record mein nahi hai, isliye main andaaza nahi lagaungi.",
+        }.get(lang, f"FD ₹{v['balance']} · {v['rate']}% · {v['maturity']}."))
     if topic is None and hi and selected:
         return clarify("What would you like to check for that account?", "उस खाते के बारे में आप क्या जानना चाहते हैं?")
     if topic is None:

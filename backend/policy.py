@@ -34,7 +34,7 @@ def decision(result, mode):
     evidence = result.get("source","")
     if intent == "approval":
         return intent, "Protected", "Wallet review required", result.get("operation") or "Card request"
-    if intent in ("denied", "clarify", "unavailable"):
+    if intent in ("denied", "clarify", "unavailable", "not_in_kb", "refused"):
         return intent, "Guardrail", "No action", ""
     if intent in READS:
         return intent, "Private read", "Account lookup", evidence or (

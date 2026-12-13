@@ -62,6 +62,8 @@ def workbook(path, mapping):
     for row in rows(mapping["customer_sheet"]):
         person = extract(row, {"id": mapping["customer_id"]})
         person["source_row"] = f"{mapping['customer_sheet']}!{row[mapping['customer_id']].row}"
+        if mapping.get("customer_mobile") and row[mapping["customer_mobile"]].value is not None:
+            person["mobile"] = str(row[mapping["customer_mobile"]].value)
         person["accounts"] = []
         for columns in mapping["accounts"]:
             account = extract(row, columns)
@@ -143,6 +145,12 @@ def main():
     serve = subs.add_parser("serve")
     serve.add_argument("--port", type=int, default=8802)
     subs.add_parser("operator-key")
+    phones = subs.add_parser("import-phones", help="Hash Customer_Master mobiles into an existing database")
+    phones.add_argument("--workbook", type=Path, required=True)
+    phones.add_argument("--mapping", type=Path)
+    tester = subs.add_parser("tester-phone", help="Link a team member's real mobile to one synthetic customer")
+    tester.add_argument("customer")
+    tester.add_argument("phone")
     args = parser.parse_args()
     if os.getenv("DATABASE_URL") or os.getenv("VERCEL"):
         parser.error("Local judge setup requires a dedicated SQLite database")
@@ -206,6 +214,21 @@ def main():
                 != args.customer
             ):
                 parser.error("Account already paired")
+        if args.command in ("import-phones", "tester-phone") and len(os.getenv("SWARSETU_PHONE_KEY", "")) < 32:
+            parser.error("Set SWARSETU_PHONE_KEY (32+ characters) first; numbers are stored only as keyed hashes")
+        if args.command == "import-phones":
+            snapshot = workbook(args.workbook, read_json(args.mapping or ROOT / "judge" / "standin_mapping.json"))
+            linked = 0
+            for person in snapshot["customers"]:
+                if person.get("mobile") and db.execute("SELECT 1 FROM bank_customer WHERE id=?", (person["id"],)).fetchone():
+                    judge_bank.link_phone(db, person["id"], person["mobile"], "dataset")
+                    linked += 1
+            print(f"Hashed {linked} Customer_Master mobile numbers. Plain numbers are not stored.")
+        if args.command == "tester-phone":
+            if not db.execute("SELECT 1 FROM bank_customer WHERE id=?", (args.customer,)).fetchone():
+                parser.error("Unknown synthetic customer")
+            judge_bank.link_phone(db, args.customer, args.phone, "tester")
+            print("Linked a tester mobile to " + args.customer + ". Only tester numbers receive SMS.")
         if args.command == "operator-key":
             print(db.execute("SELECT key FROM operator_access").fetchone()[0])
     if args.command == "serve":

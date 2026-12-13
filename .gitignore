@@ -7,3 +7,8 @@ model/
 .vercel
 .env*
 !.env.example
+
+# Private local data (stand-in workbook, rehearsal packs). Never commit.
+private/
+*.xlsx
+*.zip

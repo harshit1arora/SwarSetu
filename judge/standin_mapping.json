@@ -2,6 +2,7 @@
   "version": "team-synthetic-standin-v1",
   "customer_sheet": "Customer_Master",
   "customer_id": "CIF_ID",
+  "customer_mobile": "Mobile_Number",
   "transaction_sheet": "Last_5_Transactions",
   "accounts": [
     {

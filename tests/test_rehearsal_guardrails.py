@@ -29,8 +29,13 @@ class Guardrails(unittest.TestCase):
             with self.subTest(question=question):
                 cid = self.api("start",lang="en")["call"]
                 reply = self.api("turn",call=cid,text=question)
-                self.assertEqual(reply["intent"],"clarify")
-                self.assertNotIn("₹",reply["text"])
+                # General questions are answered from the team KB (with a source) or declined, never from records.
+                self.assertIn(reply["intent"],("clarify","not_in_kb","kb","rates"))
+                if "₹" in reply["text"]:
+                    self.assertIn("team KB",reply["source"])
+                for personal in ("4250.75","20000","6.50"):
+                    self.assertNotIn(personal,reply["text"])
+                self.assertNotIn("19%",reply["text"])
                 self.assertEqual(self.api("status",call=cid)["state"],"idle")
 
     def test_status_toggle_and_correction(self):

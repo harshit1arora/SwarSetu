@@ -472,6 +472,7 @@ function bankApp(){
     el('enroll-phone').href=w.sharedDemo?'/account':'/';
     verifyButton.textContent=language.otpButton;
     el('decline').disabled=!pending;
+    el('mpin-field').hidden=!pending||!w.needMpin;
     el('review').textContent=w.operation?[w.operationLabel,'•••• '+w.target,w.receipt].filter(Boolean).join(' · '):w.receipt?(language.ui.blocked+' · •••• '+w.last4+' · '+language.ui.receipt+' '+w.receipt):pending?(language.approval||language.ui.review):stateLabel(w.state,language.ui);
     for(const card of w.cards){
       const label=document.createElement('label'),radio=document.createElement('input');radio.type='radio';radio.name='card';radio.disabled=!pending||!!card.blocked;
@@ -486,7 +487,8 @@ function bankApp(){
   }catch(e){el('notice').textContent=walletUI().again;}};
   for(const action of ['approve','decline'])el(action).onclick=async()=>{
     el('approve').disabled=el('decline').disabled=true;
-    try{const result=await api(action,{session,op,card:selected,grant});el('notice').textContent=result.operation|| (action==='approve'?walletUI().blocked:walletUI().same);}
+    const mpin=el('wallet-mpin').value;el('wallet-mpin').value='';
+    try{const result=await api(action,{session,op,card:selected,grant,...(action==='approve'&&mpin?{mpin}:{})});el('notice').textContent=result.operation|| (action==='approve'?walletUI().blocked:walletUI().same);}
     catch(e){el('notice').textContent=walletUI().again;}
     signature=null;await refresh();
   };

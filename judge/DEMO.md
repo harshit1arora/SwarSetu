@@ -13,12 +13,37 @@ python judge_demo.py --db judge-fixture.sqlite3 --mode fixture import-data
 python judge_demo.py --db judge-fixture.sqlite3 --mode fixture serve --port 8803
 ```
 
-Open http://127.0.0.1:8803/account and create a local account. In a second terminal pair that account with a practice customer. Only the administrator running this command can create the binding. For subsequent runs, sign in to the same account. Reimporting the identical snapshot preserves changes and receipts. Use a fresh database filename for a fresh trial.
+Open http://127.0.0.1:8803/account and choose **Register**. Enter Customer ID `0001` and debit card last 4 `4101`, verify your own mobile with the SMS code, then choose a username and password. For subsequent runs, log in with that username and password. Dataset modes have no free sign-up: every login is paired with exactly one customer. Reimporting the identical snapshot preserves changes and receipts. Use a fresh database filename for a fresh trial.
+
+Without MSG91 keys, an administrator can still pair an existing login from a second terminal:
 
 ```powershell
 python judge_demo.py --db judge-fixture.sqlite3 --mode fixture pair YOUR_USERNAME 0001
 python judge_demo.py --db judge-fixture.sqlite3 --mode fixture operator-key
 ```
+
+## Register and log in on stand-in data
+
+```powershell
+python judge_demo.py --db judge-standin.sqlite3 --mode standin import-data --workbook PATH_TO_XLSX --rehearsal-pack PATH_TO_KB_ZIP
+python judge_demo.py --db judge-standin.sqlite3 --mode standin serve --port 8805
+```
+
+1. Open http://127.0.0.1:8805/account and choose **Register**.
+2. Enter a Customer ID and the debit card's last 4 digits from the table below. A wrong pair shows *Details do not match our records* (5 tries per 10 minutes).
+3. Enter your own mobile number and the SMS code. Workbook mobile numbers are synthetic and never receive an SMS.
+4. Choose a username and a password of at least 10 characters. You land on the desk, signed in.
+5. Log out, then log in with the username and password. Five wrong passwords lock the login for 10 minutes. **Forgot password?** takes the username and registered mobile, sends an OTP, and sets a new password.
+6. Ask “Mere Value account mein kitna balance hai?” as CIF83526008. Expected answer: ₹1,07,559.07 (currently spoken as ₹107559.07).
+7. Registering the same Customer ID again shows *This customer is already registered. Log in or reset your password.*
+
+| Customer ID | Debit card last 4 | Account with the card | Balance |
+| --- | --- | --- | --- |
+| CIF83526008 | 8045 | Value | ₹1,07,559.07 |
+| CIF26376341 | 1053 | Value | ₹49,203.91 |
+| CIF46042350 | 5370 | Royale | ₹3,87,072.91 |
+
+Card block, ECOM/POS/ATM changes and disputes still need a fresh OTP on the registered mobile plus wallet approval.
 
 Use the operator key only in the separate operator page at `/operator`. Open the signed-in caller’s `/desk` in another tab. Select Hinglish and start the call. The browser asks for microphone permission. The script below also works by typing when a speech provider is unavailable.
 

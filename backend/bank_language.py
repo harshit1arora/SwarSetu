@@ -31,9 +31,9 @@ def channel(text, lang):
         return "ecommerce"
     if (WORDS[lang][2] in text or "ஆன்லைன்" in text) and re.search(r"card|कार्ड|கார்ட|കാർഡ|কার্ড|কাৰ্ড|କାର୍ଡ|ખરીદી|खरेदी|கொள்முதல்|కొనుగోలు|ಖರೀದಿ|വാങ്ങൽ|কেনাকাটা|ਖਰੀਦ|বজাৰ|କିଣା",text):
         return "ecommerce"
-    if re.search(r"\bpos\b|shop terminal|in.store payment|point of sale",text):
+    if re.search(r"\bpos\b|shop terminal|in.store payment|point of sale|card machine|swip(?:e|ing) machine|swipe payments?|दुकान पर (?:कार्ड|पेमेंट)|कार्ड मशीन",text):
         return "pos"
-    if re.search(r"\batm\b|एटीएम",text) and not re.search(r"pin|पिन",text):
+    if re.search(r"\batm\b|एटीएम|cash withdrawals?|withdraw(?:ing)? cash|cash nikal|nakad nikal|पैसे निकाल|नकद निकासी|कैश निकाल",text) and not re.search(r"pin|पिन",text):
         return "atm"
 
 

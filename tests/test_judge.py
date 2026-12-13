@@ -194,10 +194,12 @@ class JudgeJourney(unittest.TestCase):
                 return json.load(res), res.headers.get("Set-Cookie", "").split(";")[0]
 
         a = self.api("start", lang="en")["call"]
-        _, cookie = post(
-            "account/signup",
-            dict(name="other-user", password=secrets.token_urlsafe(15)),
-        )
+        with self.assertRaises(HTTPError):
+            post("account/signup", dict(name="other-user", password=secrets.token_urlsafe(15)))
+        with closing(storage.connect(server.DB)) as db, db:
+            storage.begin_write(db)
+            server.create_user(db, "other-user", secrets.token_urlsafe(15))
+            cookie = server.issue_session(db, "other-user", "")[1].split(";")[0]
         with self.assertRaises(HTTPError):
             post("turn", dict(call=a, text="loan"), cookie)
         with self.assertRaises(HTTPError):

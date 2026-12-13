@@ -3,8 +3,8 @@
 <body class="workspace auth-page"><script src="/languages.js"></script><script src="/nav.js"></script>
 <main class="account-layout"><div class="account-photo"><img class="account-cover" src="/banking.jpg" alt="" width="1200" height="801" fetchpriority="high"><div><h1 id="account-tagline">Voice banking in your language.</h1></div></div>
 <div class="account-panel"><div class="account-inner">
-<div class="switcher" aria-label="Account options"><button id="signin" type="button" aria-pressed="true">Sign in</button><button id="signup" type="button" aria-pressed="false">Sign up</button></div>
-<h2 id="account-title" class="visually-hidden">Sign in</h2>
+<div class="switcher" role="tablist" aria-label="Account options"><button id="signin" type="button" aria-pressed="true">Login</button><button id="signup" type="button" aria-pressed="false">Register</button></div>
+<h2 id="account-title" class="visually-hidden">Login</h2>
 <div id="google-auth"></div><div id="google-status" role="status"></div><button type="button" id="sms-toggle" aria-controls="sms-login" aria-expanded="false" hidden>
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 18h4"/></svg><span>Log in with OTP</span></button>
 <form id="sms-login" hidden>
@@ -14,4 +14,37 @@
 </form>
 <form id="account-form"><label>Username<input name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_.\-]{3,32}" autocomplete="username"></label>
 <label>Password<input type="password" name="password" minlength="10" maxlength="128" required autocomplete="current-password"></label>
-<button class="submit-account" id="submit-account">Sign in</button><p id="account-message" role="status"></p></form></div></div></main><script src="/account.js"></script></body></html>
+<button class="submit-account" id="submit-account">Log in</button><button type="button" class="link" id="forgot-link" hidden>Forgot password?</button><button type="button" class="link" id="mpin-link" hidden data-text="mpinLogin">Log in with mobile and MPIN</button><p id="account-message" role="status"></p></form>
+<form id="mpin-form" hidden novalidate>
+<label><span data-text="mobile">Your mobile number</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" placeholder="+91 98765 43210"></label>
+<label><span data-text="mpinEnter">MPIN</span><input type="password" name="mpin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off"></label>
+<button class="submit-account" data-text="submitLogin" type="submit">Log in</button>
+<button type="button" class="link" data-text="back">Back to login</button>
+<p role="status"></p></form>
+<form id="register-form" hidden novalidate>
+<p class="step-label" data-text="step"></p>
+<fieldset data-step="1"><label><span data-text="customerOrMobile">Customer ID or registered mobile</span><input name="customer" required maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CIF12345678"></label>
+<label><span data-text="card">Debit card last 4 digits</span><input name="card" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off"></label>
+<small data-text="customerHint"></small><button class="submit-account" data-text="next" type="submit">Continue</button></fieldset>
+<fieldset data-step="2" hidden><label><span data-text="mobile">Your mobile number</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" placeholder="+91 98765 43210"></label>
+<small data-text="mobileHint"></small>
+<label hidden><span data-text="otp">One-time code</span><input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label>
+<button class="submit-account" data-text="sendOtp" type="submit">Send OTP</button></fieldset>
+<fieldset data-step="3" hidden><p class="verified-note"></p>
+<label><span data-text="newUsername">Choose a username</span><input name="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_.\-]{3,32}" autocomplete="username"></label>
+<label><span data-text="newPassword">Create a password</span><input type="password" name="password" minlength="10" maxlength="128" autocomplete="new-password"></label>
+<label><span data-text="confirm">Confirm password</span><input type="password" name="confirm" minlength="10" maxlength="128" autocomplete="new-password"></label>
+<small data-text="passwordHint"></small>
+<label><span data-text="mpin">Set a 6-digit MPIN</span><input type="password" name="mpin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off"></label>
+<label><span data-text="mpinConfirm">Confirm MPIN</span><input type="password" name="mpinConfirm" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off"></label>
+<small data-text="mpinHint"></small><button class="submit-account" data-text="finish" type="submit">Complete registration</button></fieldset>
+<p role="status"></p></form>
+<form id="reset-form" hidden novalidate>
+<h3 data-text="resetTitle">Reset your password</h3><small data-text="resetHint"></small>
+<label><span data-text="username">Username</span><input name="username" autocomplete="username" maxlength="32"></label>
+<label><span data-text="mobile">Your mobile number</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" placeholder="+91 98765 43210"></label>
+<label hidden><span data-text="otp">One-time code</span><input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label>
+<label hidden><span data-text="newPassword">Create a password</span><input type="password" name="password" minlength="10" maxlength="128" autocomplete="new-password"></label>
+<button class="submit-account" data-text="sendOtp" type="submit">Send OTP</button>
+<button type="button" class="link" data-text="back">Back to login</button>
+<p role="status"></p></form></div></div></main><script src="/account.js"></script></body></html>

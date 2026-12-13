@@ -7,6 +7,8 @@ from backend import regional_routing
 from backend import assistant_tools
 from backend import grounding
 from backend import chats
+from backend import friction
+from backend import judge_bank
 from backend import storage
 from backend.neural_voice import render_recording
 import hashlib
@@ -76,6 +78,16 @@ def init():
         CREATE TABLE IF NOT EXISTS cards(owner TEXT, last4 TEXT, blocked INTEGER DEFAULT 0,
           PRIMARY KEY(owner,last4));
         CREATE TABLE IF NOT EXISTS audit(op TEXT PRIMARY KEY, owner TEXT, last4 TEXT, receipt TEXT);
+        CREATE TABLE IF NOT EXISTS login_failures(name TEXT PRIMARY KEY, failures INTEGER NOT NULL, locked_until REAL);
+        CREATE TABLE IF NOT EXISTS registrations(token TEXT PRIMARY KEY, customer TEXT NOT NULL, phone TEXT,
+          started REAL, verified REAL, expires REAL NOT NULL, via TEXT NOT NULL DEFAULT 'customer');
+        CREATE TABLE IF NOT EXISTS mpins(owner TEXT PRIMARY KEY, salt BLOB NOT NULL, digest BLOB NOT NULL);
+        CREATE TABLE IF NOT EXISTS case_routing(ref TEXT PRIMARY KEY, team TEXT NOT NULL, summary TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS bolna_calls(call_hash TEXT PRIMARY KEY, candidate TEXT, lang TEXT NOT NULL,
+          chat TEXT, verified REAL, link_hash TEXT, link_expires REAL, expires REAL NOT NULL);
+        CREATE TABLE IF NOT EXISTS registered_phones(number_hash TEXT PRIMARY KEY, owner TEXT UNIQUE NOT NULL);
+        CREATE TABLE IF NOT EXISTS password_resets(token TEXT PRIMARY KEY, owner TEXT NOT NULL, phone TEXT NOT NULL,
+          started REAL, expires REAL NOT NULL);
         """)
         if not db.execute("SELECT 1 FROM operator_access").fetchone():
             db.execute("INSERT INTO operator_access VALUES(?)", (token(32),))
@@ -86,7 +98,7 @@ def init():
 
 def api(db, path, a):
     now = time.time()
-    if path in ('inbox','case-update'):
+    if path in ('inbox','case-update','friction'):
         key=db.execute('SELECT key FROM operator_access').fetchone()[0]
         if not secrets.compare_digest(key,str(a.get('key',''))):
             raise ValueError('Enter your local operator key.')
@@ -96,8 +108,11 @@ def api(db, path, a):
             if previous not in transitions or not db.execute('UPDATE cases SET stage=? WHERE ref=? AND stage=?',
                     (transitions[previous],a.get('ref'),previous)).rowcount:
                 raise ValueError('Case has changed. Refresh the inbox.')
-        rows=db.execute("""SELECT ref,language,issue,stage,c.state,c.last4,c.receipt FROM cases
-                         JOIN calls c ON c.id=cases.call_id ORDER BY created DESC,ref""")
+        if path=='friction':
+            return friction.report(db)
+        rows=db.execute("""SELECT cases.ref,language,issue,stage,c.state,c.last4,c.receipt,r.team,r.summary FROM cases
+                         JOIN calls c ON c.id=cases.call_id LEFT JOIN case_routing r ON r.ref=cases.ref
+                         ORDER BY created DESC,cases.ref""")
         cases=[dict(row) for row in rows]
         for case in cases:
             events=db.execute("""SELECT e.event,e.detail,e.created,e.ms FROM bank_event e JOIN cases c ON c.call_id=e.chat WHERE c.ref=? ORDER BY e.seq""",(case['ref'],))
@@ -108,8 +123,8 @@ def api(db, path, a):
         for row in recent:
             trace=[dict(e) for e in db.execute("SELECT event,detail,created,ms FROM bank_event WHERE chat=? ORDER BY seq",(row['chat'],))]
             interactions.append(dict(id=hashlib.sha256(row['chat'].encode()).hexdigest()[:16],events=trace))
-        friction=sum(sum(e['event']=='clarify' for e in item['events'])>=2 for item in interactions)
-        return dict(cases=cases,interactions=interactions,repeatedClarifications=friction)
+        repeated=sum(sum(e['event']=='clarify' for e in item['events'])>=2 for item in interactions)
+        return dict(cases=cases,interactions=interactions,repeatedClarifications=repeated,friction=friction.report(db))
     if path == 'start':
         lang = a.get('lang','en')
         if lang not in LANGUAGES: raise ValueError('Unknown language')
@@ -187,6 +202,9 @@ def api(db, path, a):
         case=c['case_id'] or 'CASE-'+secrets.token_hex(3).upper()
         db.execute('INSERT INTO cases(ref,call_id,language,issue,created) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING',
                    (case,cid,lang,'Lost debit card' if c['topic']=='lost' else 'Banking assistance',now))
+        db.execute("INSERT INTO case_routing VALUES(?,?,?) ON CONFLICT(ref) DO NOTHING",
+                   (case,'Cards' if c['topic']=='lost' else 'General',
+                    f"Team {'Cards' if c['topic']=='lost' else 'General'}. Language: {lang}. Sandbox call."))
         update(case_id=case,state='cancelled' if state=='pending' else state)
         return reply('handoff', 'Your sandbox support case is '+case+'. Please keep this reference. Your request is in the operator inbox.',
                      'आपका सहायता केस '+case+' है। कृपया इसे संभालकर रखिए। आपका अनुरोध प्रतिनिधि के पास भेज दिया गया है।', 'आपका support reference '+case+' है। इसे संभालकर रखिए। आपकी request operator inbox में पहुँच गई है।',case=case)
@@ -362,21 +380,65 @@ def account(db, action, data, cookie_header):
         return {'ok':True}, 'sw_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict'
     if action not in ('signup','signin'):
         raise ValueError('Unknown account action.')
+    if action == 'signup' and judge_bank.mode() in judge_bank.DATA_MODES:
+        # Every login in a dataset mode must belong to exactly one customer.
+        raise ValueError('New users register with their Customer ID and debit card.')
+    name, password = credentials(data)
+    if action == 'signup':
+        create_user(db, name, password)
+    else:
+        locked = db.execute('SELECT locked_until FROM login_failures WHERE name=?',(name,)).fetchone()
+        if locked and locked[0] and locked[0] > time.time():
+            raise ValueError(LOCKED)
+        row = db.execute('SELECT salt,digest FROM users WHERE name=?',(name,)).fetchone()
+        digest = hashlib.scrypt(password.encode(),salt=row[0] if row else secrets.token_bytes(16),n=16384,r=8,p=1)
+        if not row or not secrets.compare_digest(row[1],digest):
+            raise LoginFailed(name)
+        db.execute('DELETE FROM login_failures WHERE name=?',(name,))
+    if db.execute("SELECT 1 FROM mobile_users WHERE owner=?",(name,)).fetchone():
+        raise ValueError("Sign in with your registered mobile and MPIN.")
+    return issue_session(db,name,session_hash)
+
+
+LOCKED = 'Too many failed attempts. Try again in 10 minutes or reset your password.'
+
+
+class LoginFailed(ValueError):
+    def __init__(self, name):
+        super().__init__('Username or password is incorrect.')
+        self.name = name
+
+
+def credentials(data):
     name = str(data.get('name','')).strip().lower()
     password = str(data.get('password',''))
     if not re.fullmatch(r'[a-z0-9_.-]{3,32}',name) or not 10 <= len(password) <= 128:
         raise ValueError('Use a 3–32 character username and a 10–128 character password.')
-    row = db.execute('SELECT salt,digest FROM users WHERE name=?',(name,)).fetchone()
-    salt = row[0] if row else secrets.token_bytes(16)
-    digest = hashlib.scrypt(password.encode(),salt=salt,n=16384,r=8,p=1)
-    if action == 'signup':
-        if row: raise ValueError('Please choose another username.')
-        db.execute('INSERT INTO users VALUES(?,?,?)',(name,salt,digest))
-    elif not row or not secrets.compare_digest(row[1],digest):
-        raise ValueError('Username or password is incorrect.')
-    if db.execute("SELECT 1 FROM mobile_users WHERE owner=?",(name,)).fetchone():
-        raise ValueError("Sign in with your registered mobile and MPIN.")
-    return issue_session(db,name,session_hash)
+    return name, password
+
+
+def password_digest(password):
+    salt = secrets.token_bytes(16)
+    return salt, hashlib.scrypt(password.encode(),salt=salt,n=16384,r=8,p=1)
+
+
+def create_user(db, name, password):
+    if db.execute('SELECT 1 FROM users WHERE name=?',(name,)).fetchone():
+        raise ValueError('Please choose another username.')
+    db.execute('INSERT INTO users VALUES(?,?,?)',(name,*password_digest(password)))
+
+
+def record_login_failure(name):
+    """Runs after the request transaction rolled back, so the count survives the error."""
+    now = time.time()
+    with closing(storage.connect(DB)) as db, db:
+        storage.begin_write(db)
+        row = db.execute('SELECT failures FROM login_failures WHERE name=?',(name,)).fetchone()
+        failures = (row[0] if row else 0) + 1
+        locked = now + 600 if failures >= 5 else None
+        db.execute("""INSERT INTO login_failures VALUES(?,?,?) ON CONFLICT(name) DO UPDATE
+            SET failures=excluded.failures,locked_until=excluded.locked_until""",
+            (name, 0 if locked else failures, locked))
 
 def issue_session(db,name,session_hash):
     session = token(32)
@@ -468,11 +530,11 @@ class Handler(BaseHTTPRequestHandler):
                 if pcm is None:raise ValueError('Recording unavailable.')
                 self.public_audio=any(card.get(code)==text for card in CARDS.values()) or text==LANGUAGES[code].get('sample')
                 return self.send(200,pcm,'audio/wav')
-            scoped = not self.path.startswith('/api/account/') and self.path[5:] not in ('inbox','case-update')
+            scoped = not self.path.startswith('/api/account/') and self.path[5:] not in ('inbox','case-update','friction')
             with storage.request_transaction(DB, self.owner if scoped else None, getattr(self.server,'anchor',None)) as db:
                 if self.path.startswith('/api/account/'):
                     result,cookie=account(db,self.path.split('/')[-1],a,self.headers.get('Cookie',''))
-                elif self.path[5:] in ('inbox','case-update'):
+                elif self.path[5:] in ('inbox','case-update','friction'):
                     result=api(db,self.path[5:],a)
                 else:
                     owner=self.owner(db)
@@ -485,6 +547,12 @@ class Handler(BaseHTTPRequestHandler):
             result,code=dict(error="Storage is unavailable. The request could not be completed."),503
         except (ValueError,TypeError) as exc:
             result,code=dict(error=str(exc)),400
+            if isinstance(exc,LoginFailed):
+                try:record_login_failure(exc.name)
+                except storage.DATABASE_ERRORS:pass
+            if callable(getattr(exc,'record',None)):
+                try:exc.record()  # e.g. a wrong wallet MPIN, counted after the rollback
+                except storage.DATABASE_ERRORS:pass
         if 400<=code<500 and self.path in ('/api/approve','/api/turn','/api/decline','/api/retry') and isinstance(a,dict):
             # Log an owned failure after rollback; never serialize caller input or credentials.
             try:

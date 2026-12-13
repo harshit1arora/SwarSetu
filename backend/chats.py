@@ -21,6 +21,13 @@ def create_tables(db):
         CREATE TABLE IF NOT EXISTS google_challenges(browser TEXT PRIMARY KEY, nonce TEXT, expiry REAL);
     """)
 
+SECRET_WARNING={
+    'en':"For your safety, never say an OTP, PIN, MPIN, password or CVV on a call. I have not stored it. How else can I help?",
+    'hi':"आपकी सुरक्षा के लिए कॉल पर कभी भी ओटीपी, पिन, एम-पिन, पासवर्ड या सीवीवी न बोलें। मैंने इसे सेव नहीं किया है। और क्या मदद करूँ?",
+    'mix':"Aapki safety ke liye call par kabhi OTP, PIN, MPIN, password ya CVV mat boliye. Maine ise save nahi kiya hai. Aur kya madad karoon?",
+}
+UNRESOLVED=('clarify','not_in_kb','unavailable')
+
 def record(db,chat,role,text,source=None,url=None):
     db.execute('INSERT INTO messages(chat,role,body,source,url,created) VALUES(?,?,?,?,?,?)',
                (chat,role,text,source,url,time.time()))
@@ -92,6 +99,12 @@ def dispatch(db,action,data,owner,run,languages,login=None):
     previous=None
     if action=="approve":
         previous=policy.authorize(db,cid,owner,login,data)
+        if previous=="pending" and judge_bank.mode() in judge_bank.DATA_MODES and \
+                db.execute("SELECT 1 FROM mpins WHERE owner=?",(owner,)).fetchone():
+            # Registered customers confirm every card change with their MPIN. It is checked, never stored.
+            from backend import registration
+            registration.verify_in(db,owner,data.get("mpin"))
+            policy.log(db,cid,"mpin","Protected","MPIN verified")
     start=time.perf_counter()
     judge=judge_bank.mode() in judge_bank.DATA_MODES
     if action=='turn':
@@ -115,7 +128,8 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         secret=re.search(r'(?<!\d)(?:\d[ -]?){6,}|(?:otp|cvv|mpin|pin|password|पासवर्ड|ओटीपी|पिन)\s*(?:(?:is|hai|है|हैं|[:=])\s*\S+|\d{3,})',text,re.I)
         if secret or text=="[sensitive utterance withheld]":
             data=dict(data,text='[sensitive utterance withheld]')
-            result=dict(intent='clarify',text=languages[lang]['agentHelp'],_guard='Sensitive input withheld')
+            # Never keep what was said. Warn the caller instead of silently moving on.
+            result=dict(intent='clarify',text=SECRET_WARNING.get(lang,languages[lang]['agentHelp']),_guard='Sensitive input withheld')
         elif policy.denied(text):
             result=dict(intent="denied",text=languages[lang]["tools"]["denied"])
         elif judge:
@@ -132,6 +146,8 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         db.execute("INSERT INTO bank_request VALUES(?,?,?,?,?)",(op,cid,old['account'],old['operation'],old['revision']))
     else:result=run(db,action,data)
     if judge and action in ('status','wallet'):judge_bank.details(db,cid,result)
+    if judge and action=='wallet':
+        result['needMpin']=bool(db.execute("SELECT 1 FROM mpins WHERE owner=?",(owner,)).fetchone())
     if action in ('status','wallet') and result.get('state')=='pending' and step_up.required():
         result['requireOtp']=True
         if action=='wallet':
@@ -169,6 +185,11 @@ def dispatch(db,action,data,owner,run,languages,login=None):
                        {"end":"Call ended","retry":"Review renewed","decline":"Declined"}[action])
         name=result.get('intent') or ('handoff' if result.get('case') else action)
         detail=result.get('source') or result.get('operation') or result.get('case') or ''
+        if action=='turn' and name in UNRESOLVED:
+            # Friction report inputs: the question (digits masked, secrets already withheld) and the prompt given.
+            judge_bank.event(db,cid,'unresolved',name+' · '+judge_bank.redact(data.get('text','')))
+            if name=='clarify' and not detail:
+                detail='asked · '+judge_bank.redact(result.get('text',''),60)
         if action=='approve' and result.get('receipt'):
             detail=' · '.join(filter(None,[detail,'•••• '+str(data['card']),result['receipt']]))
         judge_bank.event(db,cid,name,detail,(time.perf_counter()-start)*1000)
