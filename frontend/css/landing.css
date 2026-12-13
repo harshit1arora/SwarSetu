@@ -554,7 +554,7 @@ body:is(.home,.workspace) #site-nav :focus-visible {outline:2px solid var(--acce
 /* Account entry keeps the photograph and the active form in one compact spread. */
 body.auth-page .account-layout {width:100%;max-width:none;min-height:100vh;min-height:100dvh;margin:0;padding:0;gap:0;grid-template-columns:1.05fr 1fr;border:0;border-radius:0}
 body.auth-page .account-photo {position:relative;isolation:isolate;overflow:hidden;min-height:0;border-radius:0;padding:clamp(22px,3vw,42px);align-items:flex-end}
-body.auth-page .account-cover {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+body.auth-page .account-cover {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:54% 16%;z-index:-2}
 body.auth-page .account-photo::after {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#071b1aeb,transparent 85%)}
 body.auth-page .account-photo h1 {max-width:14ch;margin:0;color:white;font:500 clamp(32px,4vw,58px)/1.06 var(--sans);letter-spacing:-.04em;text-wrap:balance}
 body.auth-page .account-panel {border:0;border-radius:0;padding:clamp(18px,3vw,38px)}
@@ -572,7 +572,14 @@ body.auth-page .site-footer,body.home:has(.profile-menu) #closing-signup {displa
   body.auth-page .account-layout {grid-template-columns:1fr;grid-template-rows:minmax(clamp(90px,24svh,240px),1fr) auto}
   body.auth-page .account-photo {min-height:clamp(65px,12svh,108px);padding:12px 18px}
   body.auth-page .account-photo h1 {max-width:24ch;font-size:clamp(21px,5vw,27px)}
-  body.auth-page .account-cover {object-position:center 38%}
+  body.auth-page .account-cover {left:auto;width:42%;object-position:55% 22%;mask-image:linear-gradient(90deg,transparent,#000 37%)}
+  body.auth-page .account-photo {background:#11312e;container-type:size}
+  body.auth-page .account-photo::after {background:linear-gradient(0deg,#071b1a99,transparent 42%)}
+  body.auth-page .account-photo>div {width:62%}
+  @container (min-height:180px) {
+    body.auth-page .account-cover {width:100%;object-position:54% 12%;mask-image:none}
+    body.auth-page .account-photo>div {width:100%;text-shadow:0 1px 5px #071b1a}
+  }
   body.auth-page .account-panel {padding:12px 18px}
   body.auth-page .switcher {margin-bottom:8px}
 }
