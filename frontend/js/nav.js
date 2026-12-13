@@ -225,9 +225,9 @@ async function installPhoneVerification(profile) {
   profile.querySelector('.profile-options small').before(trigger);
   const dialog=document.createElement('dialog');
   dialog.className='phone-check';
-  dialog.setAttribute('aria-labelledby','phone-title');
+  dialog.setAttribute('aria-labelledby','profile-phone-title');
   dialog.innerHTML=`<form>
-    <h2 id="phone-title">Verify mobile</h2>
+    <h2 id="profile-phone-title">Verify mobile</h2>
     <p>MSG91 sends a temporary SMS code. Your profile saves a protected mobile number fingerprint, the last four digits and verification time. Your login stays the same.</p>
     <label>Indian mobile number<input name="phone" type="tel" autocomplete="tel" value="+91" required pattern="[+]91[6-9][0-9]{9}"></label>
     <label hidden>Six-digit code<input name="otp" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required disabled></label>
@@ -249,6 +249,16 @@ async function installPhoneVerification(profile) {
     (sent?otp:phone).focus();
   }
   trigger.onclick=()=>{profile.open=false;form.reset();dialog.showModal();step(false);};
+  const requestedPhone=new URLSearchParams(location.search).get('verifyPhone');
+  const resumePhone=['inbound','callback'].includes(requestedPhone);
+  function continuePhone(){
+    history.replaceState(null,'',location.pathname);
+    document.getElementById(requestedPhone)?.click();
+  }
+  if(resumePhone){
+    if(state.bound)setTimeout(continuePhone,0);
+    else trigger.click();
+  }
   reset.onclick=()=>step(false);
   close.onclick=()=>dialog.close();
   dialog.onclose=()=>form.reset();
@@ -266,10 +276,11 @@ async function installPhoneVerification(profile) {
         const proof=await smsWidget(result,number);
         const verified=await api('verify',{phone:number,proof});
         label(verified.suffix);
+        if(resumePhone){continuePhone();return;}
         profile.open=true;
         trigger.focus();
       }else if(sending)step(true);
-      else {label(result.suffix);dialog.close();profile.open=true;trigger.focus();}
+      else {label(result.suffix);dialog.close();if(resumePhone)continuePhone();else{profile.open=true;trigger.focus();}}
     }catch(error){
       if(!dialog.open){profile.open=true;profile.querySelector('[role=status]').textContent=error.message;}
       else status.textContent=error.message;

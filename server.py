@@ -53,11 +53,22 @@ class ThreadingHTTPServer(BaseHTTPServer):
             self.anchor = None
 
 
+from backend import customers
+
 def init():
     with closing(storage.connect(DB)) as db:
         if isinstance(db, sqlite3.Connection):
             db.execute("PRAGMA journal_mode=WAL")
         storage.begin_write(db)
+        # Serverless workers share the same database. Run bootstrap once per
+        # immutable deployment under the existing transaction-scoped DDL lock.
+        deployment = os.getenv("VERCEL_DEPLOYMENT_ID") if isinstance(db, storage.Postgres) else None
+        if deployment:
+            db.execute("CREATE TABLE IF NOT EXISTS swar_bootstrap (slot INTEGER PRIMARY KEY, deployment TEXT NOT NULL)")
+            current = db.execute("SELECT deployment FROM swar_bootstrap WHERE slot=1").fetchone()
+            if current and current[0] == deployment:
+                db.commit()
+                return
         chats.create_tables(db)
         db.executescript("""
         CREATE TABLE IF NOT EXISTS limits(bucket TEXT PRIMARY KEY, hits INTEGER, expires REAL);
@@ -94,6 +105,10 @@ def init():
         db.execute("""INSERT INTO cases(ref,call_id,language,issue,created)
                    SELECT case_id,id,lang,coalesce(nullif(topic,''),'General assistance'),0
                    FROM calls WHERE case_id IS NOT NULL ON CONFLICT DO NOTHING""")
+        customers.seed(db)
+        if deployment:
+            db.execute("""INSERT INTO swar_bootstrap VALUES(1,?)
+                          ON CONFLICT(slot) DO UPDATE SET deployment=excluded.deployment""", (deployment,))
         db.commit()
 
 def api(db, path, a):
@@ -130,7 +145,7 @@ def api(db, path, a):
         if lang not in LANGUAGES: raise ValueError('Unknown language')
         cid, code, pin = token(24), secrets.token_hex(4).upper(), str(secrets.randbelow(900000)+100000)
         db.execute('INSERT INTO calls(id,code,pin,lang) VALUES(?,?,?,?)',(cid,code,pin,lang))
-        db.executemany('INSERT INTO cards(owner,last4) VALUES(?,?)',[(cid,'4242'),(cid,'8751')])
+        if not customers.enabled():db.executemany('INSERT INTO cards(owner,last4) VALUES(?,?)',[(cid,'4242'),(cid,'8751')])
         return dict(call=cid,code=code,pin=pin)
     if path == 'login':
         c = db.execute('SELECT * FROM calls WHERE code=?',(a.get('code'),)).fetchone()
@@ -327,6 +342,9 @@ def session_cookie(header):
     return next((p.strip().partition('=')[2] for p in header.split(';') if p.strip().startswith('sw_session=')), '')
 
 
+def step_browser(cookie):
+    return hashlib.sha256(cookie.get('sw_google','').encode()).hexdigest()
+
 def account(db, action, data, cookie_header):
     # Google's g_state can contain raw JSON. Parsing the whole header as
     # SimpleCookie discards even valid session cookies after that value.
@@ -337,6 +355,8 @@ def account(db, action, data, cookie_header):
             cookie.setdefault(name, value)
     sid = cookie.get('sw_session', '')
     session_hash = hashlib.sha256(sid.encode()).hexdigest()
+    if customers.enabled() and action not in ('profile','logout','google','google-config'):
+        return customers.account(db,action,data,session_hash,issue_session,step_browser(cookie))
     if action=='google-config':
         client=os.environ.get('GOOGLE_CLIENT_ID','')
         if not client:return {'enabled':False},None
@@ -360,6 +380,8 @@ def account(db, action, data, cookie_header):
         if not identity.get('sub') or not secrets.compare_digest(row[0],str(identity.get('nonce',''))):
             raise ValueError('Google sign-in did not match this browser.')
         db.execute('DELETE FROM google_challenges WHERE browser=?',(challenge,))
+        if customers.enabled():
+            return customers.google(db,identity['sub'],challenge,session_hash,issue_session)
         owner='google:'+identity['sub']
         if db.execute("SELECT 1 FROM mobile_users WHERE owner=?",(owner,)).fetchone():
             raise ValueError("Sign in with your registered mobile and MPIN.")
@@ -373,6 +395,8 @@ def account(db, action, data, cookie_header):
         return issue_session(db,owner,session_hash)
     if action == 'profile':
         row = db.execute('SELECT s.name,p.display_name FROM user_sessions s LEFT JOIN profile_names p ON p.owner=s.name WHERE s.id=? AND s.expiry>?', (session_hash,time.time())).fetchone()
+        if row and customers.enabled() and not db.execute('SELECT 1 FROM customer_pins p JOIN bank_pair b ON b.owner=p.owner WHERE p.owner=?',(row[0],)).fetchone():
+            row=None
         if not row:return {'name':None,'displayName':None},None
         return {'name':row[0],'displayName':row[1] or (row[0] if ':' not in row[0] else None)},None
     if action == 'logout':
@@ -480,8 +504,10 @@ class Handler(BaseHTTPRequestHandler):
         pages = {"": "home", "desk": "index", "history": "history", "bank": "bank",
                  "account": "account", "operator": "operator", "explore": "explore"}
         files = {f"/{url}": f"frontend/pages/{page}.html" for url,page in pages.items()}
-        scripts = ("account", "app", "cloud-voice", "explore", "hindi-capture", "history",
-                   "home", "home-locales", "home-scene", "local-hindi-mic", "nav", "operator")
+        if customers.enabled():
+            files["/account"]="frontend/pages/customer.html"
+        scripts = ("customer", "account", "app", "cloud-voice", "explore", "hindi-capture", "history",
+                   "phone", "home", "home-locales", "home-scene", "local-hindi-mic", "nav", "operator")
         files.update({f"/{name}.js": f"frontend/js/{name}.js" for name in scripts})
         files.update({"/style.css":"frontend/css/style.css", "/css/landing.css":"frontend/css/landing.css",
                       "/speech-sdk.js":"public/speech-sdk.js", "/three.module.min.js":"public/three.module.min.js"})

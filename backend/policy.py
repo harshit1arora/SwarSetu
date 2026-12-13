@@ -2,7 +2,7 @@
 import time
 import json
 import re
-from backend import assistant_tools, judge_bank, step_up
+from backend import customers, assistant_tools, judge_bank, step_up
 
 READS = {"balance", "transactions", "loan", "fd", "credit", "card", "summary",
          "get_balance", "last_transactions", "card_status"}
@@ -16,6 +16,11 @@ def denied(text):
     return bool(assistant_tools.DENY.search(text) or BYPASS.search(text))
 
 
+def needs_otp(db,cid):
+    if customers.enabled():return False
+    return step_up.required() or bool(db.execute("SELECT 1 FROM voice_links WHERE chat=?",(cid,)).fetchone())
+
+
 def authorize(db, cid, owner, login, data):
     row = db.execute("""SELECT c.state,c.live,c.op,c.expiry,c.until FROM calls c JOIN chats h ON h.id=c.id
         WHERE h.owner=? AND c.id=? AND c.session=?""", (owner,cid,data.get("session"))).fetchone()
@@ -24,7 +29,13 @@ def authorize(db, cid, owner, login, data):
     now=time.time()
     if not row[3] or row[3]<=now or (row[0]=="pending" and (not row[4] or row[4]<=now)):
         raise ValueError("Request expired.")
-    if row[0] == "pending" and step_up.required():
+    link=db.execute("SELECT phase,expires FROM voice_links WHERE chat=?",(cid,)).fetchone()
+    if link and (link[0]!="active" or link[1]<=now):
+        raise ValueError("Call link expired.")
+    if customers.enabled() and row[0]=="pending":
+        if not customers.check_pin(db,owner,data.get("mpin")):
+            raise ValueError("Incorrect MPIN.")
+    elif row[0] == "pending" and (link or step_up.required()):
         step_up.consume(db,owner,login,data)
     return row[0]
 

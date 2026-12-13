@@ -1,0 +1,34 @@
+const assert = require('node:assert/strict');
+global.sampleRate = 16000;
+global.AudioWorkletProcessor = class {
+  constructor(){this.events=[]; this.port={postMessage:d=>this.events.push(d)};}
+};
+let Capture;
+global.registerProcessor=(_,C)=>Capture=C;
+require('../frontend/js/hindi-capture.js');
+function feed(c,ms,amplitude=0){
+  const frame=new Float32Array(128).fill(amplitude);
+  for(let t=0;t<ms;t+=8) if(!c.process([[frame]]))return false;
+  return true;
+}
+for(const fast of [true,false]){
+  const c=new Capture({processorOptions:{speculate:true}});
+  feed(c,600,.1);
+  assert(feed(c,400));
+  assert(c.events.some(e=>e.snapshot));
+  if(fast)c.port.onmessage({data:{fast:1}});
+  assert.equal(feed(c,680),!fast);
+  if(!fast)assert.equal(feed(c,600),false);
+  console.log('Endpoint ms',c.events.at(-1).quietMs);
+}
+const c=new Capture({processorOptions:{speculate:true}});
+feed(c,500,.1);
+feed(c,840);
+feed(c,600,.2);
+assert(c.events.some(e=>e.resumed));
+feed(c,440);
+c.port.onmessage({data:{fast:1}});
+assert(feed(c,720));
+assert.equal(feed(c,500),false);
+assert(c.events.at(-1).pcm.some(x=>x>6000));
+console.log('Resumed speech invalidates stale result');

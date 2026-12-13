@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><link rel="icon" href="/swarsetu.svg" type="image/svg+xml"><title>Account · SwarSetu</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/css/landing.css"></head>
+<body class="workspace auth-page"><script src="/languages.js"></script><script src="/nav.js"></script>
+<main class="account-layout"><div class="account-photo"><img class="account-cover" src="/banking.jpg" alt="" width="1200" height="801" fetchpriority="high"><div><h1 id="account-tagline">Voice banking in your language.</h1></div></div>
+<div class="account-panel"><div class="account-inner">
+<div class="switcher" aria-label="Account options"><button id="signin" type="button" aria-pressed="true">Sign in</button><button id="signup" type="button" aria-pressed="false">Sign up</button></div>
+<h2 id="account-title">Welcome back</h2>
+<p id="hint">Use your registered mobile number.</p>
+<div id="google-auth"></div><p id="google-status" role="status"></p>
+<form id="account-form">
+<label>Registered mobile number<input name="phone" autocomplete="tel" type="tel" inputmode="tel" required maxlength="18" placeholder="+91"></label>
+<fieldset id="verify" hidden disabled style="border:0;margin:0;padding:0;min-width:0">
+<label>Debit card last 4 digits or CIF ID<input name="proof" required autocomplete="off" maxlength="48"></label>
+
+</fieldset>
+<label id="pin-label"><span>MPIN</span><input type="password" name="mpin" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,6}" required placeholder="4–6 digits" maxlength="6"></label>
+<button class="submit-account" id="submit-account">Sign in</button>
+<button type="button" class="light" id="use-otp">Log in with OTP</button>
+<p id="account-message" role="alert"></p></form></div></div></main>
+<script src="/customer.js"></script></body></html>

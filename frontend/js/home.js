@@ -426,12 +426,3 @@
   }, {rootMargin: '200px'});
   loader.observe(visual);
 })();
-
-// "Call us directly" appears only when SwarSetu's own Bolna inbound number is configured.
-fetch('/call-config.json').then(r=>r.ok?r.json():null).then(config=>{
-  const link=document.getElementById('call-us');
-  if(!link||!config||!config.inboundNumber)return;
-  link.href='tel:'+config.inboundNumber;
-  link.textContent='Call us directly · '+config.inboundNumber;
-  link.hidden=false;
-}).catch(()=>{});

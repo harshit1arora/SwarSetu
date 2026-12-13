@@ -1,11 +1,14 @@
 class HindiCapture extends AudioWorkletProcessor{
-  constructor(options){super();this.limit=options.processorOptions?.limit||12;this.preview=options.processorOptions?.preview;this.nextPreview=sampleRate*2;this.blocks=[];this.heard=false;this.total=0;this.nextLevel=0;this.quiet=0;}
+  constructor(options){super();this.speculate=options.processorOptions?.speculate;
+    this.port.onmessage=({data})=>{if(this.candidate && data.fast===this.candidate)this.fast=true;};
+    this.attempts=0;this.limit=options.processorOptions?.limit||12;this.preview=options.processorOptions?.preview;this.nextPreview=sampleRate*2;this.blocks=[];this.heard=false;this.total=0;this.nextLevel=0;this.quiet=0;}
   process(inputs){
     const frame=inputs[0]?.[0];if(!frame)return true;
     this.total+=frame.length;
     const rms=Math.sqrt(frame.reduce((sum,x)=>sum+x*x,0)/frame.length);
     if(this.total>=this.nextLevel){this.port.postMessage(rms);this.nextLevel=this.total+sampleRate/12;}
-    if(rms>0.012){this.heard=true;this.quiet=0;}else this.quiet+=frame.length;
+    if(rms>0.012){if(this.candidate)this.port.postMessage({resumed:true});
+      this.fast=false;this.candidate=0;this.heard=true;this.quiet=0;}else this.quiet+=frame.length;
     this.blocks.push(Int16Array.from(frame,x=>Math.round(Math.max(-1,Math.min(1,x))*32767)));
     if(!this.heard&&this.blocks.length>32)this.blocks.shift();
     if(this.preview&&this.heard&&this.total>=this.nextPreview&&this.quiet<sampleRate*.4){
@@ -15,11 +18,19 @@ class HindiCapture extends AudioWorkletProcessor{
       recent.forEach((block,i)=>preview.set(block,i*frame.length));
       this.port.postMessage({preview},[preview.buffer]);
     }
-    if(this.total>=sampleRate*this.limit||(this.heard&&this.quiet>sampleRate*1.5)){
-      const complete=this.heard&&this.quiet>sampleRate*1.5;
+    // Snapshot only after silence. A resumed phrase invalidates the entire draft.
+    if(this.speculate && this.heard && !this.candidate && this.attempts<2 && this.quiet>=sampleRate*.36){
+      this.candidate=++this.attempts;
+      const snapshot=new Int16Array(this.blocks.length*frame.length);
+      this.blocks.forEach((b,i)=>snapshot.set(b,i*frame.length));
+      this.port.postMessage({snapshot,sequence:this.candidate},[snapshot.buffer]);
+    }
+    const threshold=sampleRate*(this.fast?1.0:1.5);
+    if(this.total>=sampleRate*this.limit||(this.heard&&this.quiet>threshold)){
+      const complete=this.heard&&this.quiet>threshold;
       const pcm=new Int16Array(complete?this.blocks.reduce((s,b)=>s+b.length,0):0);
       if(complete){let pos=0;for(const block of this.blocks){pcm.set(block,pos);pos+=block.length;}}
-      this.port.postMessage(pcm,[pcm.buffer]);return false;
+      this.port.postMessage({pcm,quietMs:this.quiet*1000/sampleRate},[pcm.buffer]);return false;
     }
     return true;
   }

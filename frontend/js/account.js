@@ -1,3 +1,7 @@
+function afterLogin(){
+  const mode=new URLSearchParams(location.search).get('phone');
+  return ['inbound','callback'].includes(mode)?'/?verifyPhone='+mode:'/desk';
+}
 const accountForm=document.querySelector('#account-form');
 const smsToggle=document.getElementById('sms-toggle');
 const smsForm=document.getElementById('sms-login');
@@ -53,7 +57,7 @@ smsForm.onsubmit=async event=>{
     const proof=await smsWidget(config,phone);
     if(version!==smsVersion)return;
     await smsRequest('verify',{phone,proof});
-    location.replace('/desk');
+    location.replace(afterLogin());
   }catch(error){
     if(version===smsVersion)status.textContent=error.message;
   }finally{
@@ -125,7 +129,7 @@ accountForm.onsubmit=async event=>{
   submit.disabled=true;
   try{
     await accountRequest(accountMode,{name:accountForm.username.value,password:accountForm.password.value});
-    location.assign('/desk');
+    location.assign(afterLogin());
   } catch(error){document.getElementById('account-message').textContent=error.message;}
   finally{submit.disabled=false;}
 };
@@ -264,11 +268,7 @@ async function googleSignIn(){
   const config=await accountRequest('google-config');
   if(!config.enabled){
     if(['localhost','127.0.0.1'].includes(location.hostname)){
-      const link=document.createElement('a');
-      link.className='link';
-      link.href='https://swarsetu-nine.vercel.app/account';
-      link.textContent='Use Google on live SwarSetu ↗';
-      box.append(link);
+      box.textContent='Local test · Use a personal test username and password. Mobile verification is separate from the live site.';
       return;
     }
     const button=document.createElement('button');
@@ -289,7 +289,7 @@ async function googleSignIn(){
         const account=await accountRequest('google',{credential});
         const profile=await accountRequest('profile');
         if(!profile.name || profile.name!==account.name)throw Error('Your session could not be saved. Allow cookies for this site and try again.');
-        location.replace('/desk');
+        location.replace(afterLogin());
       }catch(e){status.textContent=e.message;}
     }});
     google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'continue_with',shape:'pill'});

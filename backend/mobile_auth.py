@@ -18,10 +18,15 @@ def limit(key,maximum,seconds):
     digest=hashlib.sha256(key.encode()).hexdigest()
     now=time.time()
     with closing(storage.connect(server.DB)) as db,db:
-        storage.begin_write(db)
-        db.execute("DELETE FROM limits WHERE expires<=?",(now,))
-        db.execute("INSERT INTO limits(bucket,hits,expires) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=limits.hits+1",(digest,now+seconds))
-        return db.execute("SELECT hits FROM limits WHERE bucket=?",(digest,)).fetchone()[0]<=maximum
+        # Atomic per-bucket updates avoid a global advisory lock on each audio request.
+        hits = db.execute("""INSERT INTO limits(bucket,hits,expires) VALUES(?,1,?)
+            ON CONFLICT(bucket) DO UPDATE SET
+              hits=CASE WHEN limits.expires<=? THEN 1 ELSE limits.hits+1 END,
+              expires=CASE WHEN limits.expires<=? THEN excluded.expires ELSE limits.expires END
+            RETURNING hits""",(digest,now+seconds,now,now)).fetchone()[0]
+        if hits == 1:
+            db.execute("DELETE FROM limits WHERE expires<=?", (now,))
+        return hits <= maximum
 
 def configured():
     if os.getenv("SMS_PROVIDER") == "msg91":
@@ -92,6 +97,8 @@ def widget_verify(phone, proof):
 def install(app):
     @app.before_request
     def budget():
+        if server.customers.enabled() and request.path.startswith(("/api/mobile/login/","/phone/","/api/mobile/register","/api/mobile/send","/api/mobile/verify","/api/mobile/signin")):
+            return jsonify(error="Use your registered mobile and MPIN."),403
         # These exact public static handlers never authenticate or call banking tools.
         if request.method == "GET" and request.path in {
             "/style.css", "/css/landing.css", "/nav.js", "/app.js", "/languages.js",

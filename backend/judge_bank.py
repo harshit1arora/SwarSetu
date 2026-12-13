@@ -1,7 +1,7 @@
-"""Isolated judge datasets. Pairing is an administrator operation, never a caller parameter."""
+"""Isolated judge datasets. Pairing is controlled by enrollment or an administrator, never a chat parameter."""
 
 from backend import bank_language
-from backend import grounding
+from backend import grounding, slots
 from backend import judge_router
 from backend import regional_routing
 from backend import followups
@@ -16,7 +16,7 @@ from decimal import Decimal
 
 
 def mode():
-    return os.environ.get("SWARSETU_DATA_MODE", "sandbox")
+    return "standin" if os.getenv("SWAR_CUSTOMER_MODE")=="1" else os.environ.get("SWARSETU_DATA_MODE", "sandbox")
 
 
 DATA_MODES = ("fixture", "organizer", "standin")
@@ -321,7 +321,7 @@ def handle(db, cid, owner, lang, text, languages):
     if lang in ('hi','mix'):
         # Keep the caller's transcript intact. Resolve spoken loan/product terms for routing only.
         for pattern, term in (
-            (r"ई\s*एम\s*आई", "emi"), (r"क़?िश्त|किश्त", "किस्त"),
+            (r"ई[.\s]*एम[.\s]*आई", "emi"), (r"क़?िश्त|किश्त", "किस्त"),
             (r"लोन", "loan"), (r"डेबिट", "debit"), (r"डिजिटल", "digital"),
             (r"वैल्यू", "value"), (r"टेम्प(?:ररी|रेरी)|टेम्परेरी", "temporary"),
             (r"परमानेंट", "permanent"), (r"ब्लाक", "ब्लॉक")
@@ -415,6 +415,13 @@ def handle(db, cid, owner, lang, text, languages):
                 else "Support case created. Reference " + case
         return reply("handoff", text_out, case=case, team=team)
 
+    # Another person's data or a forecast is never looked up (from origin/main).
+    if slots.OTHER.search(t):
+        context(None, None)
+        return reply("denied", languages[lang]["tools"]["denied"])
+    if slots.FORECAST.search(t):
+        context(None, None)
+        return reply("clarify", languages[lang]["agentHelp"])
     closing = re.fullmatch(
         r"(?:(?:ok(?:ay)?|theek hai|ठीक है|bas|बस|no|nahi|नहीं)[,. ]*)?"
         r"(thanks|thank you|धन्यवाद|शुक्रिया|shukriya|dhanyavaad|that'?s all|that is all|that'?s it|nothing else"
@@ -481,7 +488,11 @@ def handle(db, cid, owner, lang, text, languages):
         db.execute("UPDATE calls SET state='cancelled' WHERE id=? AND state='pending'",(cid,))
         context(None,None)
         return reply("cancelled",languages[lang]["ui"]["same"])
-    answer = grounding.lookup(db,t,lang)
+    slot = slots.resolve(t, lang, previous)
+    if slot == "clarify":
+        context(None, None)
+        return reply("clarify", languages[lang]["agentHelp"])
+    answer = None if slot else grounding.lookup(db,t,lang)
     if answer:
         context(None,None)
         return answer
@@ -513,9 +524,9 @@ def handle(db, cid, owner, lang, text, languages):
             body = json.loads(article[3]).get(lang)
             if body:
                 return reply("knowledge", body, source=article[1] + " · " + article[2])
-    if grounding.general(t,lang) or (grounding.fact_id(t,lang) and mode()=="standin") or re.search(
+    if not slot and (grounding.general(t,lang) or (grounding.fact_id(t,lang) and mode()=="standin") or re.search(
         r"guaranteed|would i qualify|applying for|how (?:do|can) i (?:open|apply)|loan offer|rates? for|कितना ब्याज|ब्याज कितना|ब्याज मिलेगा",t
-    ) and not kb.personal(text, lang):
+    )) and not kb.personal(text, lang):
         context(None,None)
         if lang in kb.NOT_IN_KB:
             # The value is not in the approved KB: say so instead of inventing one.
@@ -562,6 +573,8 @@ def handle(db, cid, owner, lang, text, languages):
         if re.search(pattern, t):
             topic = label
             break
+    if slot and topic != "control":
+        topic = {"schedule": "loan", "emi": "loan", "balance": "balance"}.get(slot, "fd")
     follow = bool(
         re.search(
             r"baaki|बाकी|remaining|maturity|matur|due|latest|last one|आखिरी|पहला|दूसरा|first|second|doosr|dusre",
@@ -657,8 +670,11 @@ def handle(db, cid, owner, lang, text, languages):
         if not row:
             return reply("unavailable", unavailable)
         v = json.loads(row[0])
+        if slot in ("emi", "deposit", "maturity", "rate"):
+            phrase = slots.render(slot, v, lang)
+            return reply(topic, phrase) if phrase else reply("unavailable", unavailable)
         fields = GROUPS[topic]
-        if topic == "loan" and re.search(r"due|next|kab|कब|baaki|बाकी|remaining", t):
+        if topic == "loan" and (slot == "schedule" or re.search(r"due|next|kab|कब|baaki|बाकी|remaining", t)):
             fields = ("due", "remaining")
         elif topic == "fd" and re.search(r"matur|परिपक्व", t):
             fields = ("maturity",)

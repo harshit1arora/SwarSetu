@@ -97,11 +97,11 @@ function callDesk() {
     const p=document.createElement('p'), label=document.createElement('strong');
     p.className=who==='Caller'?'caller':who==='Assistant'?'assistant':'source';label.textContent=who==='Assistant'?'SwarSetu':ui().you; p.append(label,document.createTextNode(text));el('log').append(p);el('log').scrollTop=el('log').scrollHeight;
   }
-  function say(text) {
+  function say(text,endedAt) {
     line('Assistant',text);
     lastReply = {text, language:locale(),code:el('lang').value};
     el('replay').disabled = false;
-    play(text, locale(), 1.25);
+    play(text, locale(), 1.25, el("lang").value,endedAt);
   }
   let context, source, pending, generation=0;
   let interruptMonitor;
@@ -129,7 +129,7 @@ function callDesk() {
     context ||= new AudioEngine();
     if(context.state==='suspended')context.resume().catch(()=>{});
   }
-  async function localPlayback(text,language,rate,id,code){
+  async function localPlayback(text,language,rate,id,code,started){
     if(id!==generation)return;
     try{
       prepareAudio();
@@ -140,11 +140,23 @@ function callDesk() {
       let cache;
       try{cache=await caches.open('swarsetu-public-audio-v1');}catch{}
       const key='/offline-audio/'+hash;
-      let response=await cache?.match(key);
+      const provider=await CloudVoice.ready().catch(()=>null);
+      if(id!==generation)return;
+      let response;
+      response=await cache?.match(key);
+      if(!response&&provider?.sarvam&&code!=='as'&&rate===1.25){
+        try{
+          const audio=await fetch('/api/voice/speak?lang='+encodeURIComponent(code),
+            {method:'POST',headers:{'Content-Type':'application/json'},body,signal:pending.signal});
+          if(audio.ok)response=audio;
+        }catch{}
+        if(id!==generation)return;
+      }
+
       if(!response){
         response=await fetch('/api/speech',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:pending.signal});
         if(!response.ok)throw Error('Recording unavailable.');
-        if(cache&&response.headers.get('X-SwarSetu-Public-Audio')==='1')await cache.put(key,response.clone()).catch(()=>{});
+        if(cache&&response.headers.get('X-SwarSetu-Public-Audio')==='1')void cache.put(key,response.clone()).catch(()=>{});
       }
       const buffer=await context.decodeAudioData(await response.arrayBuffer());
       if(id!==generation)return;
@@ -161,14 +173,14 @@ function callDesk() {
         requestAnimationFrame(meter);
       }
       next.onended=()=>{next.disconnect();analyser.disconnect();if(source===next){source=null;completeAudio(id);}};
-      source=next;next.start();meter();
+      source=next;next.start();started();meter();
     }catch(e){if(id===generation && e.name!=='AbortError'){
-      if(speech){const utterance=new SpeechSynthesisUtterance(text);utterance.lang=language;const voice=speech.getVoices().find(v=>v.lang.toLowerCase().replace('_','-')===language.toLowerCase());if(voice)utterance.voice=voice;utterance.rate=rate;utterance.onend=utterance.onerror=()=>completeAudio(id);speech.speak(utterance);}
+      if(speech){const utterance=new SpeechSynthesisUtterance(text);utterance.lang=language;const voice=speech.getVoices().find(v=>v.lang.toLowerCase().replace('_','-')===language.toLowerCase());if(voice)utterance.voice=voice;utterance.onstart=started;utterance.rate=rate;utterance.onend=utterance.onerror=()=>completeAudio(id);speech.speak(utterance);}
       else {el('hint').textContent=ui().again;completeAudio(id);}
     }}
   }
   function completeAudio(id){if(id===generation&&phase==='speaking'){releaseMonitor();setPhase(call?'ready':'idle');scheduleListening();}}
-  function play(text,language,rate,code=el('lang').value){
+  function play(text,language,rate,code=el('lang').value,endedAt){
     stopAudio();
     cancelMic();
     // Keep exact values in the transcript and use the caller's locale for speech.
@@ -184,11 +196,19 @@ function callDesk() {
     if(call&&!micUnavailable)interruptMonitor=LocalHindiMic.monitor(()=>{
       if(id===generation)interrupt();
     });
-    const fallback=()=>localPlayback(text,language,rate,id,code);
+    let recorded=false;
+    const started=()=>{
+      if(recorded||id!==generation||!Number.isFinite(endedAt))return;
+      recorded=true;
+      performance.measure('swarsetu.voice.response',{start:endedAt,end:performance.now()});
+      if(performance.getEntriesByName('swarsetu.voice.response').length>100)
+        performance.clearMeasures('swarsetu.voice.response');
+    };
+    const fallback=()=>localPlayback(text,language,rate,id,code,started);
     CloudVoice.ready().then(c=>{
       if(id!==generation)return;
       if(!c.enabled||rate===0.78){fallback();return;}
-      CloudVoice.speak(c,text,language,()=>{},fallback,()=>completeAudio(id));
+      CloudVoice.speak(c,text,language,started,fallback,()=>completeAudio(id));
     }).catch(fallback);
   }
   el('replay').onclick=()=>{if(lastReply)play(lastReply.text,lastReply.language,0.78,lastReply.code);};
@@ -237,7 +257,7 @@ function callDesk() {
     const events=s.decisions||[];
     el('audit-live').textContent=s.live?'Live':'Ended';
     const language=SWAR_LANGUAGES[s.lang]?.name||s.lang;
-    el('audit-info').textContent=[language,s.otpPolicy?'OTP required for changes':'Demo · OTP disabled',
+    el('audit-info').textContent=[language,s.requireMpin?'MPIN required for changes':s.otpPolicy?'OTP required for changes':'Demo · OTP disabled',
       s.state==='idle'?'No request':s.state,s.operationLabel,s.receipt].filter(Boolean).join(' · ');
     const list=el('audit-events');
     if(list.dataset.latest===String(events[0]?.id))return;
@@ -280,7 +300,7 @@ function callDesk() {
   async function startCall(){
     try{
       if(call||phase==='waiting')return;
-      cancelMic();stopAudio();micUnavailable=false;speechRetries=0;prepareAudio();setPhase('waiting');const requested=select.value;const s=await api('start',{lang:requested});call=s.call;
+      cancelMic();stopAudio();micUnavailable=false;speechRetries=0;prepareAudio();CloudVoice.ready().catch(()=>{});setPhase('waiting');const requested=select.value;const s=await api('start',{lang:requested});call=s.call;
       const dial=el('dial-info');
       dial.hidden=true;
 
@@ -299,12 +319,12 @@ function callDesk() {
       await refresh();
     } catch(e){el('hint').textContent=ui().again;if(!call)controls(false);}
   };
-  async function turn(text,confidence) {
+  async function turn(text,confidence,endedAt) {
     const privateValue=/(?:\d[ -]?){6,}|(?:otp|cvv|mpin|pin|password|पासवर्ड|ओटीपी|पिन)\s*(?:(?:is|hai|है|[:=])\s*\S+|\d{3,})/iu.test(text);
     if(privateValue)text='[sensitive utterance withheld]';
     if(!text.trim()||!call||busy)return;busy=true;const id=call;cancelMic();stopAudio();setPhase('waiting');line('Caller',text);
     const requested=select.value;
-    try{const r=await api('turn',{call:id,text,confidence,lang:requested});if(id!==call||requested!==select.value)return;say(r.text);if(r.source){
+    try{const r=await api('turn',{call:id,text,confidence,lang:requested});if(id!==call||requested!==select.value)return;say(r.text,endedAt);if(r.source){
       const citation=document.createElement(r.url?'a':'span');
       if(r.url)citation.href=r.url;citation.textContent=r.source;citation.target='_blank';citation.rel='noopener noreferrer';
       const sourceLine=document.createElement('p');sourceLine.className='source';sourceLine.append(citation);el('log').append(sourceLine);
@@ -342,15 +362,19 @@ function callDesk() {
         target.textContent=ui().again;
       }
     };
-    const heard=(text,confidence)=>{
+    const heard=(text,confidence,endedAt)=>{
       if(!current()||!/[\p{L}\p{N}]/u.test(text))return;
       speechRetries=0;target.textContent=test?text:'';
-      if(!test)turn(text,confidence);
+      if(!test)turn(text,confidence,endedAt);
     };
     setPhase('waiting');
     try {
       const config=await CloudVoice.ready();
       if(!current())return;
+      if(config.sarvam&&Date.now()>=cloudPauseUntil){
+        recognition=LocalHindiMic.listen(heard,failed,finish,select.value,showMicLevel,null,true);
+        setPhase('listen');return;
+      }
       if(config.enabled&&(!Recognition||Date.now()>=cloudPauseUntil)){
         recognition=CloudVoice.listen(config,locale(),draft,heard,failed,finish);
         setPhase('listen');if(test)target.textContent=ui().listen;return;
@@ -464,6 +488,8 @@ function bankApp(){
     const next=JSON.stringify(w);if(next===signature)return;signature=next;op=w.op;selected=null;
     el('cards').replaceChildren();const pending=Boolean(w.live&&w.state==='pending');
     invalidate();
+    el('mpin-field').hidden=!pending||!(w.requireMpin||w.needMpin);
+    el('approval-mpin').value='';
     el('security').hidden=!pending||!w.requireOtp;
     el('otp-instructions').textContent=w.bound?language.otpNotice:'';
     el('otp-fields').hidden=!w.bound;
@@ -472,7 +498,6 @@ function bankApp(){
     el('enroll-phone').href=w.sharedDemo?'/account':'/';
     verifyButton.textContent=language.otpButton;
     el('decline').disabled=!pending;
-    el('mpin-field').hidden=!pending||!w.needMpin;
     el('review').textContent=w.operation?[w.operationLabel,'•••• '+w.target,w.receipt].filter(Boolean).join(' · '):w.receipt?(language.ui.blocked+' · •••• '+w.last4+' · '+language.ui.receipt+' '+w.receipt):pending?(language.approval||language.ui.review):stateLabel(w.state,language.ui);
     for(const card of w.cards){
       const label=document.createElement('label'),radio=document.createElement('input');radio.type='radio';radio.name='card';radio.disabled=!pending||!!card.blocked;
@@ -487,9 +512,8 @@ function bankApp(){
   }catch(e){el('notice').textContent=walletUI().again;}};
   for(const action of ['approve','decline'])el(action).onclick=async()=>{
     el('approve').disabled=el('decline').disabled=true;
-    const mpin=el('wallet-mpin').value;el('wallet-mpin').value='';
-    try{const result=await api(action,{session,op,card:selected,grant,...(action==='approve'&&mpin?{mpin}:{})});el('notice').textContent=result.operation|| (action==='approve'?walletUI().blocked:walletUI().same);}
-    catch(e){el('notice').textContent=walletUI().again;}
+    try{const result=await api(action,{session,op,card:selected,grant,mpin:action==='approve'?el('approval-mpin').value:undefined});el('notice').textContent=result.operation|| (action==='approve'?walletUI().blocked:walletUI().same);}
+    catch(e){el('notice').textContent=e.message||walletUI().again;}
     signature=null;await refresh();
   };
 }

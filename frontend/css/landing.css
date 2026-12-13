@@ -54,7 +54,7 @@ body:is(.home,.workspace) #site-nav .mainnav {
   body:is(.home,.workspace) #site-nav .mainnav {padding-inline:42px}
 }
 body:is(.home,.workspace) #site-nav .mainnav a,body:is(.home,.workspace) #site-nav .mainnav summary {color:var(--ink)}
-body:is(.home,.workspace) #site-nav .mainnav a:not(.account-link):hover,body:is(.home,.workspace) #site-nav .mainnav summary:hover {color:var(--accent-text)}
+body:is(.home,.workspace) #site-nav .mainnav a:not(.account-link,.signup-link):hover,body:is(.home,.workspace) #site-nav .mainnav summary:hover {color:var(--accent-text)}
 body:is(.home,.workspace) #site-nav .wordmark {display:flex;align-items:center;gap:9px;margin-right:4px;font-family:var(--sans);font-weight:500;letter-spacing:-.02em;font-size:clamp(23px,2.2vw,30px);line-height:1}
 body:is(.home,.workspace) #site-nav .brand-lockup {display:grid;gap:4px;line-height:1;font-size:inherit;letter-spacing:inherit}
 body:is(.home,.workspace) #site-nav .brand-lockup>span {font-size:inherit;letter-spacing:inherit}
@@ -519,7 +519,7 @@ html.pin-cards body.home .ex-card.is-focus:nth-child(even) {transform:translateY
 /* Shared floating masthead */
 body:is(.home,.workspace) #site-nav {
   --nav-bg:#141619; --bg:#1b1e21; --ink:#f8f7f3; --muted:#b4b8be;
-  --line:#34383c; --accent:#d1f665; --accent-text:#d1f665; --on-accent:#182008;
+  --line:#34383c; --accent:#f28a40; --accent-text:#ffab70; --on-accent:#21140c;
   color-scheme:dark; width:min(1320px,90%); border-radius:999px;
   box-shadow:0 8px 26px #080a0d1c;
 }
@@ -531,7 +531,14 @@ body:is(.home,.workspace) #site-nav #theme {background:transparent}
 body:is(.home,.workspace) #site-nav .nav-account-actions {display:flex;align-items:center;gap:8px}
 body:is(.home,.workspace) #site-nav .nav-account-actions a {font-weight:650;min-height:44px;display:inline-flex;align-items:center}
 body:is(.home,.workspace) #site-nav .nav-account-actions .account-link {padding:0 6px;background:transparent;color:var(--ink)}
-body:is(.home,.workspace) #site-nav .nav-account-actions .signup-link {padding:0 17px;background:var(--accent);color:var(--on-accent);border-radius:999px}
+body:is(.home,.workspace) #site-nav .nav-account-actions .signup-link {
+  padding:0 17px;background:var(--accent);color:var(--on-accent);border-radius:999px;
+  white-space:nowrap;transition:background-color .16s ease;
+}
+body:is(.home,.workspace) #site-nav .nav-account-actions .signup-link:is(:hover,:focus-visible) {
+  background:#ffa45f;color:var(--on-accent);
+}
+body:is(.home,.workspace) #site-nav .nav-account-actions .signup-link:active {background:#e97c30;color:var(--on-accent)}
 body:is(.home,.workspace) #site-nav :focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:900px) {
   body:is(.home,.workspace) #site-nav {border-radius:24px;width:min(590px,calc(100% - 16px))}
@@ -662,3 +669,17 @@ body.auth-page #sms-login p:empty {display:none}
 #live-draft {border-inline-start:3px solid #cf7539;padding-inline-start:12px;overflow-wrap:anywhere}
 #voice-wave[data-phase=speaking] {cursor:pointer;pointer-events:auto}
 @media(max-width:640px){#audit-panel{padding:14px}#audit-events{max-height:185px}}
+
+body.home .hero-actions:has(#browser-talk){gap:10px}
+body.home .phone-choice{border:1px solid currentColor;border-radius:99px;background:transparent;color:inherit;min-height:50px;padding:10px 18px;font:inherit;font-weight:600}
+body.home .phone-choice:hover{color:var(--accent);background:color-mix(in srgb,currentColor 7%,transparent)}
+#phone-sheet{box-sizing:border-box;width:min(440px,94vw);max-height:90dvh;overflow:auto;background:var(--bg,Canvas);color:inherit;border:1px solid #a58d7955;border-radius:26px;padding:clamp(18px,5vw,32px);margin:auto;box-shadow:0 24px 96px #0004}
+#phone-sheet::backdrop{background:#10100fc2;backdrop-filter:blur(6px)}
+#phone-sheet h2{font-size:1.85rem;letter-spacing:-.04em;margin:0}
+#phone-sheet :is(p,li){line-height:1.45;font-size:.95rem;margin:12px 0}
+#phone-sheet :is(input,select){box-sizing:border-box;width:100%;min-height:48px;font-size:16px;margin:6px 0 14px}
+#phone-sheet [hidden]{display:none!important}
+#phone-sheet :is(a,button){margin:8px 4px 0 0;display:inline-flex;align-items:center;min-height:44px}
+#pair-code{display:block;font-size:2rem;letter-spacing:.13em;font-variant-numeric:tabular-nums;margin:15px 0}
+#phone-feed{padding-left:20px;overflow-wrap:anywhere}
+@media(max-width:520px){body.home .hero-actions:has(#browser-talk)>*{width:100%;justify-content:center;box-sizing:border-box}}
