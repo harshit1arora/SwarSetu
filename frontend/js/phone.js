@@ -36,6 +36,8 @@
     return result;
   }
   async function open(which){
+    const direct=$('ai-inbound');
+    direct.hidden=true;direct.removeAttribute('href');
     $('bank-support').hidden=which!=='inbound';
     mode=which;$('phone-submit').disabled=false;form.reset();$('phone-lang').value=lang();
     $('phone-title').textContent=$(mode).textContent;
@@ -45,15 +47,21 @@
     notice('Checking phone availability…');dialog.showModal();
     try{
       const options=await api('options');
+      if(!dialog.open||mode!==which)return;
+      if(mode==='inbound' && options.inbound && /^\+[1-9]\d{7,14}$/.test(options.aiNumber)){
+        direct.href='tel:'+options.aiNumber;
+        direct.textContent='Call SwarSetu AI · '+options.aiNumber;
+        direct.hidden=false;
+      }
       if(mode==='inbound'&&!options.inbound){
-        notice('This number connects you to AU Bank customer care. For the SwarSetu demo, use the browser or request a call.');
+        notice('The SwarSetu AI line is currently unavailable. Request a callback or use the browser.');
         return;
       }
       if(lang()==='as'){notice('Assamese voice is available on the browser call desk.');return;}
       form.hidden=!options[mode];
       notice(form.hidden?'This phone line is not connected yet. Browser calls are available.':
         mode==='callback'?'Enter your verified number. Call me now automatically requests one incoming call. Keep this page open.':
-        'Use the number verified in your personal profile. Keep this page open to confirm the connection.');
+        'Dial the AI line for general help. For personal details, get a call link below before dialing and confirm it here. Never share an OTP or MPIN.');
     }catch(e){notice(e.message);}
   }
   async function refresh(action='status'){
@@ -71,14 +79,15 @@
         $('phone-live').hidden=true;
         $('phone-browser').hidden=false;
         $('phone-close').textContent='Close';
-        if(mode==='callback'&&s.reason==='busy'){
+        if(mode==='callback' && s.reason && !s.linked){
           form.hidden=false;
           $('phone-lang').value=callLanguage;
         }
-        notice(s.reason==='busy'?(callLanguage==='hi'
+        notice(s.linked ? (callLanguage==='hi'?'कॉल समाप्त हो गई।':'Phone call ended.') :
+          s.reason==='busy'?(callLanguage==='hi'
           ?'कॉल नहीं जुड़ी। नेटवर्क ने लाइन व्यस्त बताई। फ़ोन नहीं बजा तो स्पैम और ब्लॉक की गई कॉल की सूची देखें।'
           :'The carrier reported busy. If your phone never rang, check spam and blocked calls or use the browser desk.'):
-          s.reason?'Call ended before linking ('+s.reason+'). Close and try again.':'Link expired. Close and start again.');
+          s.reason?(callLanguage==='hi'?'कॉल नहीं जुड़ी। फिर कोशिश करें या ब्राउज़र इस्तेमाल करें।':'Call ended before linking ('+s.reason+'). Try again or use the browser.'):'Link expired. Close and start again.');
         return;
       }
       const waiting=mode==='callback'
@@ -98,7 +107,7 @@
     try{
       callLanguage=$('phone-lang').value;
       const result=await api('start',{mode,lang:callLanguage,phone:form.elements.phone.value.trim()});
-      call=result.call;form.reset();form.hidden=$('phone-browser').hidden=true;
+      call=result.call;form.hidden=$('phone-browser').hidden=true;
       $('phone-live').hidden=false;$('phone-close').textContent='Disconnect link';
       $('review-phone').href='/bank#'+encodeURIComponent(call);
       $('review-phone').hidden=$('link-confirm').hidden=true;

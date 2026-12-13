@@ -58,6 +58,15 @@ def init():
         if isinstance(db, sqlite3.Connection):
             db.execute("PRAGMA journal_mode=WAL")
         storage.begin_write(db)
+        # Serverless workers share the same database. Run bootstrap once per
+        # immutable deployment under the existing transaction-scoped DDL lock.
+        deployment = os.getenv("VERCEL_DEPLOYMENT_ID") if isinstance(db, storage.Postgres) else None
+        if deployment:
+            db.execute("CREATE TABLE IF NOT EXISTS swar_bootstrap (slot INTEGER PRIMARY KEY, deployment TEXT NOT NULL)")
+            current = db.execute("SELECT deployment FROM swar_bootstrap WHERE slot=1").fetchone()
+            if current and current[0] == deployment:
+                db.commit()
+                return
         chats.create_tables(db)
         db.executescript("""
         CREATE TABLE IF NOT EXISTS limits(bucket TEXT PRIMARY KEY, hits INTEGER, expires REAL);
@@ -85,6 +94,9 @@ def init():
                    SELECT case_id,id,lang,coalesce(nullif(topic,''),'General assistance'),0
                    FROM calls WHERE case_id IS NOT NULL ON CONFLICT DO NOTHING""")
         customers.seed(db)
+        if deployment:
+            db.execute("""INSERT INTO swar_bootstrap VALUES(1,?)
+                          ON CONFLICT(slot) DO UPDATE SET deployment=excluded.deployment""", (deployment,))
         db.commit()
 
 def api(db, path, a):

@@ -41,7 +41,9 @@ class Trial(unittest.TestCase):
             headers={"Authorization":"Bearer "+"x"*40},
             json=dict(stream=stream,messages=[dict(role="user",content=t) for t in words]))
 
-    def test_callback(self):
+    @patch.object(voice.requests, "get")
+    def test_callback(self, check):
+        check.return_value.json.return_value = {"status":"in-progress"}
         self.provider.return_value.status_code=200
         self.provider.return_value.json.return_value={"execution_id":"abc"}
         self.assertEqual(self.post("start",phone="+919000000002",lang="en",mode="callback").status_code,403)
@@ -64,6 +66,13 @@ class Trial(unittest.TestCase):
         self.assertEqual(self.post("start",phone=self.phone,lang="en",mode="callback").status_code,409)
         self.provider.assert_called_once()
         self.assertEqual(self.provider.call_args.args[0],"https://api.bolna.ai/call")
+
+        check.return_value.json.return_value = {"status":"completed"}
+        with patch.object(voice, "limit", return_value=True):
+            result = self.post("status",call=data["call"]).json
+        self.assertEqual(result, {"phase":"ended","reason":"completed","linked":True})
+        self.assertIn("unavailable", talk(ref,"my balance"))
+        self.provider.assert_called_once()
 
     def test_rejected_call_and_retry(self):
         provider=self.provider.return_value
@@ -106,6 +115,16 @@ class Trial(unittest.TestCase):
             self.assertEqual(self.post("status",call=cid).json["reason"],"busy")
         self.provider.return_value.json.return_value={"execution_id":"redial"}
         self.assertEqual(self.post("start",phone=self.phone,lang="hi",mode="callback").status_code,200)
+
+    def test_dedicated_line(self):
+        self.client.delete_cookie("sw_session")
+        self.assertEqual(self.post("options").json["aiNumber"], "+919000000000")
+        for invalid in ("", "+91180012001200", "tel:123"):
+            with patch.dict(os.environ,BOLNA_INBOUND_NUMBER=invalid):
+                options=self.post("options").json
+                self.assertFalse(options["inbound"])
+                self.assertEqual(options["aiNumber"], "")
+        self.assertEqual(self.post("start",mode="inbound",phone=self.phone,lang="en").status_code,401)
 
     def test_inbound(self):
         self.assertEqual(self.client.post("/bolna/v1/chat/completions",json={}).status_code,401)

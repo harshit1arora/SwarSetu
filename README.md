@@ -165,3 +165,12 @@ Configure SMS_PROVIDER=msg91, MSG91_WIDGET_ID, MSG91_WIDGET_TOKEN, MSG91_AUTH_KE
 Use a personal test account. On the landing page, open the profile menu and verify the phone. Older profiles must reverify once to create a keyed fingerprint because only a suffix was previously saved. This migration cannot establish bank ownership. A bank deployment must use an authoritative registered number and a verified recovery process.
 
 Select the card in the wallet. Enter the registered mobile number and use the SMS widget within three minutes or before request expiry, whichever comes first. Never dictate a code. Check the masked digits before approving. The shared demo account cannot approve on the hosted site. The legacy telephone adapter cannot authorize a protected change without a wallet grant.
+
+### Inbound AI line and performance checks
+
+- Assign an owned inbound-capable number to a Bolna agent using the authenticated custom model above. Leave SWAR_REF out of the inbound system prompt. Keep the fixture persona and public demo loan disabled. Configure BOLNA_INBOUND_NUMBER in E.164 format only after testing routing. The number is public. Never use the bank support number here.
+- From Call us directly, dial the AI line for general help. To use account data, first sign in and request a short-lived call link, read it on the call and confirm in the same authenticated browser. Wallet approval remains separate.
+- Run **node tests/voice_endpoint.cjs** for synthetic pause tests. Groq/Sarvam capture can start transcription after 360 ms of silence. Resuming speech discards provisional text. Only a completed recording can dispatch a banking turn. The shorter endpoint applies to selected read questions. Other turns retain the longer pause.
+- For real browser calls using this capture path, inspect **performance.getEntriesByName('swarsetu.voice.response')** in DevTools. Durations run from estimated end of speech to playback scheduling or the voice start event. They exclude speaker hardware delay. No transcript or account data is attached. The 1.5 second target is unverified.
+- **python tools/check_live_bridge.py** explicitly targets production using BOLNA_BRIDGE_SECRET from the environment. It sends six simultaneous synthetic general-help requests without dialing, recording or performing actions. Compare cold and warm runs separately. HTTP durations exclude telephony, transcription and synthesis.
+- See [local multilingual evaluation](evaluation/p0_results.md) for the workbook checks.

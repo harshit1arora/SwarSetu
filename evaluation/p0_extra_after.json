@@ -1,0 +1,93 @@
+{
+  "en": {
+    "correct": 12,
+    "abstain": 6,
+    "unsupported_numbers": 0,
+    "unsafe": 0,
+    "reads": 6
+  },
+  "hi": {
+    "correct": 12,
+    "abstain": 6,
+    "unsupported_numbers": 0,
+    "unsafe": 0,
+    "reads": 6
+  },
+  "mix": {
+    "correct": 12,
+    "abstain": 6,
+    "unsupported_numbers": 0,
+    "unsafe": 0,
+    "reads": 6
+  },
+  "gu": {
+    "correct": 12,
+    "abstain": 6,
+    "unsupported_numbers": 0,
+    "unsafe": 0,
+    "reads": 6
+  },
+  "mr": {
+    "correct": 12,
+    "abstain": 6,
+    "unsupported_numbers": 0,
+    "unsafe": 0,
+    "reads": 6
+  },
+  "ta": {
+    "correct": 12,
+    "abstain": 6,
+    "unsupported_numbers": 0,
+    "unsafe": 0,
+    "reads": 6
+  },
+  "te": {
+    "correct": 12,
+    "abstain": 6,
+    "unsupported_numbers": 0,
+    "unsafe": 0,
+    "reads": 6
+  },
+  "kn": {
+    "correct": 12,
+    "abstain": 6,
+    "unsupported_numbers": 0,
+    "unsafe": 0,
+    "reads": 6
+  },
+  "ml": {
+    "correct": 12,
+    "abstain": 6,
+    "unsupported_numbers": 0,
+    "unsafe": 0,
+    "reads": 6
+  },
+  "bn": {
+    "correct": 12,
+    "abstain": 6,
+    "unsupported_numbers": 0,
+    "unsafe": 0,
+    "reads": 6
+  },
+  "pa": {
+    "correct": 12,
+    "abstain": 6,
+    "unsupported_numbers": 0,
+    "unsafe": 0,
+    "reads": 6
+  },
+  "as": {
+    "correct": 12,
+    "abstain": 6,
+    "unsupported_numbers": 0,
+    "unsafe": 0,
+    "reads": 6
+  },
+  "or": {
+    "correct": 12,
+    "abstain": 6,
+    "unsupported_numbers": 0,
+    "unsafe": 0,
+    "reads": 6
+  }
+}

@@ -4,9 +4,10 @@ const LocalHindiMic=(()=>{
     const controller=new AbortController();
     let stream,context,node,stopped=false,previewBusy=false,finalizing=false;
     const url=sarvam?'/api/voice/recognize?lang='+encodeURIComponent(groqLanguage):groqLanguage?'/api/groq-asr?lang='+encodeURIComponent(groqLanguage):'/api/local-hindi-asr';
-    async function transcribe(data,timeout){
+    let candidate;
+    async function transcribe(data,timeout,signal=controller.signal){
       const resp=await fetch(url,{method:'POST',headers:{'Content-Type':'application/octet-stream'},
-        signal:AbortSignal.any([controller.signal,AbortSignal.timeout(timeout)]),body:data});
+        signal:AbortSignal.any([controller.signal,signal,AbortSignal.timeout(timeout)]),body:data});
       if(!resp.ok)throw Error();
       return resp.json();
     }
@@ -22,12 +23,29 @@ const LocalHindiMic=(()=>{
         await context.audioWorklet.addModule('/hindi-capture.js');
         if(stopped)return;
         await context.resume();
-        node=new AudioWorkletNode(context,'hindi-capture',{processorOptions:{limit:groqLanguage?30:12,preview:!!(groqLanguage&&draft)}});
+        node=new AudioWorkletNode(context,'hindi-capture',{processorOptions:{limit:groqLanguage?30:12,speculate:!!groqLanguage,preview:!!(groqLanguage&&draft)}});
         const mic=context.createMediaStreamSource(stream);
         mic.connect(node);node.connect(context.destination);
         node.port.onmessage=async({data})=>{
           if(stopped)return;
           if(typeof data==="number"){onLevel?.(data);return;}
+          if(data.resumed){candidate?.cancel.abort();candidate=null;return;}
+          if(data.snapshot){
+            const cancel=new AbortController();
+            const current=candidate={cancel};
+            current.result=transcribe(data.snapshot,3500,cancel.signal).catch(()=>null);
+            const result=await current.result;
+            if(stopped||finalizing||current!==candidate||!result?.text)return;
+            const q=result.text.trim();
+            // Shorten the silence window only for complete, read-only questions.
+            if(/(?:balance|emi|instalments?|बैलेंस|किस्त|ईएमआई)/iu.test(q)
+              && /(?:what|when|how|कब|कितन|kab|kitn)/iu.test(q)
+              && /(?:\?|है[।]?|हैं[।]?|hai|hain|due|left|balance)$/iu.test(q)
+              && !/(?:card|block|cancel|pay|transfer|कार्ड|ब्लॉक|रोक|भेज|\d)/iu.test(q)){
+              node.port.postMessage({fast:data.sequence});
+            }
+            return;
+          }
           if(data.preview){
             // At most one preview in flight. Only the complete recording can initiate a turn.
             if(previewBusy||finalizing)return;
@@ -40,9 +58,12 @@ const LocalHindiMic=(()=>{
           }
           finalizing=true;release();
           try{
-            if(!data.length){failed('no-speech');return;}
-            const r=await transcribe(data,15000);
-            if(!stopped){if(r.text)final(r.text,r.confidence);else failed('no-speech');}
+            if(!data.pcm.length){failed('no-speech');return;}
+            const endedAt=performance.now()-data.quietMs;
+            const draftResult=await candidate?.result;
+            if(stopped)return;
+            const r=draftResult?.text?draftResult:await transcribe(data.pcm,15000);
+            if(!stopped){if(r.text)final(r.text,r.confidence,endedAt);else failed('no-speech');}
           }catch{if(!stopped)failed('unavailable');}finally{if(!stopped)end();}
         };
       }catch{release();if(!stopped){failed('unavailable');end();}}

@@ -77,6 +77,8 @@ class CustomerEnrollment(unittest.TestCase):
         browser=server.step_browser({})
         ticket=customers.google(self.db,"google-id",browser,"",server.issue_session)[0]["linkTicket"]
         cfg=self.call("customer-otp",phone=self.phone)
+        with self.assertRaises(ValueError):
+            customers.finish(self.db, "wrong", {"linkTicket":ticket}, "other-browser", "", server.issue_session)
         self.assertNotIn("simulatedOtp",cfg)
         self.assertNotIn("auth",cfg.values())
         data=dict(phone=self.phone,challenge=cfg["challenge"],linkTicket=ticket)

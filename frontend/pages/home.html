@@ -175,6 +175,7 @@
 <dialog id="phone-sheet" aria-labelledby="phone-title">
   <h2 id="phone-title">Request a call</h2>
   <p id="phone-notice" role="status"></p>
+  <a id="ai-inbound" class="btn-primary" hidden></a>
   <form id="phone-form" hidden>
     <label>Verified mobile number<input type="tel" name="phone" autocomplete="tel" required pattern="[+]91[6-9][0-9]{9}" placeholder="+91XXXXXXXXXX"></label>
     <label>Preferred language<select id="phone-lang"></select></label>
@@ -189,7 +190,7 @@
     <ol id="phone-feed"></ol>
   </div>
   <a id="phone-login" hidden>Sign in to continue</a>
-  <p id="bank-support" hidden>AU Bank customer care · Toll-free in India<br>
+  <p id="bank-support" hidden>AU Bank customer care · Separate toll-free line in India<br>
     <a class="btn-primary" href="tel:180012001200">1800 1200 1200</a>
   </p>
   <a href="/desk" id="phone-browser">Use browser instead</a>

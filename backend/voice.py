@@ -31,7 +31,7 @@ def sarvam():
 
 def number():
     value = os.getenv("BOLNA_INBOUND_NUMBER", "")
-    return value if re.fullmatch(r"\+[1-9]\d{7,14}", value) else ""
+    return value if value not in ("+91180012001200","+180012001200") and re.fullmatch(r"\+[1-9]\d{7,14}", value) else ""
 
 
 def ready():
@@ -224,7 +224,11 @@ def public_reply(q,lang,turns):
     if len(turns)>1 and re.search(lost,turns[-2],re.I) and re.search(r"नहीं है|अब क्या|फिर क्या|what now|nahi hai",q):
         return say("No code is needed. Contact AU customer care immediately to report the loss. The card is unchanged.",
                    "कोई कोड नहीं चाहिए। तुरंत एयू ग्राहक सेवा को कार्ड खोने की सूचना दें। अभी कार्ड ब्लॉक नहीं हुआ है।")
-    if re.search(r"नया कार्ड|replacement|naya card|new card|दूसरा कार्ड",q):
+    if re.fullmatch(r"(?:what (?:is|does) (?:an? )?emi(?: mean)?|emi kya hai|ईएमआई क्या है)[?.। ]*",q):
+        intent="emi_meaning"
+    elif re.fullmatch(r"(?:what is (?:an? )?(?:fd|fixed deposit)|fd kya hai|एफडी क्या है)[?.। ]*",q):
+        intent="fd_meaning"
+    elif re.search(r"नया कार्ड|replacement|naya card|new card|दूसरा कार्ड",q):
         intent="replacement"
     elif re.search(lost,q) and re.search(r"card|कार्ड|block|ब्लॉक",q):
         intent="loss"
@@ -365,7 +369,7 @@ def phone_turn(messages):
 def dial_result(cid,user):
     with closing(storage.connect(server.DB)) as db:
         row=db.execute("""SELECT v.execution FROM voice_links v JOIN chats h ON h.id=v.chat
-            WHERE v.chat=? AND h.owner=? AND v.phase='waiting' AND v.expires>?""",
+            WHERE v.chat=? AND h.owner=? AND v.phase IN ('waiting','active') AND v.expires>?""",
             (cid,user,time.time())).fetchone()
     if not row or not row[0] or not outbound() or not limit("dial-check:"+cid,1,6):
         return None
@@ -391,7 +395,8 @@ def install(app):
         if request.headers.get("Origin") not in (None,origin):
             return jsonify(error="Invalid origin"),403
         if action=="options":
-            return jsonify(callback=outbound(),inbound=bool(ready() and number()))
+            line = number() if ready() else ""
+            return jsonify(callback=outbound(), inbound=bool(line), aiNumber=line), 200, {"Cache-Control":"no-store"}
         user=owner()
         if not user:
             return jsonify(error="Sign in first."),401
@@ -413,9 +418,9 @@ def install(app):
                 if not row:
                     return jsonify(error="Unknown call"),404
                 phase=row[0]
-                if terminal and phase=="waiting":
+                if terminal and phase in ("waiting","active"):
                     close_link(db,user,cid)
-                    return jsonify(phase="ended",reason=terminal)
+                    return jsonify(phase="ended",reason=terminal,linked=phase=="active")
                 if action=="end" or row[1]<=time.time():
                     close_link(db,user,cid)
                     return jsonify(phase="ended")
