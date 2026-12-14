@@ -60,7 +60,9 @@ def speech(kind, user):
     lang=request.args.get("lang")
     if not sarvam() or (lang not in server.LANGUAGES and not (lang == "auto" and kind == "recognize")) or kind not in ("recognize","speak"):
         return jsonify(error="Speech unavailable"),503
-    if not within_limits(("sarvam:"+user,40,600), ("sarvam-total",80,86400)):
+    # Interim microphone previews must not consume the playback allowance.
+    bucket = "sarvam-tts" if kind == "speak" else "sarvam"
+    if not within_limits((bucket+":"+user,40,600), (bucket+"-total",80,86400)):
         return jsonify(error="Rehearsal limit reached"),429
     headers={"api-subscription-key":os.environ["SARVAM_API_KEY"]}
     try:
