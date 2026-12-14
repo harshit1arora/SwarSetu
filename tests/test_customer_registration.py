@@ -147,13 +147,13 @@ class CustomerRegistration(RegistrationBase):
         alice, result = self.login("alice")
         self.assertEqual(result.status_code, 200)
         _, reply = self.ask(alice, "Value balance")
-        self.assertIn("4250.75", reply["text"])
+        self.assertIn("4,250.75", reply["text"])
         bob, _ = self.login("bob")
         _, reply = self.ask(bob, "Digital balance", customer="0001")
         self.assertIn("120", reply["text"])
-        self.assertNotIn("4250.75", reply["text"])
+        self.assertNotIn("4,250.75", reply["text"])
         _, reply = self.ask(bob, "Value balance")
-        self.assertNotIn("4250.75", reply["text"])
+        self.assertNotIn("4,250.75", reply["text"])
 
     def test_five_wrong_passwords_lock_for_ten_minutes(self):
         self.register("0001", "4101", ALICE, "alice")

@@ -44,10 +44,14 @@ def normalize(text, lang):
     if re.search(r"how much (?:is |do i have )?available|ബാലൻസ്",text) and not re.search(r"credit|limit|loan|transfer|send|fd|payment",text):
         return text+" balance"
     product = channel(text,lang)
-    if product and not re.search(r"block|freeze|lost|चोरी|ब्लॉक", text):
-        if re.search(r"\b(enable|disable|turn on|turn off|switch on|switch off)\b|(?:चालू|बंद) कर|(?:chalu|band) kar",text) and not re.search(r"how|कैसे|kaise|not |don't|मत |mat ",text):
-            action = "disable" if re.search("disable|off|बंद|band",text) else "enable"
-            return f"{action} {product} " + text
+    # A named card channel (online, shop, ATM) is a channel switch, never a card block, even when the
+    # caller says "block" or "stop". Only a lost or stolen card starts a block.
+    if product and not re.search(r"lost|stolen|kho gaya|चोरी|खो गया", text):
+        off = r"\b(?:disable|turn(?:ed)? off|switch off|stop|block|freeze|deactivate|pause|band)\b|बंद|रोक|ब्लॉक"
+        on = r"\b(?:enable|turn(?:ed)? on|switch on|allow|activate|start|resume|unblock|chalu|shuru)\b|चालू|शुरू"
+        if (re.search(off,text) or re.search(on,text)) and not re.search(r"how|कैसे|kaise|not |don't|मत |mat |\b(?:is|are) (?:it |my )?",text):
+            action = "disable" if re.search(off,text) and not re.search(r"\bunblock\b",text) else "enable"
+            return f"{action} {product} " + re.sub(r"\b(?:un)?(?:block|freeze)\b|ब्लॉक","",text)
         if re.search(r"enabled|disabled|working|active|status|is |can i|chalu|चालू|[?？]",text):
             return "card status " + re.sub(r"enabled|disabled","",text)
     if re.search(r"which debit card|what (?:type|kind).*card|card (?:variant|type)|card.*working|debit card.*active|card.*(?:chalu|chal raha)|कार्ड.*चालू",text):

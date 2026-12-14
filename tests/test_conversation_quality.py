@@ -1,0 +1,85 @@
+"""Conversation quality on the practice fixture: endings, closings, follow-ups, card words, spoken forms."""
+import re
+import unittest
+
+from tests import test_judge
+
+RAW = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|₹\d{4,}|•••• \d{4}")
+DEVANAGARI = re.compile(r"[ऀ-ॿ]")
+
+
+class ConversationQuality(unittest.TestCase):
+    # Same fixture database and HTTP server as the judge journeys, without re-running their tests.
+    setUp = test_judge.JudgeJourney.setUp
+    api = test_judge.JudgeJourney.api
+
+    def turn(self, cid, text):
+        return self.api("turn", call=cid, text=text)
+
+    def test_closing_even_as_first_message(self):
+        for lang, text in (("en", "Thanks, that's all"), ("en", "thank you so much"), ("mix", "bas itna hi"),
+                           ("hi", "बस इतना ही, धन्यवाद")):
+            out = self.turn(self.api("start", lang=lang)["call"], text)
+            self.assertEqual(out["intent"], "close", text)
+            self.assertTrue(out.get("end"))
+
+    def test_every_answer_offers_a_next_step_and_yes_takes_it(self):
+        cid = self.api("start", lang="en")["call"]
+        balance = self.turn(cid, "Value balance")
+        self.assertIn("last five transactions", balance["text"])
+        listed = self.turn(cid, "yes")
+        self.assertEqual(listed["intent"], "transactions")
+        self.assertIn("Anything else", listed["text"])
+        self.assertEqual(self.turn(cid, "no")["intent"], "close")
+
+    def test_kitna_milega_after_fd_gives_labelled_estimate(self):
+        for lang, ask, follow, label in (("mix", "Meri FD kab mature hogi", "usse kitna milega", "estimate"),
+                                         ("hi", "मेरी एफडी कब मैच्योर होगी?", "उससे कितना मिलेगा", "अनुमान"),
+                                         ("en", "When does my FD mature?", "how much will I get", "estimate")):
+            cid = self.api("start", lang=lang)["call"]
+            self.turn(cid, ask)
+            out = self.turn(cid, follow)
+            self.assertEqual(out["intent"], "fd")
+            self.assertIn(label, out["text"])
+            self.assertIn("₹21,332.03", out["text"])  # ₹20,000 at 6.5% a year, compounded quarterly for one year
+
+    def test_two_failed_clarifications_offer_a_transfer(self):
+        cid = self.api("start", lang="en")["call"]
+        self.assertNotIn("connect you", self.turn(cid, "blah blah purple")["text"])
+        second = self.turn(cid, "what about the thing")
+        self.assertIn("connect you", second["text"])
+        self.assertEqual(self.turn(cid, "yes")["intent"], "handoff")
+
+    def test_plain_card_words_never_start_a_block(self):
+        for text, operation in (("stop ATM withdrawals on my digital card", "atm off"),
+                                ("block online payments on my digital card", "ecommerce off"),
+                                ("switch off card machine payments on digital", "pos off"),
+                                ("Digital card par online payments chalu karo", "ecommerce on")):
+            cid = self.api("start", lang="en")["call"]
+            out = self.turn(cid, text)
+            self.assertEqual(out["intent"], "confirm", text)
+            self.assertNotIn("block the card", out["text"])
+            self.assertEqual(self.turn(cid, "yes")["intent"], "approval")
+            self.assertEqual(self.api("status", call=cid)["operation"], operation)
+        ambiguous = self.turn(self.api("start", lang="en")["call"], "disable my card")
+        self.assertEqual(ambiguous["intent"], "clarify")
+        self.assertIn("online payments", ambiguous["text"])
+
+    def test_correction_keeps_only_the_last_request(self):
+        cid = self.api("start", lang="en")["call"]
+        self.turn(cid, "Turn off ATM, no wait, turn ON online payments")
+        self.turn(cid, "digital")
+        self.turn(cid, "yes")
+        self.assertEqual(self.api("status", call=cid)["operation"], "ecommerce on")
+
+    def test_spoken_forms_and_roman_hinglish(self):
+        for lang in ("en", "hi", "mix"):
+            cid = self.api("start", lang=lang)["call"]
+            for text in ("Value balance", "FD maturity?", "next EMI kab hai", "Value transactions",
+                         "relationship summary", "Digital card status"):
+                out = self.turn(cid, text)
+                self.assertIsNone(RAW.search(out["text"]), (lang, text, out["text"]))
+                self.assertNotIn("Next due date", out["text"])
+                if lang == "mix":
+                    self.assertIsNone(DEVANAGARI.search(out["text"]), (text, out["text"]))
+        self.assertIn("₹4,250.75", self.turn(self.api("start", lang="en")["call"], "Value balance")["text"])

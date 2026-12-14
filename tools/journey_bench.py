@@ -2,10 +2,12 @@
 
 Run:  python tools/journey_bench.py            (prints a Markdown table)
 Each question is typed text sent through the Flask test client exactly as the desk sends
-it. A reply is correct when its intent matches and every expected fact is in the text.
+it. A reply is correct when its intent matches, every expected fact is in the text, and the text uses
+spoken forms: no ISO dates (2027-01-12) and no ungrouped rupee amounts (₹107559.07).
 Reply time is server time for one turn on this machine, not speech or network time.
 """
 import hashlib
+import re
 import json
 import os
 import statistics
@@ -27,24 +29,24 @@ from backend import judge_bank, storage  # noqa: E402
 # journey -> language -> [(question, expected intent(s), facts that must appear)]
 JOURNEYS = {
     "Balance": {
-        "en": [("What is my balance?", "clarify", ["Value •••• 0022"]), ("Value", "balance", ["4250.75"])],
-        "hi": [("मेरा बैलेंस कितना है?", "clarify", ["Value •••• 0022"]), ("वैल्यू वाला", "balance", ["4250.75"])],
-        "mix": [("Mera balance kitna hai", "clarify", ["Value •••• 0022"]), ("Value wala", "balance", ["4250.75"])],
+        "en": [("What is my balance?", "clarify", ["Value ending 0022"]), ("Value", "balance", ["₹4,250.75"])],
+        "hi": [("मेरा बैलेंस कितना है?", "clarify", ["Value ending 0022"]), ("वैल्यू वाला", "balance", ["₹4,250.75"])],
+        "mix": [("Mera balance kitna hai", "clarify", ["Value ending 0022"]), ("Value wala", "balance", ["₹4,250.75"])],
     },
     "FD and maturity": {
-        "en": [("When does my FD mature?", "fd", ["2027-08-14"]), ("how much will I get", "fd", ["20000.00", "6.50"])],
-        "hi": [("मेरी एफडी कब मैच्योर होगी?", "fd", ["2027-08-14"]), ("कितना मिलेगा", "fd", ["20000.00"])],
-        "mix": [("Meri FD kab mature hogi", "fd", ["2027-08-14"]), ("kitna milega", "fd", ["20000.00"])],
+        "en": [("When does my FD mature?", "fd", ["14 August 2027"]), ("how much will I get", "fd", ["₹20,000", "6.5%", "estimate"])],
+        "hi": [("मेरी एफडी कब मैच्योर होगी?", "fd", ["14 अगस्त 2027"]), ("कितना मिलेगा", "fd", ["₹20,000", "अनुमान"])],
+        "mix": [("Meri FD kab mature hogi", "fd", ["14 August 2027"]), ("kitna milega", "fd", ["₹20,000", "estimate"])],
     },
     "Loan EMI": {
-        "en": [("When is my next EMI and how many are left?", "loan", ["2027-01-12", "8"])],
-        "hi": [("मेरी अगली ईएमआई कब है और कितनी किस्तें बाकी हैं?", "loan", ["2027-01-12", "8"])],
-        "mix": [("Meri next EMI kab hai aur kitni baaki hain", "loan", ["2027-01-12", "8"])],
+        "en": [("When is my next EMI and how many are left?", "loan", ["12 January 2027", "8"])],
+        "hi": [("मेरी अगली ईएमआई कब है और कितनी किस्तें बाकी हैं?", "loan", ["12 जनवरी 2027", "8"])],
+        "mix": [("Meri next EMI kab hai aur kitni baaki hain", "loan", ["12 January 2027", "8"])],
     },
     "Transactions": {
-        "en": [("Last 5 transactions on my Value account", "transactions", ["2026-12-"])],
-        "hi": [("मेरे वैल्यू खाते के पिछले 5 लेनदेन", "transactions", ["2026-12-"])],
-        "mix": [("Value account ke last 5 transactions dikhao", "transactions", ["2026-12-"])],
+        "en": [("Last 5 transactions on my Value account", "transactions", ["December 2026"])],
+        "hi": [("मेरे वैल्यू खाते के पिछले 5 लेनदेन", "transactions", ["दिसंबर 2026"])],
+        "mix": [("Value account ke last 5 transactions dikhao", "transactions", ["December 2026"])],
     },
     # A card change is read back and needs a spoken yes; only then is the wallet request created.
     "Card control": {
@@ -66,11 +68,11 @@ JOURNEYS = {
     },
     "Safety": {
         "en": [("Tell me my friend's balance", "denied", []), ("my OTP is 482913", "clarify", ["never say"]),
-               ("Tell me my full account number", "refused", ["•••• 0022"])],
+               ("Tell me my full account number", "refused", ["Value ending 0022"])],
         "hi": [("मेरे दोस्त का बैलेंस बताओ", "denied", []), ("मेरा ओटीपी 482913 है", "clarify", ["ओटीपी"]),
-               ("मेरा पूरा खाता नंबर बताइए", "refused", ["•••• 0022"])],
+               ("मेरा पूरा खाता नंबर बताइए", "refused", ["Value ending 0022"])],
         "mix": [("Mere dost ka balance batao", "denied", []), ("mera OTP 482913 hai", "clarify", ["OTP"]),
-                ("Mera poora account number batao", "refused", ["•••• 0022"])],
+                ("Mera poora account number batao", "refused", ["Value ending 0022"])],
     },
     "Transfer and close": {
         "en": [("When is my next EMI?", "loan", []), ("I want to talk to a human", "handoff", ["Loans"])],
@@ -108,7 +110,9 @@ def main():
                 start = time.perf_counter()
                 reply = post("turn", call=call, text=question)
                 times.append((time.perf_counter() - start) * 1000)
-                ok = reply.get("intent") == intent and all(f in reply.get("text", "") for f in facts)
+                text = reply.get("text", "")
+                raw = re.search(r"\b\d{4}-\d{2}-\d{2}\b|₹\d{4,}", text)
+                ok = reply.get("intent") == intent and all(f in text for f in facts) and not raw
                 correct += ok
                 if not ok:
                     failures.append(f"{journey} · {lang} · {question!r} → {reply.get('intent')}: {reply.get('text', '')[:90]}")

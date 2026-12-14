@@ -161,16 +161,29 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         elif conversation.fraud(text):
             result=dict(intent='fraud_warning',text=conversation.COPY[lang][1])
         elif requested:
-            result=dict(intent="language",lang=lang,text=languages[lang]["name"]+" · "+languages[lang]["agentHelp"])
+            switched={"en":"Sure, I'll continue in English. How can I help?","hi":"जी, अब मैं हिंदी में बात करूँगी। बताइए, क्या मदद करूँ?",
+                      "mix":"Theek hai, ab main Hinglish mein baat karungi. Bataiye, kya madad karoon?"}.get(lang)
+            result=dict(intent="language",lang=lang,text=switched or languages[lang]["name"]+" · "+languages[lang]["agentHelp"])
         elif policy.denied(normalized) or slots.OTHER.search(normalized):
             result=dict(intent="denied",text=languages[lang]["tools"]["denied"])
         elif slots.unsupported(normalized):
             result=dict(intent="clarify",text=languages[lang]["agentHelp"])
         elif judge:
-            result=judge_bank.handle(db,cid,owner,lang,text,languages)
-            if result.get('intent') not in ('clarify','unavailable'):
+            heard=judge_bank.take_offer(db,cid,text)
+            result=judge_bank.handle(db,cid,owner,lang,heard,languages)
+            misses=db.execute("SELECT misses FROM calls WHERE id=?",(cid,)).fetchone()[0]
+            if result.get('intent')=='clarify':
+                misses+=1
+                db.execute("UPDATE calls SET misses=? WHERE id=?",(misses,cid))
+            elif result.get('intent')!='unavailable':
+                misses=0
                 db.execute("UPDATE calls SET misses=0 WHERE id=?",(cid,))
+            result=judge_bank.follow_up(db,cid,result,lang,misses)
         else:result=run(db,action,data)
+        if judge and result.get("intent") in ("denied","fraud_warning","language") and not result.get("end"):
+            db.execute("DELETE FROM bank_offer WHERE chat=?",(cid,))
+            if result.get("intent")!="language":
+                result=judge_bank.follow_up(db,cid,result,lang,0)
         if (result.get("intent") in ("denied","fraud_warning") or slots.unsupported(normalized)) and judge:
             db.execute("DELETE FROM bank_context WHERE chat=? AND topic IN ('loan','fd','balance')",(cid,))
     elif judge and action=='approve':result=judge_bank.approve(db,cid,data)

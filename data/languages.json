@@ -1,7 +1,7 @@
 {
   "en": {
     "auth": {"login": "Login", "register": "Register", "username": "Username", "password": "Password", "submitLogin": "Log in", "forgot": "Forgot password?", "back": "Back to login", "customerId": "Customer ID", "card": "Debit card last 4 digits", "customerHint": "Find your Customer ID in your welcome kit or account statement.", "next": "Continue", "mobile": "Your mobile number", "mobileHint": "We send a one-time code to this number. It becomes your registered mobile.", "sendOtp": "Send OTP", "otp": "One-time code", "verify": "Verify", "verified": "Mobile verified ending", "newUsername": "Choose a username", "newPassword": "Create a password", "confirm": "Confirm password", "passwordHint": "At least 10 characters.", "mismatch": "Passwords do not match.", "finish": "Complete registration", "resetTitle": "Reset your password", "resetHint": "Enter your username and registered mobile number.", "resetDone": "Password updated. Log in with your new password.", "setPassword": "Set new password", "step": "Step {n} of 3", "working": "Please wait…", "customerOrMobile": "Customer ID or mobile number on your account", "mpin": "Set a 6-digit MPIN", "mpinConfirm": "Confirm MPIN", "mpinHint": "You use the MPIN to log in, verify phone calls and approve card changes. Avoid 123456 or 111111.", "mpinMismatch": "The MPINs do not match.", "mpinLogin": "Log in with mobile and MPIN", "mpinEnter": "MPIN"},
-    "agentHelp": "I couldn’t confirm that from the information I have. Could you tell me what you’d like to check? I can look up your demo balance, show recent transactions, or explain how to replace a debit card.",
+    "agentHelp": "I couldn’t confirm that from the information I have. What would you like to check: your balance, recent transactions, a card, your FD or loan, or general product information?",
     "otpButton": "Verify by SMS",
     "otpNotice": "Enter the new SMS code only in the wallet, then approve. Never say the code aloud.",
     "otpEnroll": "Verify your phone in your personal profile first.",
@@ -142,7 +142,7 @@
   },
   "hi": {
     "auth": {"login": "लॉग इन", "register": "रजिस्टर करें", "username": "यूज़रनेम", "password": "पासवर्ड", "submitLogin": "लॉग इन करें", "forgot": "पासवर्ड भूल गए?", "back": "लॉग इन पर वापस जाएँ", "customerId": "कस्टमर आईडी", "card": "डेबिट कार्ड के आख़िरी 4 अंक", "customerHint": "कस्टमर आईडी आपकी वेलकम किट या खाता विवरण में मिलेगी।", "next": "आगे बढ़ें", "mobile": "आपका मोबाइल नंबर", "mobileHint": "इस नंबर पर वन-टाइम कोड भेजा जाएगा। यही आपका रजिस्टर्ड मोबाइल बनेगा।", "sendOtp": "ओटीपी भेजें", "otp": "वन-टाइम कोड", "verify": "सत्यापित करें", "verified": "सत्यापित मोबाइल, आख़िरी अंक", "newUsername": "यूज़रनेम चुनें", "newPassword": "पासवर्ड बनाएँ", "confirm": "पासवर्ड दोबारा लिखें", "passwordHint": "कम से कम 10 अक्षर।", "mismatch": "दोनों पासवर्ड एक जैसे नहीं हैं।", "finish": "रजिस्ट्रेशन पूरा करें", "resetTitle": "पासवर्ड रीसेट करें", "resetHint": "अपना यूज़रनेम और रजिस्टर्ड मोबाइल नंबर लिखें।", "resetDone": "पासवर्ड बदल गया। नए पासवर्ड से लॉग इन करें।", "setPassword": "नया पासवर्ड सेट करें", "step": "चरण {n} / 3", "working": "कृपया प्रतीक्षा करें…", "customerOrMobile": "कस्टमर आईडी या खाते वाला मोबाइल नंबर", "mpin": "6 अंकों का एम-पिन बनाएँ", "mpinConfirm": "एम-पिन दोबारा लिखें", "mpinHint": "एम-पिन से आप लॉग इन करते हैं, कॉल पर पहचान बताते हैं और कार्ड बदलाव मंज़ूर करते हैं। 123456 या 111111 न रखें।", "mpinMismatch": "दोनों एम-पिन एक जैसे नहीं हैं।", "mpinLogin": "मोबाइल और एम-पिन से लॉग इन करें", "mpinEnter": "एम-पिन"},
-    "agentHelp": "मुझे इसकी पुष्टि करने के लिए पर्याप्त जानकारी नहीं मिली। आप क्या जानना चाहेंगे? मैं आपके डेमो खाते की शेष राशि बता सकती हूँ, हाल के लेनदेन दिखा सकती हूँ या नया डेबिट कार्ड लेने की प्रक्रिया समझा सकती हूँ।",
+    "agentHelp": "मुझे इसकी पक्की जानकारी नहीं मिली। आप क्या देखना चाहेंगे: बैलेंस, हाल के लेनदेन, कार्ड, एफडी या लोन, या किसी उत्पाद की सामान्य जानकारी?",
     "otpButton": "एसएमएस से पुष्टि करें",
     "otpNotice": "नया कोड सिर्फ़ वॉलेट में डालें, फिर मंज़ूरी दें। कोड बोलकर कभी न बताएं।",
     "otpEnroll": "पहले अपनी निजी प्रोफ़ाइल में मोबाइल की पुष्टि करें।",
@@ -283,13 +283,13 @@
   },
   "mix": {
     "auth": {"login": "Login", "register": "Register karein", "username": "Username", "password": "Password", "submitLogin": "Login karein", "forgot": "Password bhool gaye?", "back": "Login par wapas", "customerId": "Customer ID", "card": "Debit card ke last 4 digits", "customerHint": "Customer ID aapki welcome kit ya account statement mein milegi.", "next": "Aage badhein", "mobile": "Aapka mobile number", "mobileHint": "Is number par one-time code aayega. Yahi aapka registered mobile banega.", "sendOtp": "OTP bhejein", "otp": "One-time code", "verify": "Verify karein", "verified": "Mobile verified, last digits", "newUsername": "Username chunein", "newPassword": "Password banayein", "confirm": "Password dobara likhein", "passwordHint": "Kam se kam 10 characters.", "mismatch": "Dono passwords match nahi karte.", "finish": "Registration poora karein", "resetTitle": "Password reset karein", "resetHint": "Apna username aur registered mobile number likhein.", "resetDone": "Password badal gaya. Naye password se login karein.", "setPassword": "Naya password set karein", "step": "Step {n} / 3", "working": "Kripya intezaar karein…", "customerOrMobile": "Customer ID ya account wala mobile number", "mpin": "6-digit MPIN banayein", "mpinConfirm": "MPIN dobara likhein", "mpinHint": "MPIN se aap login karte hain, call par verify karte hain aur card changes approve karte hain. 123456 ya 111111 mat rakhiye.", "mpinMismatch": "Dono MPIN match nahi karte.", "mpinLogin": "Mobile aur MPIN se login karein", "mpinEnter": "MPIN"},
-    "agentHelp": "मुझे इसकी पक्की जानकारी नहीं मिली। आप क्या चेक करना चाहेंगे? मैं आपका demo balance बता सकती हूँ, recent transactions दिखा सकती हूँ या debit card replacement के steps समझा सकती हूँ।",
+    "agentHelp": "Mujhe iski pakki jaankari nahi mili. Aap kya check karna chahenge: balance, recent transactions, card, FD ya loan, ya kisi product ki general jaankari?",
     "otpButton": "SMS se verify karein",
     "otpNotice": "Naya SMS code sirf wallet mein daalein, phir approve karein. Code kabhi bolkar na batayein.",
     "otpEnroll": "Pehle apni personal profile mein mobile verify karein.",
     "name": "Hinglish",
     "locale": "hi-IN",
-    "newChat": "नई chat",
+    "newChat": "Nayi chat",
     "history": "Chat history",
     "ui": {
       "listen": "Sun rahi hoon…",

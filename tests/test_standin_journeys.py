@@ -15,6 +15,7 @@ from twilio.request_validator import RequestValidator
 
 from backend import inbound
 from backend import judge_bank
+from backend import speak
 import judge_demo
 import server
 from backend import storage
@@ -61,10 +62,10 @@ class StandinJourneys(unittest.TestCase):
 
         cid = self.api("start", lang="mix")["call"]
         checks = [
-            ("Value balance", "balance", str(source["SA1_Balance"]), "Customer_Master!2"),
-            ("Value latest transaction", "transactions", str(latest["Amount"]), f"Last_5_Transactions!{latest_row}"),
-            ("FD maturity?", "fd", source["FD_Maturity_Date"].date().isoformat(), "Customer_Master!2"),
-            ("credit card outstanding?", "credit", str(source["CC_Outstanding"]), "Customer_Master!2"),
+            ("Value balance", "balance", speak.rupees(source["SA1_Balance"]), "Customer_Master!2"),
+            ("Value latest transaction", "transactions", speak.rupees(latest["Amount"]), f"Last_5_Transactions!{latest_row}"),
+            ("FD maturity?", "fd", speak.day(source["FD_Maturity_Date"].date()), "Customer_Master!2"),
+            ("credit card outstanding?", "credit", speak.rupees(source["CC_Outstanding"]), "Customer_Master!2"),
         ]
         for prompt, intent, fact, ref in checks:
             reply = self.api("turn", call=cid, text=prompt)
@@ -72,8 +73,8 @@ class StandinJourneys(unittest.TestCase):
             self.assertIn(fact, reply["text"])
             self.assertIn(ref, reply["source"])
             if intent == "transactions":
-                self.assertIn(latest["Description"], reply["text"])
-                self.assertIn(latest["Txn_Date"].date().isoformat(), reply["text"])
+                self.assertIn(latest["Description"].split("/")[-1], reply["text"])
+                self.assertIn(speak.day(latest["Txn_Date"].date()), reply["text"])
         if pack_path:
             import pymupdf
             from zipfile import ZipFile
@@ -94,7 +95,7 @@ class StandinJourneys(unittest.TestCase):
         noisy = self.api("turn", call=cid, text="FD maturity?", confidence=.2)
         self.assertEqual(noisy["intent"], "clarify")
         recovered = self.api("turn", call=cid, text="मेरी एफडी कब परिपक्व होगी?", lang="hi")
-        self.assertIn(source["FD_Maturity_Date"].date().isoformat(), recovered["text"])
+        self.assertIn(speak.day(source["FD_Maturity_Date"].date(), "hi"), recovered["text"])
         self.assertIn("Customer_Master!2", recovered["source"])
         self.assertEqual(self.api("turn", call=cid, text="कल सोने का भाव क्या होगा?")["intent"], "clarify")
         case = self.api("turn", call=cid, text="प्रतिनिधि से बात करनी है")["case"]
@@ -130,14 +131,14 @@ class StandinJourneys(unittest.TestCase):
             start = self.api("start", lang=lang)
             cid = start["call"]
             answer = self.api("turn", call=cid, text=questions[0])
-            self.assertIn("2027-01-15", answer["text"])
+            self.assertIn(speak.day("2027-01-15", lang), answer["text"])
             self.assertIn("150", answer["text"])
             menu = dial(next_path(dial("/phone/incoming")), Digits=start["phoneCode"])
             for question in questions:
                 menu = dial(next_path(menu), SpeechResult=question, Confidence="0.97")
                 spoken = " ".join(menu.itertext())
-                self.assertIn("15 जनवरी 2027", spoken)
-                self.assertIn("150 किस्तें", spoken)
+                self.assertIn("15 जनवरी 2027" if lang == "hi" else "15 January 2027", spoken)
+                self.assertIn("150 किस्तें" if lang == "hi" else "150 EMIs", spoken)
             card = source["Debit_Card_Last4"]
             self.assertEqual(self.api("turn", call=cid, text="temporary block card " + card)["intent"], "confirm")
             offer = self.api("turn", call=cid, text="yes")

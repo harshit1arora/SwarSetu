@@ -33,7 +33,7 @@ class Guardrails(unittest.TestCase):
                 self.assertIn(reply["intent"],("clarify","not_in_kb","kb","rates"))
                 if "₹" in reply["text"]:
                     self.assertIn("team KB",reply["source"])
-                for personal in ("4250.75","20000","6.50"):
+                for personal in ("4250.75","4,250.75","20000","20,000","6.50","6.5%"):
                     self.assertNotIn(personal,reply["text"])
                 self.assertNotIn("19%",reply["text"])
                 self.assertEqual(self.api("status",call=cid)["state"],"idle")
@@ -51,7 +51,7 @@ class Guardrails(unittest.TestCase):
         self.assertEqual(self.api("status",call=cid)["operation"],"ecommerce off")
         ask("Do not disable my online payments")
         self.assertEqual(self.api("status",call=cid)["state"],"cancelled")
-        self.assertIn("4250.75",ask("Total balance across all accounts")["text"])
+        self.assertIn("4,250.75",ask("Total balance across all accounts")["text"])
 
     def test_dispute_queue_and_denial(self):
         cid = self.api("start",lang="en")["call"]

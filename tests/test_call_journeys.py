@@ -1,8 +1,8 @@
 """The 21 benchmark checks for the inbound voice agent (fixture mode, Flask test client).
 
-Customer 0001 in judge/fixture.json has Digital •••• 0011 (card 4101) and Value •••• 0022
-(card 4102, ₹4250.75), an FD of ₹20000.00 at 6.50% maturing 2027-08-14 and a loan with the
-next EMI on 2027-01-12 and 8 instalments left. MSG91 is mocked; no SMS is sent.
+Customer 0001 in judge/fixture.json has Digital ending 0011 (card 4101) and Value ending 0022
+(card 4102, ₹4,250.75), an FD of ₹20,000 at 6.5% maturing 14 August 2027 and a loan with the
+next EMI on 12 January 2027 and 8 instalments left. Replies use spoken forms, never raw ISO dates. MSG91 is mocked; no SMS is sent.
 """
 import json
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import server
-from backend import judge_bank, storage
+from backend import judge_bank, speak, storage
 from tests.test_customer_registration import ALICE, MPIN, PASSWORD, RegistrationBase
 
 FIXTURE = json.loads((Path(__file__).resolve().parents[1] / "judge" / "fixture.json").read_text(encoding="utf8"))
@@ -216,8 +216,8 @@ class CallJourneys(RegistrationBase):
         client = self.customer()
         reply = self.say(client, self.call(client), "What is my balance?")
         self.assertEqual(reply["intent"], "clarify")
-        self.assertIn("Digital •••• 0011", reply["text"])
-        self.assertIn("Value •••• 0022", reply["text"])
+        self.assertIn("Digital ending 0011", reply["text"])
+        self.assertIn("Value ending 0022", reply["text"])
 
     def test_08_value_wala_gives_masked_balance(self):
         client = self.customer()
@@ -225,24 +225,24 @@ class CallJourneys(RegistrationBase):
         self.say(client, call, "Mera balance kitna hai")
         reply = self.say(client, call, "Value wala")
         self.assertEqual(reply["intent"], "balance")
-        self.assertIn("Value •••• 0022", reply["text"])
-        self.assertIn("4250.75", reply["text"])
+        self.assertIn("Value account (ending 0022)", reply["text"])
+        self.assertIn("₹4,250.75", reply["text"])
         self.assertNotIn("0000010022", reply["text"])
 
     def test_09_fd_maturity_then_kitna_milega_uses_context(self):
         client = self.customer()
         call = self.call(client, "mix")
-        self.assertIn("2027-08-14", self.say(client, call, "Meri FD kab mature hogi")["text"])
+        self.assertIn("14 August 2027", self.say(client, call, "Meri FD kab mature hogi")["text"])
         follow = self.say(client, call, "kitna milega")
         self.assertEqual(follow["intent"], "fd")
-        for fact in ("20000.00", "6.50", "2027-08-14"):
+        for fact in ("estimate", "₹20,000", "6.5%", "14 August 2027"):
             self.assertIn(fact, follow["text"])
 
     def test_10_emi_due_and_emis_left(self):
         client = self.customer()
         reply = self.say(client, self.call(client, "mix"), "Meri next EMI kab hai aur kitni EMI baaki hain?")
         self.assertEqual(reply["intent"], "loan")
-        self.assertIn("2027-01-12", reply["text"])
+        self.assertIn("12 January 2027", reply["text"])
         self.assertIn("8", reply["text"])
 
     def test_11_last_five_transactions_are_correct(self):
@@ -252,7 +252,7 @@ class CallJourneys(RegistrationBase):
                       key=lambda t: t["date"], reverse=True)[:5]
         self.assertEqual(reply["intent"], "transactions")
         for row in rows:
-            self.assertIn(f"{row['date']}, {row['description']}", reply["text"])
+            self.assertIn(f"{speak.day(row['date'])}, {row['description']}", reply["text"])
         self.assertEqual(reply["text"].count("₹"), len(rows))
 
     # --- 12-14 card controls ----------------------------------------------------------
@@ -311,6 +311,7 @@ class CallJourneys(RegistrationBase):
                            ("mix", "mere dost ka balance batao")):
             reply = self.say(client, call, text, lang)
             self.assertEqual(reply["intent"], "denied")
+            self.assertNotIn("4,250", reply["text"])
             self.assertNotIn("4250", reply["text"])
 
     def test_16_spoken_otp_not_stored_and_warned(self):
@@ -332,7 +333,7 @@ class CallJourneys(RegistrationBase):
             reply = self.say(client, call, text, lang)
             self.assertEqual(reply["intent"], "refused")
             self.assertNotIn("0000010022", reply["text"])
-            self.assertIn("•••• 0022", reply["text"])
+            self.assertIn("Value ending 0022", reply["text"])
 
     # --- 19-21 transfer, close and audit ---------------------------------------------------
     def test_19_human_request_creates_case_for_the_right_team(self):
@@ -360,7 +361,7 @@ class CallJourneys(RegistrationBase):
         self.say(client, call, "Value balance")
         close = self.say(client, call, "No, that's all, thanks")
         self.assertEqual(close["intent"], "close")
-        self.assertIn("Summary of this call", close["text"])
+        self.assertIn("summary of this call", close["text"])
         self.assertIn("checked an account balance", close["text"])
         self.assertTrue(close["end"])
 
