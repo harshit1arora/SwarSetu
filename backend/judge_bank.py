@@ -264,6 +264,8 @@ DISPUTE = re.compile(
     r"|unrecogni[sz]ed|unauthori[sz]ed (?:charge|payment|transaction|debit)|unknown (?:charge|transaction|debit)"
     r"|wrong(?:ly)? (?:charged|debited|deducted)|fraud(?:ulent)? (?:charge|transaction|payment|debit)"
     r"|galat (?:charge|transaction|payment|debit|paisa kata|kat)|maine (?:ye|yeh|woh) (?:transaction|payment) nahi"
+    r"|(?:transaction|payment|charge|debit|लेन-?देन|भुगतान|ट्रांजैक्शन).{0,40}(?:maine|mai ne|मैंने) (?:to |toh )?(?:nahi|nahin|नहीं) (?:kiya|kari|ki|किया|की)"
+    r"|(?:maine|मैंने) (?:nahi|नहीं) (?:kiya|किया).{0,40}(?:transaction|payment|charge|लेन-?देन|भुगतान|ट्रांजैक्शन)"
     r"|paise? (?:galat )?kat gaye?.{0,20}(?:pata nahi|maine nahi)|विवाद|आपत्ति|गलत (?:लेनदेन|कटौती|चार्ज)"
     r"|मैंने (?:यह|ये) (?:लेनदेन|भुगतान) नहीं|अनजान (?:लेनदेन|चार्ज)")
 CLOSING = re.compile(

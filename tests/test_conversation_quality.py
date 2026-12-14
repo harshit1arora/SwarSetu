@@ -94,6 +94,8 @@ class ConversationQuality(unittest.TestCase):
             ("en", [], "There is a charge I do not recognise on my account", "Disputes"),
             ("hi", [], "मुझे एक लेनदेन पर आपत्ति दर्ज करनी है", "Disputes"),
             ("mix", ["Value balance"], "maine ye transaction nahi kiya, galat paisa kata hai", "Disputes"),
+            ("mix", [], "ek transaction samajh nahi aa raha, maine nahi kiya", "Disputes"),
+            ("hi", [], "खाते में एक लेन-देन है जो मैंने नहीं किया", "Disputes"),
         ]
         for lang, before, request, team in cases:
             cid = self.api("start", lang=lang)["call"]
