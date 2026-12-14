@@ -28,12 +28,9 @@ def enabled():
             and len(os.getenv("SWARSETU_PHONE_KEY",""))>=32)
 
 
-def sarvam_asr():
-    return enabled() and bool(os.getenv("SARVAM_API_KEY"))
-
-
 def sarvam():
-    return os.getenv("SWAR_WEB_VOICE") != "bolna" and enabled() and bool(os.getenv("SARVAM_API_KEY"))
+    # The optional Bolna transport must not disable speech on the normal browser desk.
+    return enabled() and bool(os.getenv("SARVAM_API_KEY"))
 
 
 def owner():
@@ -61,8 +58,7 @@ def speech_post(url,**kwargs):
 
 def speech(kind, user):
     lang=request.args.get("lang")
-    available = sarvam_asr() if kind == "recognize" else sarvam()
-    if not available or (lang not in server.LANGUAGES and not (lang == "auto" and kind == "recognize")) or kind not in ("recognize","speak"):
+    if not sarvam() or (lang not in server.LANGUAGES and not (lang == "auto" and kind == "recognize")) or kind not in ("recognize","speak"):
         return jsonify(error="Speech unavailable"),503
     if not within_limits(("sarvam:"+user,40,600), ("sarvam-total",80,86400)):
         return jsonify(error="Rehearsal limit reached"),429
@@ -89,7 +85,7 @@ def speech(kind, user):
             return jsonify(error="Use device voice"),400
         r=speech_post("https://api.sarvam.ai/text-to-speech",headers=headers,
             json={"model":"bulbul:v4-flash","speaker":"simran_enhi_customer",
-                  "text":text,"language_code":locale(lang),"pace":1.25,
+                  "text":text,"language_code":locale(lang),"pace":0.85 if data.get("rate") == 0.78 else 1.15,
                   "output_audio_codec":"wav"},timeout=(3,10))
         r.raise_for_status()
         audio=base64.b64decode(r.json()["audios"][0],validate=True)

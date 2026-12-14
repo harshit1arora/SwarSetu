@@ -14,7 +14,7 @@ window.DeskAudio = (() => {
   function route(){
     el('bolna-box').hidden=!supported()||!window.BolnaWebCall||!el('end').disabled;
     el('voice-route').textContent=supported() && window.BolnaWebCall ?
-      'Bolna · Anika · Audio may be recorded. Never say a PIN or OTP.' :
+      'Bolna · Simran · Audio may be recorded. Never say a PIN or OTP.' :
       'Browser voice · '+el('lang').selectedOptions[0].textContent;
   }
   function stop(){

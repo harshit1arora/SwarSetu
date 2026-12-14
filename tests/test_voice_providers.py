@@ -41,7 +41,7 @@ class Trial(unittest.TestCase):
 
     @patch.dict(os.environ, SWAR_WEB_VOICE="bolna", BOLNA_API_KEY="test", BOLNA_AGENT_ID="agent", BOLNA_WEB_AGENT_ID="")
     def test_web_session(self):
-        self.assertFalse(voice.sarvam())
+        self.assertTrue(voice.sarvam())
         self.assertTrue(self.post("web-config").json["bolna"])
         self.assertEqual(self.post("web-session").status_code,403)
         self.provider.assert_not_called()
@@ -139,6 +139,10 @@ class Trial(unittest.TestCase):
         self.provider.return_value.json.return_value={"audios":[base64.b64encode(b"RIFFfixture").decode()]}
         self.assertEqual(self.post("speak?lang=or",text="demo").data,b"RIFFfixture")
         self.assertEqual(self.provider.call_args.kwargs["json"]["language_code"],"od-IN")
+        self.assertEqual(self.provider.call_args.kwargs["json"]["speaker"],"simran_enhi_customer")
+        self.assertEqual(self.provider.call_args.kwargs["json"]["pace"],1.15)
+        self.post("speak?lang=hi",text="demo",rate=0.78)
+        self.assertEqual(self.provider.call_args.kwargs["json"]["pace"],0.85)
         self.assertEqual(self.post("speak?lang=as",text="demo").status_code,400)
 
     def test_vercel(self):

@@ -151,6 +151,12 @@ function callDesk() {
     context ||= new AudioEngine();
     if(context.state==='suspended')context.resume().catch(()=>{});
   }
+  function indianVoice(language,localOnly=false){
+    const matches=(speech?.getVoices()||[]).filter(v=>
+      (!localOnly||v.localService)&&v.lang.replace('_','-').toLowerCase()===language.toLowerCase());
+    const preferred=/female|swara|neerja|aditi|veena|dhwani|aarohi|pallavi|shruti|sapna|sobhana|tanishaa|vaani|yashica|subhasini|lekha|heera|raveena/i;
+    return matches.find(v=>preferred.test(v.name))||matches.find(v=>!/\bmale\b|madhur|prabhat|ravi|hemant/i.test(v.name));
+  }
   async function localPlayback(text,language,rate,id,code,started){
     if(id!==generation)return;
     try{
@@ -165,8 +171,7 @@ function callDesk() {
       const provider=await CloudVoice.ready().catch(()=>null);
       if(id!==generation)return;
       let response;
-      response=await cache?.match(key);
-      if(!response&&provider?.sarvam&&code!=='as'&&rate===1.25){
+      if(provider?.sarvam&&code!=='as'){
         try{
           const audio=await fetch('/api/voice/speak?lang='+encodeURIComponent(code),
             {method:'POST',headers:{'Content-Type':'application/json'},body,signal:pending.signal});
@@ -175,6 +180,7 @@ function callDesk() {
         if(id!==generation)return;
       }
 
+      if(!response)response=await cache?.match(key);
       if(!response){
         response=await fetch('/api/speech',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:pending.signal});
         if(!response.ok)throw Error('Recording unavailable.');
@@ -197,7 +203,7 @@ function callDesk() {
       next.onended=()=>{next.disconnect();analyser.disconnect();if(source===next){source=null;completeAudio(id);}};
       source=next;next.start();started();meter();
     }catch(e){if(id===generation && e.name!=='AbortError'){
-      if(speech){const utterance=new SpeechSynthesisUtterance(text);utterance.lang=language;const voice=speech.getVoices().find(v=>v.lang.toLowerCase().replace('_','-')===language.toLowerCase());if(voice)utterance.voice=voice;utterance.onstart=started;utterance.rate=rate;utterance.onend=utterance.onerror=()=>completeAudio(id);speech.speak(utterance);}
+      if(speech){const utterance=new SpeechSynthesisUtterance(text);utterance.lang=language;const voice=indianVoice(language);if(voice)utterance.voice=voice;utterance.onstart=started;utterance.rate=rate===1.25?1.15:rate;utterance.onend=utterance.onerror=()=>completeAudio(id);speech.speak(utterance);}
       else {el('hint').textContent=ui().again;completeAudio(id);}
     }}
   }
@@ -228,12 +234,12 @@ function callDesk() {
     };
     const fallback=()=>localPlayback(text,language,rate,id,code,started);
     // Use a matching installed Indian voice for the low-latency path only.
-    const voices=speech?.getVoices().filter(v=>v.localService&&v.lang.replace('_','-').toLowerCase()===language.toLowerCase());
-    if(voices?.length&&el('device-audio')?.checked){
+    const deviceVoice=indianVoice(language,true);
+    if(deviceVoice&&el('device-audio')?.checked){
       const utterance=new SpeechSynthesisUtterance(text);
-      utterance.voice=voices.find(v=>/female|swara|neerja|aditi|veena/i.test(v.name))||voices[0];
+      utterance.voice=deviceVoice;
       utterance.lang=language;
-      utterance.rate=rate;
+      utterance.rate=rate===1.25?1.15:rate;
       let handedOff=false;
       const rescue=()=>{
         if(handedOff||id!==generation)return;
