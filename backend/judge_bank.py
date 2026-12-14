@@ -588,8 +588,10 @@ def handle(db, cid, owner, lang, text, languages):
         ("card", r"^card status "),
         ("transactions", r"transaction|payment|लेनदेन|लेन-देन|लेन देन"),
         ("balance", r"balance|बैलेंस|राशि"),
-        ("summary", r"relationship|overview|सारांश"),
-        ("card", r"card status|card active|कार्ड की स्थिति"),
+        ("summary", r"relationship|overview|सारांश|summary|all my accounts|everything i have|saare? (?:account|khat)|sab(?:hi)? (?:account|khat)"
+                    r"|सभी खात|सारे खात|मेरे सब खात"),
+        ("card", r"card status|card active|कार्ड की स्थिति|status of (?:my |the )?(?:debit )?card|(?:debit )?card \d{4} status"
+                 r"|card (?:settings|controls)|कार्ड का स्टेटस|card ka status"),
     ]:
         if re.search(pattern, t):
             topic = label
