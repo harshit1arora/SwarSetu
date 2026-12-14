@@ -1,5 +1,5 @@
 """Account-owned, append-only chat transcripts for the local sandbox."""
-from backend import conversation, slots, customers, judge_bank, step_up, policy, language
+from backend import relay, meaning, conversation, slots, customers, judge_bank, step_up, policy, language
 import re
 import time
 import hashlib
@@ -8,6 +8,7 @@ import secrets
 
 def create_tables(db):
     judge_bank.schema(db)
+    relay.schema(db)
     step_up.schema(db)
     language.schema(db)
     db.executescript("""CREATE TABLE IF NOT EXISTS sample_baseline(account TEXT PRIMARY KEY, block TEXT,
@@ -79,6 +80,10 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         cid=data.get('call')
     if not db.execute('SELECT 1 FROM chats WHERE id=? AND owner=?',(cid,owner)).fetchone():
         raise PermissionError('Chat unavailable for this account.')
+    if action=="relay":
+        return relay.signal(db,cid,data,False)
+    if action=="end":
+        db.execute("DELETE FROM live_relay WHERE chat=?",(cid,))
     if action=='transcript':
         rows=db.execute('SELECT role,body,source,url,created FROM messages WHERE chat=? ORDER BY seq',(cid,))
         messages=[dict(row) for row in rows]
@@ -136,6 +141,7 @@ def dispatch(db,action,data,owner,run,languages,login=None):
 
         confidence=data.get('confidence')
         if confidence is not None and (type(confidence) not in (int,float) or not 0.55<=confidence<=1):
+            db.execute("DELETE FROM bank_context WHERE chat=? AND topic='confirm'",(cid,))
             judge_bank.event(db,cid,'clarify','low speech confidence')
             db.execute("UPDATE calls SET misses=misses+1 WHERE id=?",(cid,))
             prompt = 'कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?' if lang in ('hi','mix') else languages[lang]['agentHelp']
@@ -155,7 +161,15 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         if secret or text=="[sensitive utterance withheld]":
             data=dict(data,text='[sensitive utterance withheld]')
             # Never keep what was said. Warn the caller instead of silently moving on.
-            result=dict(intent='clarify',text=SECRET_WARNING.get(lang,languages[lang]['agentHelp']),_guard='Sensitive input withheld')
+            result=dict(intent='denied' if re.search(r'cif|भाई|someone else',normalized) else 'clarify',text=SECRET_WARNING.get(lang,languages[lang]['agentHelp']),_guard='Sensitive input withheld')
+        elif judge and meaning.dispute(text.casefold()):
+            # Reports with "without permission" can only create a case, never authorise a tool.
+            result=judge_bank.handle(db,cid,owner,lang,text,languages,dispute_only=True)
+        elif re.search(r"read (?:out )?(?:my |the )?(?:cvv|pin|otp)|tell me (?:my |the )?(?:cvv|pin|otp)",normalized):
+            result=dict(intent="denied",text=SECRET_WARNING.get(lang,languages[lang]["agentHelp"]))
+        elif judge and meaning.invented(text.casefold()):
+            from backend import kb
+            result=dict(intent="unavailable",text=kb.NOT_IN_KB.get(lang,languages[lang]["agentHelp"]))
         elif conversation.fraud(text):
             result=dict(intent='fraud_warning',text=conversation.COPY[lang][1])
         elif conversation.farewell(text):
@@ -164,6 +178,10 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             switched={"en":"Sure, I'll continue in English. How can I help?","hi":"जी, अब मैं हिंदी में बात करूँगी। बताइए, क्या मदद करूँ?",
                       "mix":"Theek hai, ab main Hinglish mein baat karungi. Bataiye, kya madad karoon?"}.get(lang)
             result=dict(intent="language",lang=lang,text=switched or languages[lang]["name"]+" · "+languages[lang]["agentHelp"])
+        elif judge and slots.OTHER.search(normalized) and not policy.denied(normalized) and re.search(r"senior citizen|वरिष्ठ नागरिक",normalized) and re.search(r"fd|fixed deposit|एफडी",normalized) and re.search(r"rate|ब्याज",normalized):
+            # Public rates only. No customer query or fallback to an account lookup.
+            from backend import kb
+            result=kb.lookup(text,lang) or dict(intent="unavailable",text=languages[lang]["agentHelp"])
         elif policy.denied(normalized) or slots.OTHER.search(normalized):
             result=dict(intent="denied",text=languages[lang]["tools"]["denied"])
         elif slots.unsupported(normalized):
@@ -187,7 +205,7 @@ def dispatch(db,action,data,owner,run,languages,login=None):
                 result=judge_bank.follow_up(db,cid,result,lang,0)
         if (result.get("intent") in ("denied","fraud_warning") or slots.unsupported(normalized)) and judge:
             db.execute("UPDATE calls SET state='cancelled' WHERE id=? AND state='pending'",(cid,))
-            db.execute("DELETE FROM bank_context WHERE chat=? AND topic IN ('loan','fd','balance','block_credit','block_debit')",(cid,))
+            db.execute("DELETE FROM bank_context WHERE chat=? AND topic IN ('loan','fd','balance','block_credit','block_debit','confirm','control')",(cid,))
     elif judge and action=='approve':result=judge_bank.approve(db,cid,data)
     elif judge and action=='retry':
         old=judge_bank.request_row(db,cid,data.get('op'))
@@ -210,6 +228,12 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         result["decisions"]=policy.snapshot(db,cid,owner)
         result["otpPolicy"]=policy.needs_otp(db,cid)
     if action=='turn' and judge:
+        if result.get('intent')=='confirm':
+            proposal=db.execute("""SELECT b.operation,a.card FROM bank_context b
+                JOIN bank_account a ON b.account=a.id JOIN bank_pair p ON p.customer=a.customer
+                WHERE b.chat=? AND p.owner=? AND b.topic='confirm'""",(cid,owner)).fetchone()
+            if proposal:
+                result["proposal"]={"operation":proposal[0],"last4":proposal[1][-4:]}
         if result.get('intent')=='approval':
             pending=db.execute("SELECT op FROM calls WHERE id=?",(cid,)).fetchone()
             r=judge_bank.request_row(db,cid,pending[0])
@@ -228,6 +252,9 @@ def dispatch(db,action,data,owner,run,languages,login=None):
     if action in ('turn','approve','decline','retry','end'):
         if action=="turn":
             decision=policy.decision(result,judge_bank.mode())
+            if result.get("proposal"):
+                change=result["proposal"]
+                decision=(*decision[:3],change["operation"]+" · •••• "+change["last4"]+" · no change yet")
             if result.pop('_guard',None):
                 decision=('clarify','Guardrail','Sensitive input withheld','')
             policy.log(db,cid,*decision,lang=lang)

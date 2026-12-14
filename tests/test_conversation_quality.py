@@ -32,7 +32,7 @@ class ConversationQuality(unittest.TestCase):
         self.assertIn("Anything else", listed["text"])
         self.assertEqual(self.turn(cid, "no")["intent"], "close")
 
-    def test_kitna_milega_after_fd_gives_labelled_estimate(self):
+    def test_fd_payout_does_not_assume_term(self):
         for lang, ask, follow, label in (("mix", "Meri FD kab mature hogi", "usse kitna milega", "estimate"),
                                          ("hi", "मेरी एफडी कब मैच्योर होगी?", "उससे कितना मिलेगा", "अनुमान"),
                                          ("en", "When does my FD mature?", "how much will I get", "estimate")):
@@ -41,7 +41,8 @@ class ConversationQuality(unittest.TestCase):
             out = self.turn(cid, follow)
             self.assertEqual(out["intent"], "fd")
             self.assertIn(label, out["text"])
-            self.assertIn("₹21,332.03", out["text"])  # ₹20,000 at 6.5% a year, compounded quarterly for one year
+            self.assertNotIn("₹21,332.03",out["text"])
+            self.assertIn("₹20,000",out["text"])
 
     def test_two_failed_clarifications_offer_a_transfer(self):
         cid = self.api("start", lang="en")["call"]
@@ -50,9 +51,33 @@ class ConversationQuality(unittest.TestCase):
         self.assertIn("connect you", second["text"])
         self.assertEqual(self.turn(cid, "yes")["intent"], "handoff")
 
+    def test_already_off_and_ambiguous_never_create_requests(self):
+        for request in ("block online payments on my digital card",
+                        "enable and disable ATM on Digital", "switch on ATM and POS"):
+            cid=self.api("start",lang="en")["call"]
+            result=self.turn(cid,request)
+            self.assertIn(result["intent"],("clarify","unavailable"))
+            self.assertNotEqual(self.turn(cid,"yes")["intent"],"approval")
+            self.assertNotEqual(self.api("status",call=cid)["state"],"pending")
+
+    def test_status_then_direction(self):
+        cid=self.api("start",lang="mix")["call"]
+        action=self.turn(cid,"Digital card par online payments band hai, chalu kar do")
+        self.assertEqual(action["intent"],"confirm")
+        self.assertIn("chalu",action["text"])
+        self.assertEqual(self.turn(cid,"haan ji, kar do")["intent"],"approval")
+        self.assertEqual(self.api("status",call=cid)["operation"],"ecommerce on")
+
+    def test_unsupported_rendered_values_are_rejected(self):
+        from backend.meaning import verified_figures
+        record=dict(balance="75000",rate="6.5",maturity="2027-08-14")
+        self.assertTrue(verified_figures("₹75,000 at 6.5% until 14 August 2027",record))
+        for wrong in ("₹75,000.25","16.5%","15 August 2027","₹3,000","65%"):
+            self.assertFalse(verified_figures(wrong,record))
+
     def test_plain_card_words_never_start_a_block(self):
         for text, operation in (("stop ATM withdrawals on my digital card", "atm off"),
-                                ("block online payments on my digital card", "ecommerce off"),
+                                ("block online payments on my value card", "ecommerce off"),
                                 ("switch off card machine payments on digital", "pos off"),
                                 ("Digital card par online payments chalu karo", "ecommerce on")):
             cid = self.api("start", lang="en")["call"]

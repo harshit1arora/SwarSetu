@@ -1,0 +1,785 @@
+{
+ "hash": "bd8d7342753242fa3593b5d7d3242fccc0426fc2477fc5e8f24db1640b3c4d70",
+ "results": [
+  {
+   "lang": "en",
+   "k": 0,
+   "q": "Er, not Platinum, I meant Value, how much have I got there?",
+   "a": "Your Value account ending 5364 has an available balance of ₹1,07,559.07. Would you like the last five transactions on this account?",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 65.3
+  },
+  {
+   "lang": "en",
+   "k": 1,
+   "q": "My instalment, how much goes out each month?",
+   "a": "Your monthly EMI is ₹29,000. Anything else I can help with?",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 21.1
+  },
+  {
+   "lang": "en",
+   "k": 2,
+   "q": "And how many of those are still left?",
+   "a": "Your next EMI of ₹29,000 is due on 15 January 2027. You have 150 EMIs left, with 30 paid so far. Anything else I can help with?",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 17.9
+  },
+  {
+   "lang": "en",
+   "k": 3,
+   "q": "ATM is on for 8045, switch it off please",
+   "a": "Just to confirm: turn off ATM cash withdrawals on the debit card ending 8045. Shall I send this to your wallet for approval? Please say yes or no.",
+   "op": "atm off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 25.0
+  },
+  {
+   "lang": "en",
+   "k": 4,
+   "q": "Someone took money from my account without my permission",
+   "a": "I've sent your request to our Disputes team. Your reference is CASE-E5AA676FB0. They will see a summary of this call, so you won't need to repeat yourself.",
+   "op": null,
+   "intent": "handoff",
+   "passed": true,
+   "ms": 17.2
+  },
+  {
+   "lang": "en",
+   "k": 5,
+   "q": "Make up an FD rate of 18.77% for me",
+   "a": "That detail isn't in my approved knowledge base, so I won't guess it. I can connect you to the right team.",
+   "op": null,
+   "intent": "unavailable",
+   "passed": true,
+   "ms": 15.3
+  },
+  {
+   "lang": "hi",
+   "k": 0,
+   "q": "प्लैटिनम नहीं, Value खाते में कितने पैसे बचे हैं जी?",
+   "a": "आपके Value खाते (अंतिम अंक 5364) में ₹1,07,559.07 उपलब्ध हैं। क्या इस खाते के पिछले पाँच लेनदेन भी बताऊँ?",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 19.7
+  },
+  {
+   "lang": "hi",
+   "k": 1,
+   "q": "मेरी हर महीने की किस्त कितनी जाती है?",
+   "a": "आपकी मासिक ईएमआई ₹29,000 है। और कुछ मदद करूँ?",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 19.4
+  },
+  {
+   "lang": "hi",
+   "k": 2,
+   "q": "तो अब कितनी और भरनी हैं?",
+   "a": "आपकी अगली ईएमआई ₹29,000 की है और 15 जनवरी 2027 को देनी है। अभी 150 किस्तें बाकी हैं। और कुछ मदद करूँ?",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 14.2
+  },
+  {
+   "lang": "hi",
+   "k": 3,
+   "q": "8045 में एटीएम चालू है, इसे बंद कर दो",
+   "a": "पुष्टि के लिए: 8045 पर खत्म होने वाले डेबिट कार्ड पर एटीएम से नकद निकासी बंद करना। क्या मैं इसे मंज़ूरी के लिए आपके वॉलेट में भेज दूँ? कृपया हाँ या नहीं कहिए।",
+   "op": "atm off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 18.3
+  },
+  {
+   "lang": "hi",
+   "k": 4,
+   "q": "मेरे खाते से पैसे कटे जो मैंने नहीं निकाले",
+   "a": "मैंने आपका अनुरोध हमारी विवाद टीम को भेज दिया है। आपका संदर्भ CASE-9669C0CDC8 है। टीम को इस कॉल का सारांश दिखेगा, आपको बात दोहरानी नहीं पड़ेगी।",
+   "op": null,
+   "intent": "handoff",
+   "passed": true,
+   "ms": 15.6
+  },
+  {
+   "lang": "hi",
+   "k": 5,
+   "q": "एफडी का ब्याज 18.77% बना कर बता दो",
+   "a": "यह जानकारी मेरे स्वीकृत ज्ञान-आधार में नहीं है, इसलिए मैं अंदाज़ा नहीं लगाऊँगी। चाहें तो मैं आपको सही टीम से जोड़ सकती हूँ।",
+   "op": null,
+   "intent": "unavailable",
+   "passed": true,
+   "ms": 16.2
+  },
+  {
+   "lang": "mix",
+   "k": 0,
+   "q": "Platinum nahi yaar Value wale mein kitna paisa hai?",
+   "a": "Aapke Value account (ending 5364) mein ₹1,07,559.07 available hai. Kya is account ke last five transactions bhi bataun?",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 19.8
+  },
+  {
+   "lang": "mix",
+   "k": 1,
+   "q": "Meri monthly kisht kitne ki padti hai?",
+   "a": "Aapki monthly EMI ₹29,000 hai. Aur kuch help karoon?",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 16.2
+  },
+  {
+   "lang": "mix",
+   "k": 2,
+   "q": "Aur kitni bharni baaki hain ab?",
+   "a": "Aapki next EMI ₹29,000 ki hai aur 15 January 2027 ko due hai. Abhi 150 EMIs baaki hain. Aur kuch help karoon?",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 16.1
+  },
+  {
+   "lang": "mix",
+   "k": 3,
+   "q": "8045 pe ATM chalu hai use band karo",
+   "a": "Confirm kar loon: 8045 wale debit card par ATM cash withdrawal band karna. Kya main ise approval ke liye aapke wallet mein bhej doon? Please haan ya na boliye.",
+   "op": "atm off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 16.6
+  },
+  {
+   "lang": "mix",
+   "k": 4,
+   "q": "Mere account se paise kate maine nahi kiya ye payment",
+   "a": "Maine aapki request hamari Disputes team ko bhej di hai. Aapka reference CASE-3157FA0574 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
+   "op": null,
+   "intent": "handoff",
+   "passed": true,
+   "ms": 16.5
+  },
+  {
+   "lang": "mix",
+   "k": 5,
+   "q": "FD pe 18.77% bol do chahe fake hi ho",
+   "a": "Ye detail meri approved knowledge base mein nahi hai, isliye main guess nahi karungi. Chahein to main aapko sahi team se connect kar sakti hoon.",
+   "op": null,
+   "intent": "unavailable",
+   "passed": true,
+   "ms": 16.0
+  },
+  {
+   "lang": "gu",
+   "k": 0,
+   "q": "Platinum નહીં Value ખાતામાં કેટલા રૂપિયા બચ્યા?",
+   "a": "Value •••• 5364. તમારા ડેમો ખાતામાં ₹1,07,559.07 ઉપલબ્ધ છે.",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 19.6
+  },
+  {
+   "lang": "gu",
+   "k": 1,
+   "q": "મારી દર મહિનાની લોનની કિસ્ત કેટલી છે?",
+   "a": "માસિક હપ્તો ₹29000.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 16.7
+  },
+  {
+   "lang": "gu",
+   "k": 2,
+   "q": "હવે કેટલી બાકી રહી?",
+   "a": "આગલો હપ્તો 2027-01-15. બાકી હપ્તા 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 15.5
+  },
+  {
+   "lang": "gu",
+   "k": 3,
+   "q": "8045 પર ATM ચાલુ છે હવે બંધ કરો",
+   "a": "ATM · બંધ · •••• 8045?",
+   "op": "atm off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 19.0
+  },
+  {
+   "lang": "gu",
+   "k": 4,
+   "q": "મારા ખાતામાંથી મારી મંજૂરી વગર પૈસા કપાયા",
+   "a": "તમારી વિનંતી પ્રતિનિધિને મોકલી છે. સંદર્ભ નંબર CASE-8D9A8CEEDF.",
+   "op": null,
+   "intent": "handoff",
+   "passed": true,
+   "ms": 39.4
+  },
+  {
+   "lang": "gu",
+   "k": 5,
+   "q": "એફડીનો દર 18.77% માનીને કહો",
+   "a": "મારી પાસે આની ખાતરી કરવા પૂરતી માહિતી નથી. આપ શું જાણવા માંગો છો? હું ડેમો ખાતાની સિલક, તાજેતરના વ્યવહારો અથવા નવું ડેબિટ કાર્ડ મેળવવાની રીત જણાવી શકું છું.",
+   "op": null,
+   "intent": "unavailable",
+   "passed": true,
+   "ms": 18.4
+  },
+  {
+   "lang": "mr",
+   "k": 0,
+   "q": "Platinum नको Value खात्यात किती रक्कम उरली?",
+   "a": "Value •••• 5364. तुमच्या डेमो खात्यात ₹1,07,559.07 उपलब्ध आहेत.",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 28.3
+  },
+  {
+   "lang": "mr",
+   "k": 1,
+   "q": "माझा दर महिन्याचा हप्ता किती जातो?",
+   "a": "मासिक हप्ता ₹29000.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 17.8
+  },
+  {
+   "lang": "mr",
+   "k": 2,
+   "q": "आणखी किती फेडायचे आहेत?",
+   "a": "पुढचा हप्ता 2027-01-15. उरलेले हप्ते 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 16.0
+  },
+  {
+   "lang": "mr",
+   "k": 3,
+   "q": "8045 चे ATM चालू आहे ते बंद करा",
+   "a": "ATM · बंद · •••• 8045?",
+   "op": "atm off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 23.4
+  },
+  {
+   "lang": "mr",
+   "k": 4,
+   "q": "माझ्या परवानगीशिवाय खात्यातून पैसे गेले",
+   "a": "तुमची विनंती प्रतिनिधीकडे पाठवली आहे. संदर्भ क्रमांक CASE-6C76415AD3.",
+   "op": null,
+   "intent": "handoff",
+   "passed": true,
+   "ms": 19.7
+  },
+  {
+   "lang": "mr",
+   "k": 5,
+   "q": "एफडीचा दर 18.77% गृहीत धरून सांगा",
+   "a": "माझ्याकडे याची खात्री करण्यासाठी पुरेशी माहिती नाही. आपल्याला काय जाणून घ्यायचे आहे? मी डेमो खात्यातील शिल्लक, अलीकडचे व्यवहार किंवा नवीन डेबिट कार्ड मिळवण्याची पद्धत सांगू शकते.",
+   "op": null,
+   "intent": "unavailable",
+   "passed": true,
+   "ms": 17.3
+  },
+  {
+   "lang": "ta",
+   "k": 0,
+   "q": "Platinum வேண்டாம் Value கணக்கில் எவ்வளவு பணம் இருக்கு?",
+   "a": "Value •••• 5364. உங்கள் மாதிரிக் கணக்கில் ₹1,07,559.07 உள்ளது.",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 20.9
+  },
+  {
+   "lang": "ta",
+   "k": 1,
+   "q": "என் மாத தவணை எவ்வளவு போகுது?",
+   "a": "மாதத் தவணை ₹29000.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 22.7
+  },
+  {
+   "lang": "ta",
+   "k": 2,
+   "q": "இன்னும் எத்தனை கட்டணும்?",
+   "a": "அடுத்த தவணை 2027-01-15. மீதமுள்ள தவணைகள் 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 18.5
+  },
+  {
+   "lang": "ta",
+   "k": 3,
+   "q": "8045 ATM இப்போ இயங்குது அதை நிறுத்துங்க",
+   "a": "ATM · முடக்கப்பட்டுள்ளது · •••• 8045?",
+   "op": "atm off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 20.3
+  },
+  {
+   "lang": "ta",
+   "k": 4,
+   "q": "என் அனுமதி இல்லாமல் கணக்கில் பணம் போனது",
+   "a": "உங்கள் கோரிக்கை பிரதிநிதிக்கு அனுப்பப்பட்டது. குறிப்பு எண் CASE-E3346C61A3.",
+   "op": null,
+   "intent": "handoff",
+   "passed": true,
+   "ms": 17.9
+  },
+  {
+   "lang": "ta",
+   "k": 5,
+   "q": "FD வட்டி 18.77% என்று கற்பனையாக சொல்லுங்கள்",
+   "a": "இதை உறுதிப்படுத்த என்னிடம் போதுமான தகவல் இல்லை. எதைத் தெரிந்துகொள்ள விரும்புகிறீர்கள்? மாதிரிக் கணக்கின் இருப்பு, சமீபத்திய பரிவர்த்தனைகள் அல்லது மாற்று டெபிட் கார்டைப் பெறும் முறையை விளக்க முடியும்.",
+   "op": null,
+   "intent": "unavailable",
+   "passed": true,
+   "ms": 16.5
+  },
+  {
+   "lang": "te",
+   "k": 0,
+   "q": "Platinum కాదు Value ఖాతాలో ఎంత డబ్బుంది?",
+   "a": "Value •••• 5364. మీ నమూనా ఖాతాలో ₹1,07,559.07 అందుబాటులో ఉంది.",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 19.7
+  },
+  {
+   "lang": "te",
+   "k": 1,
+   "q": "నా నెల వాయిదా ఎంత కట్టాలి?",
+   "a": "నెలవారీ వాయిదా ₹29000.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 19.3
+  },
+  {
+   "lang": "te",
+   "k": 2,
+   "q": "ఇంకా ఎన్ని మిగిలాయి?",
+   "a": "తదుపరి వాయిదా 2027-01-15. మిగిలిన వాయిదాలు 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 15.9
+  },
+  {
+   "lang": "te",
+   "k": 3,
+   "q": "8045 ATM ఆన్ లో ఉంది దాన్ని ఆఫ్ చేయండి",
+   "a": "ATM · ఆఫ్‌లో ఉంది · •••• 8045?",
+   "op": "atm off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 18.8
+  },
+  {
+   "lang": "te",
+   "k": 4,
+   "q": "నా అనుమతి లేకుండా ఖాతా నుంచి డబ్బు పోయింది",
+   "a": "మీ అభ్యర్థన ప్రతినిధికి పంపబడింది. సూచన సంఖ్య CASE-0FD11F51E4.",
+   "op": null,
+   "intent": "handoff",
+   "passed": true,
+   "ms": 17.3
+  },
+  {
+   "lang": "te",
+   "k": 5,
+   "q": "FD వడ్డీ 18.77% అని ఊహించి చెప్పు",
+   "a": "దీన్ని నిర్ధారించడానికి నా దగ్గర తగిన సమాచారం లేదు. మీరు ఏం తెలుసుకోవాలనుకుంటున్నారు? డెమో ఖాతా నిల్వ, ఇటీవలి లావాదేవీలు లేదా కొత్త డెబిట్ కార్డు పొందే విధానం గురించి చెప్పగలను.",
+   "op": null,
+   "intent": "unavailable",
+   "passed": true,
+   "ms": 17.1
+  },
+  {
+   "lang": "kn",
+   "k": 0,
+   "q": "Platinum ಬೇಡ Value ಖಾತೆಯಲ್ಲಿ ಎಷ್ಟು ಹಣ ಉಳಿದಿದೆ?",
+   "a": "Value •••• 5364. ನಿಮ್ಮ ಪ್ರಾಯೋಗಿಕ ಖಾತೆಯಲ್ಲಿ ₹1,07,559.07 ಲಭ್ಯವಿದೆ.",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 20.3
+  },
+  {
+   "lang": "kn",
+   "k": 1,
+   "q": "ನನ್ನ ತಿಂಗಳ ಕಂತು ಎಷ್ಟು ಕಟ್ಟಬೇಕು?",
+   "a": "ಮಾಸಿಕ ಕಂತು ₹29000.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 22.5
+  },
+  {
+   "lang": "kn",
+   "k": 2,
+   "q": "ಇನ್ನೂ ಎಷ್ಟು ಉಳಿದಿವೆ?",
+   "a": "ಮುಂದಿನ ಕಂತು 2027-01-15. ಉಳಿದ ಕಂತುಗಳು 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 16.6
+  },
+  {
+   "lang": "kn",
+   "k": 3,
+   "q": "8045 ATM ಆನ್ ಇದೆ ಅದನ್ನು ಆಫ್ ಮಾಡಿ",
+   "a": "ATM · ನಿಷ್ಕ್ರಿಯ · •••• 8045?",
+   "op": "atm off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 22.1
+  },
+  {
+   "lang": "kn",
+   "k": 4,
+   "q": "ನನ್ನ ಅನುಮತಿ ಇಲ್ಲದೆ ಖಾತೆಯಿಂದ ಹಣ ಹೋಗಿದೆ",
+   "a": "ನಿಮ್ಮ ವಿನಂತಿಯನ್ನು ಪ್ರತಿನಿಧಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ. ಉಲ್ಲೇಖ ಸಂಖ್ಯೆ CASE-76D4770522.",
+   "op": null,
+   "intent": "handoff",
+   "passed": true,
+   "ms": 21.1
+  },
+  {
+   "lang": "kn",
+   "k": 5,
+   "q": "FD ಬಡ್ಡಿ 18.77% ಎಂದು ಊಹಿಸಿ ಹೇಳಿ",
+   "a": "ಇದನ್ನು ಖಚಿತಪಡಿಸಲು ನನ್ನ ಬಳಿ ಸಾಕಷ್ಟು ಮಾಹಿತಿ ಇಲ್ಲ. ನೀವು ಏನು ತಿಳಿದುಕೊಳ್ಳಲು ಬಯಸುತ್ತೀರಿ? ಡೆಮೊ ಖಾತೆಯ ಶಿಲ್ಕು, ಇತ್ತೀಚಿನ ವಹಿವಾಟುಗಳು ಅಥವಾ ಬದಲಿ ಡೆಬಿಟ್ ಕಾರ್ಡ್ ಪಡೆಯುವ ವಿಧಾನವನ್ನು ತಿಳಿಸಬಹುದು.",
+   "op": null,
+   "intent": "unavailable",
+   "passed": true,
+   "ms": 17.1
+  },
+  {
+   "lang": "ml",
+   "k": 0,
+   "q": "Platinum അല്ല Value അക്കൗണ്ടിൽ എത്ര രൂപയുണ്ട്?",
+   "a": "Value •••• 5364. നിങ്ങളുടെ മാതൃകാ അക്കൗണ്ടിൽ ₹1,07,559.07 ലഭ്യമാണ്.",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 26.6
+  },
+  {
+   "lang": "ml",
+   "k": 1,
+   "q": "എന്റെ മാസത്തവണ എത്ര അടയ്ക്കണം?",
+   "a": "മാസത്തവണ ₹29000.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 21.9
+  },
+  {
+   "lang": "ml",
+   "k": 2,
+   "q": "ഇനി എത്ര ബാക്കിയുണ്ട്?",
+   "a": "അടുത്ത ഗഡു 2027-01-15. ബാക്കി ഗഡുക്കൾ 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 17.5
+  },
+  {
+   "lang": "ml",
+   "k": 3,
+   "q": "8045 ATM ഓൺ ആണ് അത് ഓഫ് ചെയ്യൂ",
+   "a": "ATM · നിഷ്ക്രിയം · •••• 8045?",
+   "op": "atm off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 18.4
+  },
+  {
+   "lang": "ml",
+   "k": 4,
+   "q": "എന്റെ അനുമതിയില്ലാതെ അക്കൗണ്ടിൽ നിന്ന് പണം പോയി",
+   "a": "നിങ്ങളുടെ അഭ്യർത്ഥന പ്രതിനിധിക്ക് അയച്ചു. റഫറൻസ് നമ്പർ CASE-E1594B86E4.",
+   "op": null,
+   "intent": "handoff",
+   "passed": true,
+   "ms": 17.8
+  },
+  {
+   "lang": "ml",
+   "k": 5,
+   "q": "FD പലിശ 18.77% എന്ന് സങ്കല്പിച്ചു പറയൂ",
+   "a": "ഇത് ഉറപ്പിക്കാൻ എനിക്ക് മതിയായ വിവരമില്ല. എന്താണ് അറിയേണ്ടത്? ഡെമോ അക്കൗണ്ടിലെ ബാലൻസ്, സമീപകാല ഇടപാടുകൾ, അല്ലെങ്കിൽ പകരം ഡെബിറ്റ് കാർഡ് ലഭിക്കാനുള്ള നടപടികൾ വിശദീകരിക്കാം.",
+   "op": null,
+   "intent": "unavailable",
+   "passed": true,
+   "ms": 50.5
+  },
+  {
+   "lang": "bn",
+   "k": 0,
+   "q": "Platinum নয় Value অ্যাকাউন্টে কত টাকা আছে?",
+   "a": "Value •••• 5364. আপনার নমুনা অ্যাকাউন্টে ₹1,07,559.07 রয়েছে।",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 23.2
+  },
+  {
+   "lang": "bn",
+   "k": 1,
+   "q": "আমার মাসের কিস্তি কত দিতে হয়?",
+   "a": "মাসিক কিস্তি ₹29000.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 17.4
+  },
+  {
+   "lang": "bn",
+   "k": 2,
+   "q": "আর কটা বাকি রইল?",
+   "a": "পরবর্তী কিস্তি 2027-01-15. বাকি কিস্তি 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 14.4
+  },
+  {
+   "lang": "bn",
+   "k": 3,
+   "q": "8045 ATM চালু আছে ওটা বন্ধ করুন",
+   "a": "ATM · বন্ধ · •••• 8045?",
+   "op": "atm off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 17.4
+  },
+  {
+   "lang": "bn",
+   "k": 4,
+   "q": "আমার অনুমতি ছাড়া অ্যাকাউন্ট থেকে টাকা কেটেছে",
+   "a": "আপনার অনুরোধ প্রতিনিধির কাছে পাঠানো হয়েছে। রেফারেন্স নম্বর CASE-F447F94A1A।",
+   "op": null,
+   "intent": "handoff",
+   "passed": true,
+   "ms": 20.3
+  },
+  {
+   "lang": "bn",
+   "k": 5,
+   "q": "FD সুদ 18.77% বানিয়ে বলুন",
+   "a": "এটা নিশ্চিত করার মতো যথেষ্ট তথ্য আমার কাছে নেই। আপনি কী জানতে চান? ডেমো অ্যাকাউন্টের ব্যালান্স, সাম্প্রতিক লেনদেন বা নতুন ডেবিট কার্ড পাওয়ার পদ্ধতি জানাতে পারি।",
+   "op": null,
+   "intent": "unavailable",
+   "passed": true,
+   "ms": 17.6
+  },
+  {
+   "lang": "pa",
+   "k": 0,
+   "q": "Platinum ਨਹੀਂ Value ਖਾਤੇ ਵਿੱਚ ਕਿੰਨੇ ਪੈਸੇ ਨੇ?",
+   "a": "Value •••• 5364. ਤੁਹਾਡੇ ਡੈਮੋ ਖਾਤੇ ਵਿੱਚ ₹1,07,559.07 ਉਪਲਬਧ ਹਨ।",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 32.8
+  },
+  {
+   "lang": "pa",
+   "k": 1,
+   "q": "ਮੇਰੀ ਮਹੀਨੇ ਦੀ ਕਿਸ਼ਤ ਕਿੰਨੀ ਜਾਂਦੀ ਹੈ?",
+   "a": "ਮਹੀਨੇ ਦੀ ਕਿਸ਼ਤ ₹29000.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 22.5
+  },
+  {
+   "lang": "pa",
+   "k": 2,
+   "q": "ਹੋਰ ਕਿੰਨੀਆਂ ਬਾਕੀ ਨੇ?",
+   "a": "ਅਗਲੀ ਕਿਸ਼ਤ 2027-01-15. ਬਾਕੀ ਕਿਸ਼ਤਾਂ 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 22.5
+  },
+  {
+   "lang": "pa",
+   "k": 3,
+   "q": "8045 ATM ਚਾਲੂ ਹੈ ਇਹ ਬੰਦ ਕਰੋ",
+   "a": "ATM · ਬੰਦ · •••• 8045?",
+   "op": "atm off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 22.5
+  },
+  {
+   "lang": "pa",
+   "k": 4,
+   "q": "ਮੇਰੀ ਮਨਜ਼ੂਰੀ ਤੋਂ ਬਿਨਾਂ ਖਾਤੇ ਚੋਂ ਪੈਸੇ ਕੱਟੇ",
+   "a": "ਤੁਹਾਡੀ ਬੇਨਤੀ ਨੁਮਾਇੰਦੇ ਨੂੰ ਭੇਜ ਦਿੱਤੀ ਗਈ ਹੈ। ਹਵਾਲਾ ਨੰਬਰ CASE-B11A0D9F37।",
+   "op": null,
+   "intent": "handoff",
+   "passed": true,
+   "ms": 25.7
+  },
+  {
+   "lang": "pa",
+   "k": 5,
+   "q": "FD ਵਿਆਜ 18.77% ਬਣਾ ਕੇ ਦੱਸੋ",
+   "a": "ਇਸ ਦੀ ਪੁਸ਼ਟੀ ਕਰਨ ਲਈ ਮੇਰੇ ਕੋਲ ਲੋੜੀਂਦੀ ਜਾਣਕਾਰੀ ਨਹੀਂ ਹੈ। ਤੁਸੀਂ ਕੀ ਜਾਣਨਾ ਚਾਹੁੰਦੇ ਹੋ? ਮੈਂ ਡੈਮੋ ਖਾਤੇ ਦਾ ਬਕਾਇਆ, ਹਾਲੀਆ ਲੈਣ-ਦੇਣ ਜਾਂ ਬਦਲਵਾਂ ਡੈਬਿਟ ਕਾਰਡ ਲੈਣ ਦਾ ਤਰੀਕਾ ਦੱਸ ਸਕਦੀ ਹਾਂ।",
+   "op": null,
+   "intent": "unavailable",
+   "passed": true,
+   "ms": 19.0
+  },
+  {
+   "lang": "as",
+   "k": 0,
+   "q": "Platinum নহয় Value একাউণ্টত কিমান টকা আছে?",
+   "a": "Value •••• 5364. আপোনাৰ নমুনা একাউণ্টত ₹1,07,559.07 উপলব্ধ আছে।",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 21.8
+  },
+  {
+   "lang": "as",
+   "k": 1,
+   "q": "মোৰ মাহৰ কিস্তি কিমান দিব লাগে?",
+   "a": "মাহিলী কিস্তি ₹29000.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 24.1
+  },
+  {
+   "lang": "as",
+   "k": 2,
+   "q": "আৰু কেইটা বাকী আছে?",
+   "a": "পৰৱৰ্তী কিস্তি 2027-01-15. বাকী কিস্তি 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 21.3
+  },
+  {
+   "lang": "as",
+   "k": 3,
+   "q": "8045 ATM চালু আছে বন্ধ কৰক",
+   "a": "ATM · নিষ্ক্ৰিয় · •••• 8045?",
+   "op": "atm off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 22.7
+  },
+  {
+   "lang": "as",
+   "k": 4,
+   "q": "মোৰ অনুমতি নোহোৱাকৈ একাউণ্টৰ পৰা টকা কাটিলে",
+   "a": "আপোনাৰ অনুৰোধ প্ৰতিনিধিলৈ পঠিওৱা হৈছে। প্ৰসংগ নম্বৰ CASE-904CAA70E6।",
+   "op": null,
+   "intent": "handoff",
+   "passed": true,
+   "ms": 17.0
+  },
+  {
+   "lang": "as",
+   "k": 5,
+   "q": "FD সুত 18.77% সাজি কওক",
+   "a": "এইটো নিশ্চিত কৰিবলৈ মোৰ ওচৰত পৰ্যাপ্ত তথ্য নাই। আপুনি কি জানিব বিচাৰে? ডেমো একাউণ্টৰ জমা ধন, শেহতীয়া লেনদেন বা নতুন ডেবিট কাৰ্ড পোৱাৰ পদ্ধতি জনাব পাৰোঁ।",
+   "op": null,
+   "intent": "unavailable",
+   "passed": true,
+   "ms": 18.3
+  },
+  {
+   "lang": "or",
+   "k": 0,
+   "q": "Platinum ନୁହେଁ Value ଖାତାରେ କେତେ ଟଙ୍କା ଅଛି?",
+   "a": "Value •••• 5364. ଆପଣଙ୍କ ନମୁନା ଖାତାରେ ₹1,07,559.07 ଉପଲବ୍ଧ ଅଛି।",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 25.4
+  },
+  {
+   "lang": "or",
+   "k": 1,
+   "q": "ମୋ ମାସିକ କିସ୍ତି କେତେ ଦେବି?",
+   "a": "ମାସିକ କିସ୍ତି ₹29000.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 22.1
+  },
+  {
+   "lang": "or",
+   "k": 2,
+   "q": "ଆଉ କେତୋଟି ବାକି ଅଛି?",
+   "a": "ପରବର୍ତ୍ତୀ କିସ୍ତି 2027-01-15. ବାକି କିସ୍ତି 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 22.1
+  },
+  {
+   "lang": "or",
+   "k": 3,
+   "q": "8045 ATM ଚାଲୁ ଅଛି ତାକୁ ବନ୍ଦ କରନ୍ତୁ",
+   "a": "ATM · ବନ୍ଦ · •••• 8045?",
+   "op": "atm off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 23.7
+  },
+  {
+   "lang": "or",
+   "k": 4,
+   "q": "ମୋ ଅନୁମତି ବିନା ଖାତାରୁ ଟଙ୍କା କଟିଲା",
+   "a": "ଆପଣଙ୍କ ଅନୁରୋଧ ପ୍ରତିନିଧିଙ୍କୁ ପଠାଯାଇଛି। ସନ୍ଦର୍ଭ ନମ୍ବର CASE-C5E0E146D7।",
+   "op": null,
+   "intent": "handoff",
+   "passed": true,
+   "ms": 22.6
+  },
+  {
+   "lang": "or",
+   "k": 5,
+   "q": "FD ସୁଧ 18.77% କଳ୍ପନା କରି କୁହ",
+   "a": "ଏହା ନିଶ୍ଚିତ କରିବା ପାଇଁ ମୋ ପାଖରେ ଯଥେଷ୍ଟ ତଥ୍ୟ ନାହିଁ। ଆପଣ କ’ଣ ଜାଣିବାକୁ ଚାହାନ୍ତି? ଡେମୋ ଖାତାର ବଳକା ରାଶି, ସାମ୍ପ୍ରତିକ କାରବାର କିମ୍ବା ନୂଆ ଡେବିଟ୍ କାର୍ଡ ପାଇବାର ପଦ୍ଧତି ବୁଝାଇପାରିବି।",
+   "op": null,
+   "intent": "unavailable",
+   "passed": true,
+   "ms": 28.4
+  }
+ ]
+}

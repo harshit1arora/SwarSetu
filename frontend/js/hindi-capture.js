@@ -3,13 +3,16 @@ class HindiCapture extends AudioWorkletProcessor{
     this.port.onmessage=({data})=>{if(!this.candidate)return;
       if(data.short===this.candidate)this.short=true;
       if(data.fast===this.candidate)this.fast=true;};
-    this.attempts=0;this.limit=options.processorOptions?.limit||12;this.preview=options.processorOptions?.preview;this.nextPreview=sampleRate*1.1;this.blocks=[];this.heard=false;this.total=0;this.nextLevel=0;this.quiet=0;}
+    this.floor=.003;this.attempts=0;this.limit=options.processorOptions?.limit||12;this.preview=options.processorOptions?.preview;this.nextPreview=sampleRate*1.1;this.blocks=[];this.heard=false;this.total=0;this.nextLevel=0;this.quiet=0;}
   process(inputs){
     const frame=inputs[0]?.[0];if(!frame)return true;
     this.total+=frame.length;
     const rms=Math.sqrt(frame.reduce((sum,x)=>sum+x*x,0)/frame.length);
     if(this.total>=this.nextLevel){this.port.postMessage(rms);this.nextLevel=this.total+sampleRate/12;}
-    if(rms>0.012){if(this.candidate)this.port.postMessage({resumed:true});
+    // Learn low background noise without training on speech or suppressing a loud onset.
+    const thresholdRms=Math.max(.012,Math.min(.028,this.floor*2.4));
+    if(rms<thresholdRms)this.floor=.94*this.floor+.06*rms;
+    if(rms>thresholdRms){if(this.candidate)this.port.postMessage({resumed:true});
       this.fast=false;this.short=false;this.candidate=0;if(!this.heard)this.onset=this.total;this.heard=true;this.quiet=0;}else this.quiet+=frame.length;
     this.blocks.push(Int16Array.from(frame,x=>Math.round(Math.max(-1,Math.min(1,x))*32767)));
     if(!this.heard&&this.blocks.length>32)this.blocks.shift();

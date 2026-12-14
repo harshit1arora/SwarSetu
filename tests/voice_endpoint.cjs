@@ -46,3 +46,12 @@ feed(correction,500,.1);
 correction.port.onmessage({data:{short:1}});
 assert(feed(correction,900));
 assert(!correction.events.some(e=>e.pcm));
+
+const noisy=new Capture({processorOptions:{speculate:true}});
+feed(noisy,500,.009);
+feed(noisy,500,.016);
+assert.equal(noisy.heard,false);
+feed(noisy,660,.075);
+assert.equal(feed(noisy,1600,.016),false);
+assert(noisy.events.at(-1).pcm.length>0);
+console.log('Adaptive floor ignored background hum and detected louder speech');

@@ -90,6 +90,11 @@ def has(text, concept, lang):
 
 def tenure_days(text, lang='en'):
     """Return a tenure in days if the caller named one, such as '2 years' or '18 months'."""
+    text = re.split(r"\b(?:no wait|sorry|actually|i mean|rather|instead make it)\b",text)[-1]
+    tens = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+    ones = "one two three four five six seven eight nine".split()
+    text = re.sub(r"\b("+"|".join(tens)+r")[ -]("+"|".join(ones)+r")\b",
+                  lambda m:str((tens.index(m[1])+2)*10+ones.index(m[2])+1),text)
     numbers = {**NUMBERS, **pack(lang).get('numbers', {})}
     for m in re.finditer(r'(\d+(?:\.\d+)?|' + '|'.join(map(re.escape, numbers)) + r')\s*', text):
         if not _starts_word(text, m.start()): continue
@@ -138,7 +143,7 @@ EN_RATES = dict(
 def _rate_answer(text, lang):
     r = data()['rates']
     w = {**EN_RATES, **pack(lang).get('rates', {})}
-    senior = has(text, 'senior', lang)
+    senior = has(text, 'senior', lang) and not re.search(r"not (?:a )?senior|non[- ]senior|senior nahi|सीनियर नहीं",text)
     who = w['senior'] if senior else ''
     days = tenure_days(text, lang)
     if has(text, 'fd', lang) or (not has(text, 'rd', lang) and not has(text, 'savings', lang) and has(text, 'deposit', lang)):
@@ -213,9 +218,11 @@ def _card_facts(text, lang):
 def _topic_facts(text, lang):
     """Return the fact IDs a non-rate product question asks about, or None."""
     h = lambda c: has(text, c, lang)
+    if lang == 'en' and h('royale') and re.search(r"penalty|shortfall|non.maintenance|minimum balance charge",text):
+        return ['ROY-02']
     cards = _card_facts(text, lang)
     if cards: return cards
-    if (h('docs') or h('open')) and not any(h(loan) for loan in LOANS + ['loan', 'fd', 'rd', 'mf', 'demat']):
+    if (h('docs') or h('open')) and not h('minbal') and not any(h(loan) for loan in LOANS + ['loan', 'fd', 'rd', 'mf', 'demat']):
         named = [fid for name, fid in ACCOUNT_DOCS if h(name)]
         if named: return named
         return ['SA-06', 'SA-04'] if h('docs') else ['SA-04', 'SA-06']
@@ -230,6 +237,8 @@ def _topic_facts(text, lang):
     if h('locker'): return ['PLT-03', 'ROY-05']
     for loan in LOANS:
         if h(loan):
+            if h('foreclose') or re.search("फोरक्लो|फ़ोरक्लो|समय से पहले बंद|टाइम से पहले बंद",text):
+                return [f'{loan.upper()}-{n}' for n in LOAN_ASPECTS['foreclose'].get(loan,[])]
             for aspect, ids in LOAN_ASPECTS.items():
                 if h(aspect): return [f'{loan.upper()}-{s}' for s in ids[loan]]
             return LOAN_SUMMARY[loan]
@@ -248,6 +257,7 @@ SPOKEN = {
  'VIK-02': 'The Vikaas account needs an average monthly balance of ₹1,000, waived if ₹5,000 is credited in a month or with an active PMJJBY, PMSBY or APY scheme.',
  'VAL-01': 'The Value account needs an average monthly balance of ₹10,000 at urban branches or an FD of ₹1,00,000, and ₹5,000 at core branches or an FD of ₹50,000.',
  'PLT-01': 'The Platinum account needs a combined average monthly balance of ₹25,000 across the family group.',
+ 'ROY-02': 'There is no charge for the opening month and the next three months. After that, it is 6% of the monthly balance shortfall, capped at ₹600 a month.',
  'ROY-01': 'The Royale account needs a combined average monthly balance above ₹1 lakh for the family group, or a group FD of ₹20 lakh for at least 6 months.',
  'FD-05': 'If you close an FD early, you get the lower of the rate for the original tenure or the rate for the time it actually ran, with a 1% penalty.',
  'FD-06': 'A domestic FD closed within 7 days earns no interest.',

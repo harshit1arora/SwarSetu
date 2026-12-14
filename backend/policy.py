@@ -54,6 +54,8 @@ def decision(result, mode):
     evidence = result.get("source","")
     if intent == "fraud_warning":
         return intent, "Guardrail", "Fraud warning", "No action"
+    if intent=="confirm":
+        return intent,"Protected","Awaiting explicit confirmation","No card change"
     if intent == "approval":
         return intent, "Protected", "Wallet review required", result.get("operation") or "Card request"
     if intent in ("denied", "clarify", "unavailable", "not_in_kb", "refused"):

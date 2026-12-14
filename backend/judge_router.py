@@ -66,3 +66,27 @@ def route(text):
     except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError):
         pass
     return None
+
+def followup(text, previous, lang):
+    """Opt-in read-only disambiguation. No generated answer or model-selected account."""
+    if previous not in {"balance","loan","fd","credit","transactions","card"}:
+        return None
+    if re.fullmatch(r"(?:please )?(?:say that again|repeat that|once more|phir se batao|दोबारा बताइए|फिर से बताओ|ફરી કહો|पुन्हा सांगा|மீண்டும் சொல்லுங்கள்|మళ్ళీ చెప్పండి|ಮತ್ತೆ ಹೇಳಿ|വീണ്ടും പറയൂ|আবার বলুন|ਦੁਬਾਰਾ ਦੱਸੋ|আকৌ কওক|ଆଉଥରେ କୁହନ୍ତୁ)(?: please)?[.!। ]*",text,re.I):
+        return previous
+    if os.getenv("SWARSETU_ROUTER") != "followup":
+        return None
+    if len(text)>120 or re.search(r"\d|@|otp|pin|password|cvv|cif|name|ओटीपी|पिन|पासवर्ड|ignore|block|approve|confirm|disable|enable|send|transfer",text,re.I):
+        return None
+    from backend import assistant_tools
+    tool={"name":"repeat_read","description":"Repeat the immediately preceding read for the same customer.",
+          "parameters":{"type":"object","properties":{},"additionalProperties":False}}
+    message=assistant_tools.completion([
+        {"role":"system","content":f"Language {lang}. Previous read {previous}. Only call repeat_read if the caller clearly asks to repeat that exact information. Never change a target. Otherwise return no tool."},
+        {"role":"user","content":text}],tools=[{"type":"function","function":tool}],tool_choice="auto")
+    calls=message.get("tool_calls") if isinstance(message,dict) else None
+    if not isinstance(calls,list) or len(calls)!=1 or not isinstance(calls[0],dict):
+        return None
+    fn=calls[0].get("function")
+    if isinstance(fn,dict) and fn.get("name")=="repeat_read" and fn.get("arguments") in ("{}","{ }"):
+        return previous
+    return None

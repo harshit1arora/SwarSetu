@@ -27,7 +27,7 @@ def value_terms(lang, fact):
 
 
 def channel(text, lang):
-    if re.search(r"e-?comm?erce|\becom\b|online (?:shopping|payments?|purchases?)|shop(?:ping)? online|ऑनलाइन (?:खरीद|पेमेंट)",text):
+    if re.search(r"e-?comm?erce|\becom\b|online (?:shopping|payments?|purchases?|transactions?)|shop(?:ping)? online|ऑनलाइन (?:खरीद|पेमेंट)",text):
         return "ecommerce"
     if (WORDS[lang][2] in text or "ஆன்லைன்" in text) and re.search(r"card|कार्ड|கார்ட|കാർഡ|কার্ড|কাৰ্ড|କାର୍ଡ|ખરીદી|खरेदी|கொள்முதல்|కొనుగోలు|ಖರೀದಿ|വാങ്ങൽ|কেনাকাটা|ਖਰੀਦ|বজাৰ|କିଣା",text):
         return "ecommerce"
@@ -47,6 +47,14 @@ def normalize(text, lang):
     # A named card channel (online, shop, ATM) is a channel switch, never a card block, even when the
     # caller says "block" or "stop". Only a lost or stolen card starts a block.
     if product and not re.search(r"lost|stolen|kho gaya|चोरी|खो गया", text):
+        from backend import meaning
+        if re.search(r"क्या.*बंद है|चल नहीं रहा|is it (?:on|off)|is (?:my )?.* (?:enabled|disabled)\?",text) and not meaning.direction(text):
+            return "card status "+product
+        command=meaning.direction(text)
+        if command in ("enable","disable"):
+            return f"{command} {product} " + text
+        if re.search(r"\b(?:is|was|currently|already)\b|है|hai\b|இருக்கு",text) and not re.search(r"\b(?:block|stop|freeze)\b",text):
+            return "card status " + re.sub(r"enabled|disabled","",text)
         off = r"\b(?:disable|turn(?:ed)? off|switch off|stop|block|freeze|deactivate|pause|band)\b|बंद|रोक|ब्लॉक"
         on = r"\b(?:enable|turn(?:ed)? on|switch on|allow|activate|start|resume|unblock|chalu|shuru)\b|चालू|शुरू"
         if (re.search(off,text) or re.search(on,text)) and not re.search(r"how|कैसे|kaise|not |don't|मत |mat |\b(?:is|are) (?:it |my )?",text):

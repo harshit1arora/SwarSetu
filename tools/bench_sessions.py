@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from tests.test_judge import JudgeJourney
-from backend import storage
+from backend import storage, speak
 import server
 
 def quantiles(values):
@@ -44,11 +44,10 @@ def main():
                 return json.load(r), r.headers.get("Set-Cookie", "").split(";")[0]
 
         name = "fixture-reader"
-        _, other = post(
-            "account/signup", dict(name=name, password=secrets.token_urlsafe(18)), ""
-        )
         with closing(storage.connect(server.DB)) as db, db:
             storage.begin_write(db)
+            server.create_user(db,name,secrets.token_urlsafe(20))
+            other=server.issue_session(db,name,"")[1].split(";")[0]
             db.execute("INSERT INTO bank_pair VALUES(?,?)", (name, "0002"))
 
         barrier=threading.Barrier(100,timeout=30)
@@ -59,7 +58,7 @@ def main():
             start=time.perf_counter()
             result=post("turn",dict(call=cid,text="Digital balance"),cookie)[0]
             ms=(time.perf_counter()-start)*1000
-            return cid,ms,("₹120.00" if i%2 else "₹0.00") in result["text"]
+            return cid,ms,speak.rupees(120 if i%2 else 0) in result["text"] and ("₹120" if not i%2 else "₹0") not in result["text"]
         with ThreadPoolExecutor(100) as pool:
             results=list(pool.map(read,range(100)))
         report=dict(owners=2,unique_chats=len({r[0] for r in results}),correct=sum(r[2] for r in results),

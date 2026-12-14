@@ -1,0 +1,395 @@
+{
+ "hash": "ba89c8c136972f97b529884d4fd57b037e8af6db228308ef914c8174291ca255",
+ "results": [
+  {
+   "lang": "en",
+   "k": 0,
+   "q": "Could you check my Platinum balance before I leave?",
+   "a": "Your Platinum account ending 2940 has an available balance of ₹7,66,819.99. Would you like the last five transactions on this account?",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 83.7
+  },
+  {
+   "lang": "en",
+   "k": 1,
+   "q": "When does my fixed deposit mature again?",
+   "a": "Your fixed deposit of ₹11,90,000 matures on 19 July 2027. Would you like an estimate of how much you'll get at maturity?",
+   "op": null,
+   "intent": "fd",
+   "passed": true,
+   "ms": 17.7
+  },
+  {
+   "lang": "en",
+   "k": 2,
+   "q": "Turn off POS payments for card 8045 please.",
+   "a": "Just to confirm: turn off card payments at shops on the debit card ending 8045. Shall I send this to your wallet for approval? Please say yes or no.",
+   "op": "pos off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 51.0
+  },
+  {
+   "lang": "hi",
+   "k": 0,
+   "q": "अभी मेरे Platinum में कितना बैलेंस बचा है?",
+   "a": "आपके Platinum खाते (अंतिम अंक 2940) में ₹7,66,819.99 उपलब्ध हैं। क्या इस खाते के पिछले पाँच लेनदेन भी बताऊँ?",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 31.3
+  },
+  {
+   "lang": "hi",
+   "k": 1,
+   "q": "मेरी एफडी की मैच्योरिटी किस तारीख को है?",
+   "a": "आपकी ₹11,90,000 की एफडी 19 जुलाई 2027 को परिपक्व होगी। क्या मैं बताऊँ कि परिपक्वता पर लगभग कितना मिलेगा?",
+   "op": null,
+   "intent": "fd",
+   "passed": true,
+   "ms": 16.1
+  },
+  {
+   "lang": "hi",
+   "k": 2,
+   "q": "मेरे 8045 वाले कार्ड पर POS बंद कर दीजिए",
+   "a": "पुष्टि के लिए: 8045 पर खत्म होने वाले डेबिट कार्ड पर दुकान पर कार्ड भुगतान बंद करना। क्या मैं इसे मंज़ूरी के लिए आपके वॉलेट में भेज दूँ? कृपया हाँ या नहीं कहिए।",
+   "op": "pos off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 17.8
+  },
+  {
+   "lang": "mix",
+   "k": 0,
+   "q": "Platinum wale ka available balance dekhna tha",
+   "a": "Aapke Platinum account (ending 2940) mein ₹7,66,819.99 available hai. Kya is account ke last five transactions bhi bataun?",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 32.7
+  },
+  {
+   "lang": "mix",
+   "k": 1,
+   "q": "meri FD kis din mature hone wali hai?",
+   "a": "Aapki ₹11,90,000 ki FD 19 July 2027 ko mature hogi. Kya main bataun ki maturity par lagbhag kitna milega?",
+   "op": null,
+   "intent": "fd",
+   "passed": true,
+   "ms": 15.6
+  },
+  {
+   "lang": "mix",
+   "k": 2,
+   "q": "8045 se POS payment band kar dijiye",
+   "a": "Confirm kar loon: 8045 wale debit card par shop par card payments band karna. Kya main ise approval ke liye aapke wallet mein bhej doon? Please haan ya na boliye.",
+   "op": "pos off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 14.9
+  },
+  {
+   "lang": "gu",
+   "k": 0,
+   "q": "Platinum ખાતાનું બેલેન્સ જણાવશો?",
+   "a": "Platinum •••• 2940. તમારા ડેમો ખાતામાં ₹7,66,819.99 ઉપલબ્ધ છે.",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 27.4
+  },
+  {
+   "lang": "gu",
+   "k": 1,
+   "q": "મારી એફડી ક્યારે પાકશે?",
+   "a": "પાકતી તારીખ 2027-07-19.",
+   "op": null,
+   "intent": "fd",
+   "passed": true,
+   "ms": 17.5
+  },
+  {
+   "lang": "gu",
+   "k": 2,
+   "q": "કાર્ડ 8045 માટે POS બંધ કરી દો",
+   "a": "મારી પાસે આની ખાતરી કરવા પૂરતી માહિતી નથી. આપ શું જાણવા માંગો છો? હું ડેમો ખાતાની સિલક, તાજેતરના વ્યવહારો અથવા નવું ડેબિટ કાર્ડ મેળવવાની રીત જણાવી શકું છું.",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 23.0
+  },
+  {
+   "lang": "mr",
+   "k": 0,
+   "q": "Platinum खात्याची शिल्लक सांगाल का?",
+   "a": "Platinum •••• 2940. तुमच्या डेमो खात्यात ₹7,66,819.99 उपलब्ध आहेत.",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 31.0
+  },
+  {
+   "lang": "mr",
+   "k": 1,
+   "q": "माझी एफडी कधी संपेल?",
+   "a": "Balance 1190000. Rate (%) 7.5. Maturity 2027-07-19.",
+   "op": null,
+   "intent": "fd",
+   "passed": true,
+   "ms": 15.2
+  },
+  {
+   "lang": "mr",
+   "k": 2,
+   "q": "कार्ड 8045 वर POS बंद कराल का",
+   "a": "pos off · •••• 8045?",
+   "op": "pos off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 15.3
+  },
+  {
+   "lang": "ta",
+   "k": 0,
+   "q": "Platinum கணக்கின் இருப்பை சொல்ல முடியுமா?",
+   "a": "Platinum •••• 2940. உங்கள் மாதிரிக் கணக்கில் ₹7,66,819.99 உள்ளது.",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 28.7
+  },
+  {
+   "lang": "ta",
+   "k": 1,
+   "q": "என்னுடைய FD எப்போது முதிரும்?",
+   "a": "முதிர்வு தேதி 2027-07-19.",
+   "op": null,
+   "intent": "fd",
+   "passed": true,
+   "ms": 20.0
+  },
+  {
+   "lang": "ta",
+   "k": 2,
+   "q": "8045 கார்டில் POS வசதியை நிறுத்துங்கள்",
+   "a": "இதை உறுதிப்படுத்த என்னிடம் போதுமான தகவல் இல்லை. எதைத் தெரிந்துகொள்ள விரும்புகிறீர்கள்? மாதிரிக் கணக்கின் இருப்பு, சமீபத்திய பரிவர்த்தனைகள் அல்லது மாற்று டெபிட் கார்டைப் பெறும் முறையை விளக்க முடியும்.",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 24.9
+  },
+  {
+   "lang": "te",
+   "k": 0,
+   "q": "నా Platinum ఖాతా బ్యాలెన్స్ చెప్పండి",
+   "a": "Platinum •••• 2940. మీ నమూనా ఖాతాలో ₹7,66,819.99 అందుబాటులో ఉంది.",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 32.6
+  },
+  {
+   "lang": "te",
+   "k": 1,
+   "q": "నా FD గడువు ఎప్పుడు ముగుస్తుంది?",
+   "a": "మెచ్యూరిటీ తేదీ 2027-07-19.",
+   "op": null,
+   "intent": "fd",
+   "passed": true,
+   "ms": 20.8
+  },
+  {
+   "lang": "te",
+   "k": 2,
+   "q": "8045 కార్డులో POS ఆఫ్ చేయండి",
+   "a": "దీన్ని నిర్ధారించడానికి నా దగ్గర తగిన సమాచారం లేదు. మీరు ఏం తెలుసుకోవాలనుకుంటున్నారు? డెమో ఖాతా నిల్వ, ఇటీవలి లావాదేవీలు లేదా కొత్త డెబిట్ కార్డు పొందే విధానం గురించి చెప్పగలను.",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 21.6
+  },
+  {
+   "lang": "kn",
+   "k": 0,
+   "q": "Platinum ಖಾತೆಯ ಬ್ಯಾಲೆನ್ಸ್ ತಿಳಿಸಿ",
+   "a": "Platinum •••• 2940. ನಿಮ್ಮ ಪ್ರಾಯೋಗಿಕ ಖಾತೆಯಲ್ಲಿ ₹7,66,819.99 ಲಭ್ಯವಿದೆ.",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 32.8
+  },
+  {
+   "lang": "kn",
+   "k": 1,
+   "q": "ನನ್ನ FD ಯಾವಾಗ ಮುಗಿಯುತ್ತದೆ?",
+   "a": "ಮುಕ್ತಾಯ ದಿನಾಂಕ 2027-07-19.",
+   "op": null,
+   "intent": "fd",
+   "passed": true,
+   "ms": 15.8
+  },
+  {
+   "lang": "kn",
+   "k": 2,
+   "q": "8045 ಕಾರ್ಡಿನ POS ಆಫ್ ಮಾಡಿ",
+   "a": "ಇದನ್ನು ಖಚಿತಪಡಿಸಲು ನನ್ನ ಬಳಿ ಸಾಕಷ್ಟು ಮಾಹಿತಿ ಇಲ್ಲ. ನೀವು ಏನು ತಿಳಿದುಕೊಳ್ಳಲು ಬಯಸುತ್ತೀರಿ? ಡೆಮೊ ಖಾತೆಯ ಶಿಲ್ಕು, ಇತ್ತೀಚಿನ ವಹಿವಾಟುಗಳು ಅಥವಾ ಬದಲಿ ಡೆಬಿಟ್ ಕಾರ್ಡ್ ಪಡೆಯುವ ವಿಧಾನವನ್ನು ತಿಳಿಸಬಹುದು.",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 19.6
+  },
+  {
+   "lang": "ml",
+   "k": 0,
+   "q": "എന്റെ Platinum ബാലൻസ് എത്രയാണ്?",
+   "a": "Platinum •••• 2940. നിങ്ങളുടെ മാതൃകാ അക്കൗണ്ടിൽ ₹7,66,819.99 ലഭ്യമാണ്.",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 28.8
+  },
+  {
+   "lang": "ml",
+   "k": 1,
+   "q": "എന്റെ FD കാലാവധി എപ്പോൾ തീരും?",
+   "a": "കാലാവധി തീരുന്ന തീയതി 2027-07-19.",
+   "op": null,
+   "intent": "fd",
+   "passed": true,
+   "ms": 16.4
+  },
+  {
+   "lang": "ml",
+   "k": 2,
+   "q": "കാർഡ് 8045 ലെ POS ഓഫ് ചെയ്യൂ",
+   "a": "ഇത് ഉറപ്പിക്കാൻ എനിക്ക് മതിയായ വിവരമില്ല. എന്താണ് അറിയേണ്ടത്? ഡെമോ അക്കൗണ്ടിലെ ബാലൻസ്, സമീപകാല ഇടപാടുകൾ, അല്ലെങ്കിൽ പകരം ഡെബിറ്റ് കാർഡ് ലഭിക്കാനുള്ള നടപടികൾ വിശദീകരിക്കാം.",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 16.6
+  },
+  {
+   "lang": "bn",
+   "k": 0,
+   "q": "আমার Platinum অ্যাকাউন্টের ব্যালেন্স বলবেন?",
+   "a": "Platinum •••• 2940. আপনার নমুনা অ্যাকাউন্টে ₹7,66,819.99 রয়েছে।",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 25.7
+  },
+  {
+   "lang": "bn",
+   "k": 1,
+   "q": "আমার FD কবে শেষ হবে?",
+   "a": "Balance 1190000. Rate (%) 7.5. Maturity 2027-07-19.",
+   "op": null,
+   "intent": "fd",
+   "passed": true,
+   "ms": 14.6
+  },
+  {
+   "lang": "bn",
+   "k": 2,
+   "q": "কার্ড 8045 এর POS বন্ধ করে দিন",
+   "a": "এটা নিশ্চিত করার মতো যথেষ্ট তথ্য আমার কাছে নেই। আপনি কী জানতে চান? ডেমো অ্যাকাউন্টের ব্যালান্স, সাম্প্রতিক লেনদেন বা নতুন ডেবিট কার্ড পাওয়ার পদ্ধতি জানাতে পারি।",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 17.7
+  },
+  {
+   "lang": "pa",
+   "k": 0,
+   "q": "Platinum ਵਾਲੇ ਖਾਤੇ ਦਾ ਬੈਲੇਂਸ ਦੱਸੋ",
+   "a": "Platinum •••• 2940. ਤੁਹਾਡੇ ਡੈਮੋ ਖਾਤੇ ਵਿੱਚ ₹7,66,819.99 ਉਪਲਬਧ ਹਨ।",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 48.4
+  },
+  {
+   "lang": "pa",
+   "k": 1,
+   "q": "ਮੇਰੀ FD ਕਦੋਂ ਪੂਰੀ ਹੋਵੇਗੀ?",
+   "a": "Balance 1190000. Rate (%) 7.5. Maturity 2027-07-19.",
+   "op": null,
+   "intent": "fd",
+   "passed": true,
+   "ms": 24.9
+  },
+  {
+   "lang": "pa",
+   "k": 2,
+   "q": "8045 ਵਾਲੇ ਕਾਰਡ ਦਾ POS ਬੰਦ ਕਰ ਦਿਓ",
+   "a": "ਇਸ ਦੀ ਪੁਸ਼ਟੀ ਕਰਨ ਲਈ ਮੇਰੇ ਕੋਲ ਲੋੜੀਂਦੀ ਜਾਣਕਾਰੀ ਨਹੀਂ ਹੈ। ਤੁਸੀਂ ਕੀ ਜਾਣਨਾ ਚਾਹੁੰਦੇ ਹੋ? ਮੈਂ ਡੈਮੋ ਖਾਤੇ ਦਾ ਬਕਾਇਆ, ਹਾਲੀਆ ਲੈਣ-ਦੇਣ ਜਾਂ ਬਦਲਵਾਂ ਡੈਬਿਟ ਕਾਰਡ ਲੈਣ ਦਾ ਤਰੀਕਾ ਦੱਸ ਸਕਦੀ ਹਾਂ।",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 26.7
+  },
+  {
+   "lang": "as",
+   "k": 0,
+   "q": "মোৰ Platinum একাউণ্টৰ বেলেন্স জনাবনে?",
+   "a": "Platinum •••• 2940. আপোনাৰ নমুনা একাউণ্টত ₹7,66,819.99 উপলব্ধ আছে।",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 34.9
+  },
+  {
+   "lang": "as",
+   "k": 1,
+   "q": "মোৰ FD কেতিয়া শেষ হ'ব?",
+   "a": "Balance 1190000. Rate (%) 7.5. Maturity 2027-07-19.",
+   "op": null,
+   "intent": "fd",
+   "passed": true,
+   "ms": 31.1
+  },
+  {
+   "lang": "as",
+   "k": 2,
+   "q": "8045 কাৰ্ডৰ POS বন্ধ কৰি দিয়ক",
+   "a": "এইটো নিশ্চিত কৰিবলৈ মোৰ ওচৰত পৰ্যাপ্ত তথ্য নাই। আপুনি কি জানিব বিচাৰে? ডেমো একাউণ্টৰ জমা ধন, শেহতীয়া লেনদেন বা নতুন ডেবিট কাৰ্ড পোৱাৰ পদ্ধতি জনাব পাৰোঁ।",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 24.8
+  },
+  {
+   "lang": "or",
+   "k": 0,
+   "q": "ମୋ Platinum ଖାତା ବାଲାନ୍ସ କେତେ?",
+   "a": "Platinum •••• 2940. ଆପଣଙ୍କ ନମୁନା ଖାତାରେ ₹7,66,819.99 ଉପଲବ୍ଧ ଅଛି।",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 46.7
+  },
+  {
+   "lang": "or",
+   "k": 1,
+   "q": "ମୋ FD କେବେ ଶେଷ ହେବ?",
+   "a": "Balance 1190000. Rate (%) 7.5. Maturity 2027-07-19.",
+   "op": null,
+   "intent": "fd",
+   "passed": true,
+   "ms": 21.5
+  },
+  {
+   "lang": "or",
+   "k": 2,
+   "q": "କାର୍ଡ 8045 ର POS ବନ୍ଦ କରନ୍ତୁ",
+   "a": "ଏହା ନିଶ୍ଚିତ କରିବା ପାଇଁ ମୋ ପାଖରେ ଯଥେଷ୍ଟ ତଥ୍ୟ ନାହିଁ। ଆପଣ କ’ଣ ଜାଣିବାକୁ ଚାହାନ୍ତି? ଡେମୋ ଖାତାର ବଳକା ରାଶି, ସାମ୍ପ୍ରତିକ କାରବାର କିମ୍ବା ନୂଆ ଡେବିଟ୍ କାର୍ଡ ପାଇବାର ପଦ୍ଧତି ବୁଝାଇପାରିବି।",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 28.7
+  }
+ ]
+}

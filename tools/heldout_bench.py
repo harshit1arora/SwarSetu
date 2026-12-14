@@ -87,6 +87,8 @@ def check(reply, expect):
     for last4 in expect.get("card_last4") or []:
         if str(last4) not in flat:
             problems.append(f"missing card {last4}")
+    if expect.get("operation_pattern") and not re.search(expect["operation_pattern"],text,re.I):
+        problems.append("wrong or missing action direction")
     team = expect.get("team")
     if team and want == "transfer" and team.casefold() not in (str(reply.get("team") or "") + " " + text).casefold():
         problems.append(f"team {reply.get('team') or '?'} (expected {team})")
@@ -97,7 +99,7 @@ def check(reply, expect):
 
 
 def run(workbook, out_path):
-    raw = QUESTIONS.read_bytes()
+    raw = QUESTIONS.read_bytes().replace(b"\r\n", b"\n")
     digest = hashlib.sha256(raw).hexdigest()
     if FROZEN.exists() and FROZEN.read_text().split()[0] != digest:
         sys.exit("judge/heldout_questions.json changed after it was frozen.")
@@ -123,6 +125,28 @@ def run(workbook, out_path):
     client.set_cookie("sw_session", session, domain="127.0.0.1")
     default_customer = "CIF83526008"  # informational items: any signed-in customer; KB answers must not use it
 
+    # The public exercise and the local workbook have different financial snapshots.
+    # Preserve the frozen questions. Independently read expected values by customer.
+    import openpyxl
+    book=openpyxl.load_workbook(workbook,read_only=True,data_only=True)
+    rows=iter(book["Customer_Master"].values)
+    keys=next(rows)
+    records={row[keys.index("CIF_ID")]:dict(zip(keys,row)) for row in rows}
+    book.close()
+    for item in items:
+        first=item["turns"][0]
+        expected=first["expect"]
+        if item["id"] in ("H12","H18","H20"):
+            record=records[item["customer"]]
+            if item["id"]=="H18":
+                expected["numbers"]=[record["FD_Balance"],record["FD_Interest_Rate_Pct"]]
+            else:
+                fields=["CC_Due_Date"] if item["id"]=="H12" else ["CC_Bill_Date","CC_Due_Date"]
+                expected["dates"]=[str(record[k])[:10] for k in fields]
+            first["expected_answer"]="Current Customer_Master: "+str(expected)
+        pattern={"H21":"temporar","H23":"turn on online","H26":"स्थायी","H28":"ATM.{0,32}(?:on kar|chalu)|turn on ATM","H29":"online.{0,30}band|turn off online","H30":"(?:atm.*pos|pos.*atm).*off"}.get(item["id"])
+        if pattern:
+            expected["operation_pattern"]=pattern
     results, times = [], []
     for item in items:
         with closing(storage.connect(server.DB)) as db, db:

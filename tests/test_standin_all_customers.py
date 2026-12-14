@@ -107,7 +107,7 @@ class StandinAllCustomers(unittest.TestCase):
                            *[rupees(t["Amount"]) for t in latest], day(iso(latest[0]["Txn_Date"])))
             if row["FD_Balance"] is not None:
                 expect("When does my FD mature?", day(iso(row["FD_Maturity_Date"])), rupees(row["FD_Balance"]))
-                expect("how much will I get", rupees(fd_estimate(row["FD_Balance"], row["FD_Interest_Rate_Pct"])), "estimate")
+                expect("estimate how much will I get", rupees(fd_estimate(row["FD_Balance"], row["FD_Interest_Rate_Pct"])), "estimate")
             else:
                 expect("When does my FD mature?", "don't have", absent=("₹",))
             if row["EMI_Amount"] is not None:

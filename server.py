@@ -115,6 +115,12 @@ def api(db, path, a):
         key=db.execute('SELECT key FROM operator_access').fetchone()[0]
         if not secrets.compare_digest(key,str(a.get('key',''))):
             raise ValueError('Enter your local operator key.')
+        if path=='case-update' and a.get("signal"):
+            from backend import relay
+            case=db.execute("SELECT call_id FROM cases WHERE ref=?",(a.get("ref"),)).fetchone()
+            if not case:
+                raise ValueError("Unknown case")
+            return relay.signal(db,case[0],a,True)
         if path=='case-update':
             transitions={'Open':'Claimed','Claimed':'Resolved'}
             previous=a.get('stage')
@@ -517,7 +523,7 @@ class Handler(BaseHTTPRequestHandler):
         files = {f"/{url}": f"frontend/pages/{page}.html" for url,page in pages.items()}
         if customers.enabled():
             files["/account"]="frontend/pages/customer.html"
-        scripts = ("voice-meter", "profile", "customer", "account", "app", "sample", "cloud-voice", "explore", "hindi-capture", "history",
+        scripts = ("relay", "voice-meter", "profile", "customer", "account", "app", "sample", "cloud-voice", "explore", "hindi-capture", "history",
                    "phone", "home", "home-locales", "home-scene", "local-hindi-mic", "nav", "operator")
         files.update({f"/{name}.js": f"frontend/js/{name}.js" for name in scripts})
         files.update({"/style.css":"frontend/css/style.css", "/css/landing.css":"frontend/css/landing.css",

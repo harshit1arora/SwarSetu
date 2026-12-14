@@ -15,7 +15,31 @@ function countdown(until) {
   el('clock').textContent = until ? '⏱ '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0') : '';
 }
 function callDesk() {
-  let lastReply, operation;
+  let lastReply, operation, awaitingAgent=false, hangup;
+  const join=document.createElement('button');
+  join.hidden=true;join.type='button';join.textContent='Join live support audio';
+  el('end').after(join);
+  async function pollAgent(id){
+    const send=payload=>api('relay',{call:id,...payload});
+    const invite=await send({signal:'poll'});
+    if(call!==id||hangup||closing)return;
+    if(invite.stage==='Resolved')awaitingAgent=false;
+    join.hidden=!invite.sdp;
+    join.onclick=()=>{
+      if(call!==id||busy||closing||hangup||!invite.sdp)return;
+      cancelMic();stopAudio();busy=true;setPhase('waiting');
+      select.disabled=el('replay').disabled=el('send').disabled=el('words').disabled=true;
+      join.textContent='Leave live support';
+      el('voice-status').textContent='Live support · microphone shared';
+      hangup=startRelay(send,false,invite,()=>{
+        hangup=null;join.hidden=true;join.textContent='Join live support audio';
+        if(call!==id)return;
+        busy=false;select.disabled=el('replay').disabled=el('send').disabled=el('words').disabled=false;
+        setPhase('ready');scheduleListening();
+      });
+      join.onclick=hangup;
+    };
+  }
   const audioDesk=window.DeskAudio;
   let call, timer, recognition, lastState, busy=false;
   const speech = window.speechSynthesis;
@@ -384,9 +408,9 @@ function callDesk() {
       el('hint').textContent='';
       let polling=false;
       timer=setInterval(async()=>{
-        if(busy||polling||lastStatus?.state!=='pending')return;
+        if(busy||polling||(!awaitingAgent&&lastStatus?.state!=='pending'))return;
         polling=true;
-        try{await refresh();}catch{el('hint').textContent=ui().again;}finally{polling=false;}
+        try{if(lastStatus?.state==="pending")await refresh();else if(awaitingAgent)await pollAgent(call);}catch{el('hint').textContent=ui().again;}finally{polling=false;}
       },1200);
       await refresh();
     } catch(e){el('hint').textContent=ui().again;if(!call)controls(false);}
@@ -405,6 +429,7 @@ function callDesk() {
         detected=r.lang;  // The server detected the caller's language; speak and listen in it.
         localize();
       }
+      awaitingAgent=awaitingAgent||!!r.case;
       if(r.end===true){
         // The final playback owns the call until its completion callback.
         closing=true;
@@ -507,6 +532,7 @@ function callDesk() {
   }
   el('end').onclick=endCall;
   async function endCall(){
+    awaitingAgent=false;hangup?.();join.hidden=true;
     closing=false;select.disabled=false;
     const id=call;if(!id)return;
     el('wallet-close')?.click();

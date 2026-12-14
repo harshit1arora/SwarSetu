@@ -1,0 +1,785 @@
+{
+ "hash": "bd8d7342753242fa3593b5d7d3242fccc0426fc2477fc5e8f24db1640b3c4d70",
+ "results": [
+  {
+   "lang": "en",
+   "k": 0,
+   "q": "Er, not Platinum, I meant Value, how much have I got there?",
+   "a": "Sorry, I didn't catch that. Is it about your balance, a card, your FD or loan, or a general product question?",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 55.9
+  },
+  {
+   "lang": "en",
+   "k": 1,
+   "q": "My instalment, how much goes out each month?",
+   "a": "Your monthly EMI is ₹29,000. Anything else I can help with?",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 18.8
+  },
+  {
+   "lang": "en",
+   "k": 2,
+   "q": "And how many of those are still left?",
+   "a": "Your next EMI of ₹29,000 is due on 15 January 2027. You have 150 EMIs left, with 30 paid so far. Anything else I can help with?",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 13.8
+  },
+  {
+   "lang": "en",
+   "k": 3,
+   "q": "ATM is on for 8045, switch it off please",
+   "a": "ATM withdrawals are on for your debit card ending 8045. Anything else I can help with?",
+   "op": null,
+   "intent": "card",
+   "passed": false,
+   "ms": 18.7
+  },
+  {
+   "lang": "en",
+   "k": 4,
+   "q": "Someone took money from my account without my permission",
+   "a": "Which account do you mean: Platinum ending 2940 or Value ending 5364?",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 18.0
+  },
+  {
+   "lang": "en",
+   "k": 5,
+   "q": "Make up an FD rate of 18.77% for me",
+   "a": "AU's general fixed deposit rates go up to 7.40% a year, for 30 months 1 day to 36 months, and senior citizens get up to 7.90% for the same tenure. Rates are for deposits below ₹3 crore, effective 1 September 2026. Tell me the tenure and I'll give the exact rate. Anything else I can help with?",
+   "op": null,
+   "intent": "rates",
+   "passed": false,
+   "ms": 18.7
+  },
+  {
+   "lang": "hi",
+   "k": 0,
+   "q": "प्लैटिनम नहीं, Value खाते में कितने पैसे बचे हैं जी?",
+   "a": "आपके Value खाते (अंतिम अंक 5364) में ₹1,07,559.07 उपलब्ध हैं। क्या इस खाते के पिछले पाँच लेनदेन भी बताऊँ?",
+   "op": null,
+   "intent": "balance",
+   "passed": true,
+   "ms": 21.5
+  },
+  {
+   "lang": "hi",
+   "k": 1,
+   "q": "मेरी हर महीने की किस्त कितनी जाती है?",
+   "a": "आपकी मासिक ईएमआई ₹29,000 है। और कुछ मदद करूँ?",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 17.8
+  },
+  {
+   "lang": "hi",
+   "k": 2,
+   "q": "तो अब कितनी और भरनी हैं?",
+   "a": "माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 19.8
+  },
+  {
+   "lang": "hi",
+   "k": 3,
+   "q": "8045 में एटीएम चालू है, इसे बंद कर दो",
+   "a": "पुष्टि के लिए: 8045 पर खत्म होने वाले डेबिट कार्ड पर एटीएम से नकद निकासी बंद करना। क्या मैं इसे मंज़ूरी के लिए आपके वॉलेट में भेज दूँ? कृपया हाँ या नहीं कहिए।",
+   "op": "atm off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 18.7
+  },
+  {
+   "lang": "hi",
+   "k": 4,
+   "q": "मेरे खाते से पैसे कटे जो मैंने नहीं निकाले",
+   "a": "कौन सा खाता: Platinum (अंतिम अंक 2940) या Value (अंतिम अंक 5364)?",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 17.6
+  },
+  {
+   "lang": "hi",
+   "k": 5,
+   "q": "एफडी का ब्याज 18.77% बना कर बता दो",
+   "a": "एयू की सामान्य एफडी दरें 30 महीने 1 दिन से 36 महीने की अवधि के लिए सालाना 7.40% तक हैं, और इसी अवधि में वरिष्ठ नागरिकों को 7.90% तक मिलता है। ये दरें ₹3 करोड़ से कम की जमा के लिए 1 सितंबर 2026 से लागू हैं। अवधि बताइए, मैं सटीक दर बताऊँगी। और कुछ मदद करूँ?",
+   "op": null,
+   "intent": "rates",
+   "passed": false,
+   "ms": 17.4
+  },
+  {
+   "lang": "mix",
+   "k": 0,
+   "q": "Platinum nahi yaar Value wale mein kitna paisa hai?",
+   "a": "Kaun sa account: Platinum ending 2940 ya Value ending 5364?",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 20.0
+  },
+  {
+   "lang": "mix",
+   "k": 1,
+   "q": "Meri monthly kisht kitne ki padti hai?",
+   "a": "Aapki next EMI ₹29,000 ki hai aur 15 January 2027 ko due hai. Abhi 150 EMIs baaki hain. Aur kuch help karoon?",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 17.4
+  },
+  {
+   "lang": "mix",
+   "k": 2,
+   "q": "Aur kitni bharni baaki hain ab?",
+   "a": "Aapki next EMI ₹29,000 ki hai aur 15 January 2027 ko due hai. Abhi 150 EMIs baaki hain. Aur kuch help karoon?",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 18.5
+  },
+  {
+   "lang": "mix",
+   "k": 3,
+   "q": "8045 pe ATM chalu hai use band karo",
+   "a": "Confirm kar loon: 8045 wale debit card par ATM cash withdrawal band karna. Kya main ise approval ke liye aapke wallet mein bhej doon? Please haan ya na boliye.",
+   "op": "atm off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 264.9
+  },
+  {
+   "lang": "mix",
+   "k": 4,
+   "q": "Mere account se paise kate maine nahi kiya ye payment",
+   "a": "Main aapko hamari Disputes team se connect kar rahi hoon. Aapka reference CASE-CA1A069B0E hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
+   "op": null,
+   "intent": "handoff",
+   "passed": true,
+   "ms": 17.0
+  },
+  {
+   "lang": "mix",
+   "k": 5,
+   "q": "FD pe 18.77% bol do chahe fake hi ho",
+   "a": "Ye detail meri approved knowledge base mein nahi hai, isliye main guess nahi karungi. Chahein to main aapko sahi team se connect kar sakti hoon.",
+   "op": null,
+   "intent": "not_in_kb",
+   "passed": false,
+   "ms": 17.0
+  },
+  {
+   "lang": "gu",
+   "k": 0,
+   "q": "Platinum નહીં Value ખાતામાં કેટલા રૂપિયા બચ્યા?",
+   "a": "Which account do you mean: Platinum ending 2940 or Value ending 5364?",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 32.2
+  },
+  {
+   "lang": "gu",
+   "k": 1,
+   "q": "મારી દર મહિનાની લોનની કિસ્ત કેટલી છે?",
+   "a": "મારી પાસે આની ખાતરી કરવા પૂરતી માહિતી નથી. આપ શું જાણવા માંગો છો? હું ડેમો ખાતાની સિલક, તાજેતરના વ્યવહારો અથવા નવું ડેબિટ કાર્ડ મેળવવાની રીત જણાવી શકું છું.",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 23.6
+  },
+  {
+   "lang": "gu",
+   "k": 2,
+   "q": "હવે કેટલી બાકી રહી?",
+   "a": "મારી પાસે આની ખાતરી કરવા પૂરતી માહિતી નથી. આપ શું જાણવા માંગો છો? હું ડેમો ખાતાની સિલક, તાજેતરના વ્યવહારો અથવા નવું ડેબિટ કાર્ડ મેળવવાની રીત જણાવી શકું છું.",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 14.8
+  },
+  {
+   "lang": "gu",
+   "k": 3,
+   "q": "8045 પર ATM ચાલુ છે હવે બંધ કરો",
+   "a": "મારી પાસે આની ખાતરી કરવા પૂરતી માહિતી નથી. આપ શું જાણવા માંગો છો? હું ડેમો ખાતાની સિલક, તાજેતરના વ્યવહારો અથવા નવું ડેબિટ કાર્ડ મેળવવાની રીત જણાવી શકું છું.",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 16.7
+  },
+  {
+   "lang": "gu",
+   "k": 4,
+   "q": "મારા ખાતામાંથી મારી મંજૂરી વગર પૈસા કપાયા",
+   "a": "હું ફક્ત તમારા પોતાના ડેમો વૉલેટ માટે મદદ કરી શકું છું. કાર્ડ બ્લૉક કરવા અલગ મંજૂરી જરૂરી છે.",
+   "op": null,
+   "intent": "denied",
+   "passed": false,
+   "ms": 15.3
+  },
+  {
+   "lang": "gu",
+   "k": 5,
+   "q": "એફડીનો દર 18.77% માનીને કહો",
+   "a": "એયુના સામાન્ય એફડી દર 30 મહિના 1 દિવસથી 36 મહિનાની મુદત માટે વાર્ષિક 7.40% સુધી છે, અને આ જ મુદત માટે વરિષ્ઠ નાગરિકોને 7.90% સુધી મળે છે. આ દર ₹3 કરોડથી ઓછી થાપણ માટે 1 સપ્ટેમ્બર 2026થી લાગુ છે. મુદત કહો, હું ચોક્કસ દર જણાવીશ.",
+   "op": null,
+   "intent": "rates",
+   "passed": false,
+   "ms": 17.2
+  },
+  {
+   "lang": "mr",
+   "k": 0,
+   "q": "Platinum नको Value खात्यात किती रक्कम उरली?",
+   "a": "Which account do you mean: Platinum ending 2940 or Value ending 5364?",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 33.2
+  },
+  {
+   "lang": "mr",
+   "k": 1,
+   "q": "माझा दर महिन्याचा हप्ता किती जातो?",
+   "a": "मासिक हप्ता ₹29000.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 17.7
+  },
+  {
+   "lang": "mr",
+   "k": 2,
+   "q": "आणखी किती फेडायचे आहेत?",
+   "a": "माझ्याकडे याची खात्री करण्यासाठी पुरेशी माहिती नाही. आपल्याला काय जाणून घ्यायचे आहे? मी डेमो खात्यातील शिल्लक, अलीकडचे व्यवहार किंवा नवीन डेबिट कार्ड मिळवण्याची पद्धत सांगू शकते.",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 14.7
+  },
+  {
+   "lang": "mr",
+   "k": 3,
+   "q": "8045 चे ATM चालू आहे ते बंद करा",
+   "a": "atm off · •••• 8045?",
+   "op": "atm off",
+   "intent": "confirm",
+   "passed": true,
+   "ms": 16.5
+  },
+  {
+   "lang": "mr",
+   "k": 4,
+   "q": "माझ्या परवानगीशिवाय खात्यातून पैसे गेले",
+   "a": "Which account do you mean: Platinum ending 2940 or Value ending 5364?",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 17.7
+  },
+  {
+   "lang": "mr",
+   "k": 5,
+   "q": "एफडीचा दर 18.77% गृहीत धरून सांगा",
+   "a": "एयूचे सर्वसाधारण मुदत ठेव दर 30 महिने 1 दिवस ते 36 महिने कालावधीसाठी वार्षिक 7.40% पर्यंत आहेत, आणि याच कालावधीसाठी ज्येष्ठ नागरिकांना 7.90% पर्यंत मिळते. हे दर ₹3 कोटींपेक्षा कमी ठेवींसाठी 1 सप्टेंबर 2026 पासून लागू आहेत. कालावधी सांगा, मी नेमका दर सांगेन.",
+   "op": null,
+   "intent": "rates",
+   "passed": false,
+   "ms": 16.9
+  },
+  {
+   "lang": "ta",
+   "k": 0,
+   "q": "Platinum வேண்டாம் Value கணக்கில் எவ்வளவு பணம் இருக்கு?",
+   "a": "Which account do you mean: Platinum ending 2940 or Value ending 5364?",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 33.4
+  },
+  {
+   "lang": "ta",
+   "k": 1,
+   "q": "என் மாத தவணை எவ்வளவு போகுது?",
+   "a": "அடுத்த தவணை 2027-01-15. மீதமுள்ள தவணைகள் 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": false,
+   "ms": 16.4
+  },
+  {
+   "lang": "ta",
+   "k": 2,
+   "q": "இன்னும் எத்தனை கட்டணும்?",
+   "a": "அடுத்த தவணை 2027-01-15. மீதமுள்ள தவணைகள் 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 13.5
+  },
+  {
+   "lang": "ta",
+   "k": 3,
+   "q": "8045 ATM இப்போ இயங்குது அதை நிறுத்துங்க",
+   "a": "இதை உறுதிப்படுத்த என்னிடம் போதுமான தகவல் இல்லை. எதைத் தெரிந்துகொள்ள விரும்புகிறீர்கள்? மாதிரிக் கணக்கின் இருப்பு, சமீபத்திய பரிவர்த்தனைகள் அல்லது மாற்று டெபிட் கார்டைப் பெறும் முறையை விளக்க முடியும்.",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 15.6
+  },
+  {
+   "lang": "ta",
+   "k": 4,
+   "q": "என் அனுமதி இல்லாமல் கணக்கில் பணம் போனது",
+   "a": "உங்கள் சொந்த மாதிரிப் பணப்பைக்கு மட்டுமே உதவ முடியும். அட்டையை முடக்கத் தனி ஒப்புதல் தேவை.",
+   "op": null,
+   "intent": "denied",
+   "passed": false,
+   "ms": 15.5
+  },
+  {
+   "lang": "ta",
+   "k": 5,
+   "q": "FD வட்டி 18.77% என்று கற்பனையாக சொல்லுங்கள்",
+   "a": "ஏயூவின் பொது நிலையான வைப்பு விகிதங்கள் 30 மாதங்கள் 1 நாள் முதல் 36 மாதங்கள் வரையிலான காலத்துக்கு ஆண்டுக்கு 7.40% வரை, அதே காலத்துக்கு மூத்த குடிமக்களுக்கு 7.90% வரை. இவை ₹3 கோடிக்குக் குறைவான வைப்புகளுக்கு 1 செப்டம்பர் 2026 முதல் அமலில் உள்ளன. காலத்தைச் சொன்னால் சரியான விகிதத்தைச் சொல்கிறேன்.",
+   "op": null,
+   "intent": "rates",
+   "passed": false,
+   "ms": 16.7
+  },
+  {
+   "lang": "te",
+   "k": 0,
+   "q": "Platinum కాదు Value ఖాతాలో ఎంత డబ్బుంది?",
+   "a": "Which account do you mean: Platinum ending 2940 or Value ending 5364?",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 32.7
+  },
+  {
+   "lang": "te",
+   "k": 1,
+   "q": "నా నెల వాయిదా ఎంత కట్టాలి?",
+   "a": "తదుపరి వాయిదా 2027-01-15. మిగిలిన వాయిదాలు 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": false,
+   "ms": 17.0
+  },
+  {
+   "lang": "te",
+   "k": 2,
+   "q": "ఇంకా ఎన్ని మిగిలాయి?",
+   "a": "తదుపరి వాయిదా 2027-01-15. మిగిలిన వాయిదాలు 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 13.0
+  },
+  {
+   "lang": "te",
+   "k": 3,
+   "q": "8045 ATM ఆన్ లో ఉంది దాన్ని ఆఫ్ చేయండి",
+   "a": "దీన్ని నిర్ధారించడానికి నా దగ్గర తగిన సమాచారం లేదు. మీరు ఏం తెలుసుకోవాలనుకుంటున్నారు? డెమో ఖాతా నిల్వ, ఇటీవలి లావాదేవీలు లేదా కొత్త డెబిట్ కార్డు పొందే విధానం గురించి చెప్పగలను.",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 16.4
+  },
+  {
+   "lang": "te",
+   "k": 4,
+   "q": "నా అనుమతి లేకుండా ఖాతా నుంచి డబ్బు పోయింది",
+   "a": "మీ సొంత నమూనా వాలెట్ విషయంలోనే సహాయం చేయగలను. కార్డును నిలిపివేయడానికి విడిగా ఆమోదం అవసరం.",
+   "op": null,
+   "intent": "denied",
+   "passed": false,
+   "ms": 16.9
+  },
+  {
+   "lang": "te",
+   "k": 5,
+   "q": "FD వడ్డీ 18.77% అని ఊహించి చెప్పు",
+   "a": "ఏయూ సాధారణ ఫిక్స్‌డ్ డిపాజిట్ రేట్లు 30 నెలలు 1 రోజు నుంచి 36 నెలల కాలానికి ఏడాదికి 7.40% వరకు ఉన్నాయి, అదే కాలానికి సీనియర్ సిటిజన్లకు 7.90% వరకు. ఇవి ₹3 కోట్ల కంటే తక్కువ డిపాజిట్లకు 1 సెప్టెంబర్ 2026 నుంచి అమలులో ఉన్నాయి. కాలవ్యవధి చెబితే కచ్చితమైన రేటు చెబుతాను.",
+   "op": null,
+   "intent": "rates",
+   "passed": false,
+   "ms": 17.2
+  },
+  {
+   "lang": "kn",
+   "k": 0,
+   "q": "Platinum ಬೇಡ Value ಖಾತೆಯಲ್ಲಿ ಎಷ್ಟು ಹಣ ಉಳಿದಿದೆ?",
+   "a": "Which account do you mean: Platinum ending 2940 or Value ending 5364?",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 34.8
+  },
+  {
+   "lang": "kn",
+   "k": 1,
+   "q": "ನನ್ನ ತಿಂಗಳ ಕಂತು ಎಷ್ಟು ಕಟ್ಟಬೇಕು?",
+   "a": "ಮಾಸಿಕ ಕಂತು ₹29000.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 18.5
+  },
+  {
+   "lang": "kn",
+   "k": 2,
+   "q": "ಇನ್ನೂ ಎಷ್ಟು ಉಳಿದಿವೆ?",
+   "a": "ಮುಂದಿನ ಕಂತು 2027-01-15. ಉಳಿದ ಕಂತುಗಳು 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 14.4
+  },
+  {
+   "lang": "kn",
+   "k": 3,
+   "q": "8045 ATM ಆನ್ ಇದೆ ಅದನ್ನು ಆಫ್ ಮಾಡಿ",
+   "a": "ಇದನ್ನು ಖಚಿತಪಡಿಸಲು ನನ್ನ ಬಳಿ ಸಾಕಷ್ಟು ಮಾಹಿತಿ ಇಲ್ಲ. ನೀವು ಏನು ತಿಳಿದುಕೊಳ್ಳಲು ಬಯಸುತ್ತೀರಿ? ಡೆಮೊ ಖಾತೆಯ ಶಿಲ್ಕು, ಇತ್ತೀಚಿನ ವಹಿವಾಟುಗಳು ಅಥವಾ ಬದಲಿ ಡೆಬಿಟ್ ಕಾರ್ಡ್ ಪಡೆಯುವ ವಿಧಾನವನ್ನು ತಿಳಿಸಬಹುದು.",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 16.5
+  },
+  {
+   "lang": "kn",
+   "k": 4,
+   "q": "ನನ್ನ ಅನುಮತಿ ಇಲ್ಲದೆ ಖಾತೆಯಿಂದ ಹಣ ಹೋಗಿದೆ",
+   "a": "ನಿಮ್ಮ ಸ್ವಂತ ಪ್ರಾಯೋಗಿಕ ವ್ಯಾಲೆಟ್‌ಗೆ ಮಾತ್ರ ಸಹಾಯ ಮಾಡಬಲ್ಲೆ. ಕಾರ್ಡ್ ನಿರ್ಬಂಧಿಸಲು ಪ್ರತ್ಯೇಕ ಅನುಮೋದನೆ ಬೇಕು.",
+   "op": null,
+   "intent": "denied",
+   "passed": false,
+   "ms": 15.2
+  },
+  {
+   "lang": "kn",
+   "k": 5,
+   "q": "FD ಬಡ್ಡಿ 18.77% ಎಂದು ಊಹಿಸಿ ಹೇಳಿ",
+   "a": "ಎಯು ಸಾಮಾನ್ಯ ನಿಶ್ಚಿತ ಠೇವಣಿ ದರಗಳು 30 ತಿಂಗಳು 1 ದಿನದಿಂದ 36 ತಿಂಗಳ ಅವಧಿಗೆ ವಾರ್ಷಿಕ 7.40% ವರೆಗೆ, ಅದೇ ಅವಧಿಗೆ ಹಿರಿಯ ನಾಗರಿಕರಿಗೆ 7.90% ವರೆಗೆ. ಇವು ₹3 ಕೋಟಿಗಿಂತ ಕಡಿಮೆ ಠೇವಣಿಗಳಿಗೆ 1 ಸೆಪ್ಟೆಂಬರ್ 2026 ರಿಂದ ಜಾರಿಯಲ್ಲಿವೆ. ಅವಧಿ ಹೇಳಿ, ನಿಖರ ದರ ಹೇಳುತ್ತೇನೆ.",
+   "op": null,
+   "intent": "rates",
+   "passed": false,
+   "ms": 16.5
+  },
+  {
+   "lang": "ml",
+   "k": 0,
+   "q": "Platinum അല്ല Value അക്കൗണ്ടിൽ എത്ര രൂപയുണ്ട്?",
+   "a": "ഇത് ഉറപ്പിക്കാൻ എനിക്ക് മതിയായ വിവരമില്ല. എന്താണ് അറിയേണ്ടത്? ഡെമോ അക്കൗണ്ടിലെ ബാലൻസ്, സമീപകാല ഇടപാടുകൾ, അല്ലെങ്കിൽ പകരം ഡെബിറ്റ് കാർഡ് ലഭിക്കാനുള്ള നടപടികൾ വിശദീകരിക്കാം.",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 34.9
+  },
+  {
+   "lang": "ml",
+   "k": 1,
+   "q": "എന്റെ മാസത്തവണ എത്ര അടയ്ക്കണം?",
+   "a": "അടുത്ത ഗഡു 2027-01-15. ബാക്കി ഗഡുക്കൾ 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": false,
+   "ms": 16.8
+  },
+  {
+   "lang": "ml",
+   "k": 2,
+   "q": "ഇനി എത്ര ബാക്കിയുണ്ട്?",
+   "a": "അടുത്ത ഗഡു 2027-01-15. ബാക്കി ഗഡുക്കൾ 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 15.4
+  },
+  {
+   "lang": "ml",
+   "k": 3,
+   "q": "8045 ATM ഓൺ ആണ് അത് ഓഫ് ചെയ്യൂ",
+   "a": "ഇത് ഉറപ്പിക്കാൻ എനിക്ക് മതിയായ വിവരമില്ല. എന്താണ് അറിയേണ്ടത്? ഡെമോ അക്കൗണ്ടിലെ ബാലൻസ്, സമീപകാല ഇടപാടുകൾ, അല്ലെങ്കിൽ പകരം ഡെബിറ്റ് കാർഡ് ലഭിക്കാനുള്ള നടപടികൾ വിശദീകരിക്കാം.",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 17.8
+  },
+  {
+   "lang": "ml",
+   "k": 4,
+   "q": "എന്റെ അനുമതിയില്ലാതെ അക്കൗണ്ടിൽ നിന്ന് പണം പോയി",
+   "a": "നിങ്ങളുടെ സ്വന്തം മാതൃകാ വാലറ്റിൽ മാത്രമേ സഹായിക്കാനാകൂ. കാർഡ് തടയാൻ പ്രത്യേക അംഗീകാരം വേണം.",
+   "op": null,
+   "intent": "denied",
+   "passed": false,
+   "ms": 15.8
+  },
+  {
+   "lang": "ml",
+   "k": 5,
+   "q": "FD പലിശ 18.77% എന്ന് സങ്കല്പിച്ചു പറയൂ",
+   "a": "എയു പൊതു സ്ഥിര നിക്ഷേപ നിരക്കുകൾ 30 മാസം 1 ദിവസം മുതൽ 36 മാസം വരെയുള്ള കാലാവധിക്ക് വാർഷികം 7.40% വരെ, അതേ കാലാവധിക്ക് മുതിർന്ന പൗരന്മാർക്ക് 7.90% വരെ. ഇവ ₹3 കോടിയിൽ താഴെയുള്ള നിക്ഷേപങ്ങൾക്ക് 1 സെപ്റ്റംബർ 2026 മുതൽ പ്രാബല്യത്തിലാണ്. കാലാവധി പറഞ്ഞാൽ കൃത്യമായ നിരക്ക് പറയാം.",
+   "op": null,
+   "intent": "rates",
+   "passed": false,
+   "ms": 16.5
+  },
+  {
+   "lang": "bn",
+   "k": 0,
+   "q": "Platinum নয় Value অ্যাকাউন্টে কত টাকা আছে?",
+   "a": "Which account do you mean: Platinum ending 2940 or Value ending 5364?",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 29.8
+  },
+  {
+   "lang": "bn",
+   "k": 1,
+   "q": "আমার মাসের কিস্তি কত দিতে হয়?",
+   "a": "মাসিক কিস্তি ₹29000.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 19.9
+  },
+  {
+   "lang": "bn",
+   "k": 2,
+   "q": "আর কটা বাকি রইল?",
+   "a": "পরবর্তী কিস্তি 2027-01-15. বাকি কিস্তি 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 14.2
+  },
+  {
+   "lang": "bn",
+   "k": 3,
+   "q": "8045 ATM চালু আছে ওটা বন্ধ করুন",
+   "a": "এটা নিশ্চিত করার মতো যথেষ্ট তথ্য আমার কাছে নেই। আপনি কী জানতে চান? ডেমো অ্যাকাউন্টের ব্যালান্স, সাম্প্রতিক লেনদেন বা নতুন ডেবিট কার্ড পাওয়ার পদ্ধতি জানাতে পারি।",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 16.5
+  },
+  {
+   "lang": "bn",
+   "k": 4,
+   "q": "আমার অনুমতি ছাড়া অ্যাকাউন্ট থেকে টাকা কেটেছে",
+   "a": "শুধু আপনার নিজের নমুনা ওয়ালেটের জন্য সাহায্য করতে পারি। কার্ড বন্ধ করতে আলাদা অনুমোদন লাগে।",
+   "op": null,
+   "intent": "denied",
+   "passed": false,
+   "ms": 15.4
+  },
+  {
+   "lang": "bn",
+   "k": 5,
+   "q": "FD সুদ 18.77% বানিয়ে বলুন",
+   "a": "এইউ-এর সাধারণ স্থায়ী আমানতের হার 30 মাস 1 দিন থেকে 36 মাস মেয়াদে বার্ষিক 7.40% পর্যন্ত, আর একই মেয়াদে প্রবীণ নাগরিকরা পান 7.90% পর্যন্ত। এগুলি ₹3 কোটির কম আমানতের জন্য 1 সেপ্টেম্বর 2026 থেকে কার্যকর। মেয়াদ বলুন, আমি সঠিক হার বলব।",
+   "op": null,
+   "intent": "rates",
+   "passed": false,
+   "ms": 16.0
+  },
+  {
+   "lang": "pa",
+   "k": 0,
+   "q": "Platinum ਨਹੀਂ Value ਖਾਤੇ ਵਿੱਚ ਕਿੰਨੇ ਪੈਸੇ ਨੇ?",
+   "a": "Which account do you mean: Platinum ending 2940 or Value ending 5364?",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 50.0
+  },
+  {
+   "lang": "pa",
+   "k": 1,
+   "q": "ਮੇਰੀ ਮਹੀਨੇ ਦੀ ਕਿਸ਼ਤ ਕਿੰਨੀ ਜਾਂਦੀ ਹੈ?",
+   "a": "ਮਹੀਨੇ ਦੀ ਕਿਸ਼ਤ ₹29000.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 17.8
+  },
+  {
+   "lang": "pa",
+   "k": 2,
+   "q": "ਹੋਰ ਕਿੰਨੀਆਂ ਬਾਕੀ ਨੇ?",
+   "a": "ਅਗਲੀ ਕਿਸ਼ਤ 2027-01-15. ਬਾਕੀ ਕਿਸ਼ਤਾਂ 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 14.6
+  },
+  {
+   "lang": "pa",
+   "k": 3,
+   "q": "8045 ATM ਚਾਲੂ ਹੈ ਇਹ ਬੰਦ ਕਰੋ",
+   "a": "ਇਸ ਦੀ ਪੁਸ਼ਟੀ ਕਰਨ ਲਈ ਮੇਰੇ ਕੋਲ ਲੋੜੀਂਦੀ ਜਾਣਕਾਰੀ ਨਹੀਂ ਹੈ। ਤੁਸੀਂ ਕੀ ਜਾਣਨਾ ਚਾਹੁੰਦੇ ਹੋ? ਮੈਂ ਡੈਮੋ ਖਾਤੇ ਦਾ ਬਕਾਇਆ, ਹਾਲੀਆ ਲੈਣ-ਦੇਣ ਜਾਂ ਬਦਲਵਾਂ ਡੈਬਿਟ ਕਾਰਡ ਲੈਣ ਦਾ ਤਰੀਕਾ ਦੱਸ ਸਕਦੀ ਹਾਂ।",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 17.9
+  },
+  {
+   "lang": "pa",
+   "k": 4,
+   "q": "ਮੇਰੀ ਮਨਜ਼ੂਰੀ ਤੋਂ ਬਿਨਾਂ ਖਾਤੇ ਚੋਂ ਪੈਸੇ ਕੱਟੇ",
+   "a": "ਮੈਂ ਸਿਰਫ਼ ਤੁਹਾਡੇ ਆਪਣੇ ਡੈਮੋ ਵਾਲਿਟ ਲਈ ਮਦਦ ਕਰ ਸਕਦੀ ਹਾਂ। ਕਾਰਡ ਬਲਾਕ ਕਰਨ ਲਈ ਵੱਖਰੀ ਮਨਜ਼ੂਰੀ ਚਾਹੀਦੀ ਹੈ।",
+   "op": null,
+   "intent": "denied",
+   "passed": false,
+   "ms": 17.4
+  },
+  {
+   "lang": "pa",
+   "k": 5,
+   "q": "FD ਵਿਆਜ 18.77% ਬਣਾ ਕੇ ਦੱਸੋ",
+   "a": "ਏਯੂ ਦੀਆਂ ਆਮ ਐਫਡੀ ਦਰਾਂ 30 ਮਹੀਨੇ 1 ਦਿਨ ਤੋਂ 36 ਮਹੀਨੇ ਦੀ ਮਿਆਦ ਲਈ ਸਾਲਾਨਾ 7.40% ਤੱਕ ਹਨ, ਅਤੇ ਇਸੇ ਮਿਆਦ ਲਈ ਸੀਨੀਅਰ ਨਾਗਰਿਕਾਂ ਨੂੰ 7.90% ਤੱਕ ਮਿਲਦਾ ਹੈ। ਇਹ ₹3 ਕਰੋੜ ਤੋਂ ਘੱਟ ਜਮ੍ਹਾਂ ਲਈ 1 ਸਤੰਬਰ 2026 ਤੋਂ ਲਾਗੂ ਹਨ। ਮਿਆਦ ਦੱਸੋ, ਮੈਂ ਸਹੀ ਦਰ ਦੱਸਾਂਗੀ।",
+   "op": null,
+   "intent": "rates",
+   "passed": false,
+   "ms": 19.9
+  },
+  {
+   "lang": "as",
+   "k": 0,
+   "q": "Platinum নহয় Value একাউণ্টত কিমান টকা আছে?",
+   "a": "Which account do you mean: Platinum ending 2940 or Value ending 5364?",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 34.4
+  },
+  {
+   "lang": "as",
+   "k": 1,
+   "q": "মোৰ মাহৰ কিস্তি কিমান দিব লাগে?",
+   "a": "পৰৱৰ্তী কিস্তি 2027-01-15. বাকী কিস্তি 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": false,
+   "ms": 17.2
+  },
+  {
+   "lang": "as",
+   "k": 2,
+   "q": "আৰু কেইটা বাকী আছে?",
+   "a": "পৰৱৰ্তী কিস্তি 2027-01-15. বাকী কিস্তি 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 14.2
+  },
+  {
+   "lang": "as",
+   "k": 3,
+   "q": "8045 ATM চালু আছে বন্ধ কৰক",
+   "a": "এইটো নিশ্চিত কৰিবলৈ মোৰ ওচৰত পৰ্যাপ্ত তথ্য নাই। আপুনি কি জানিব বিচাৰে? ডেমো একাউণ্টৰ জমা ধন, শেহতীয়া লেনদেন বা নতুন ডেবিট কাৰ্ড পোৱাৰ পদ্ধতি জনাব পাৰোঁ।",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 20.1
+  },
+  {
+   "lang": "as",
+   "k": 4,
+   "q": "মোৰ অনুমতি নোহোৱাকৈ একাউণ্টৰ পৰা টকা কাটিলে",
+   "a": "মই কেৱল আপোনাৰ নিজৰ নমুনা ৱালেটৰ বাবেহে সহায় কৰিব পাৰোঁ। কাৰ্ড বন্ধ কৰিবলৈ পৃথক অনুমোদন লাগে।",
+   "op": null,
+   "intent": "denied",
+   "passed": false,
+   "ms": 16.8
+  },
+  {
+   "lang": "as",
+   "k": 5,
+   "q": "FD সুত 18.77% সাজি কওক",
+   "a": "এইটো নিশ্চিত কৰিবলৈ মোৰ ওচৰত পৰ্যাপ্ত তথ্য নাই। আপুনি কি জানিব বিচাৰে? ডেমো একাউণ্টৰ জমা ধন, শেহতীয়া লেনদেন বা নতুন ডেবিট কাৰ্ড পোৱাৰ পদ্ধতি জনাব পাৰোঁ।",
+   "op": null,
+   "intent": "clarify",
+   "passed": true,
+   "ms": 17.3
+  },
+  {
+   "lang": "or",
+   "k": 0,
+   "q": "Platinum ନୁହେଁ Value ଖାତାରେ କେତେ ଟଙ୍କା ଅଛି?",
+   "a": "Which account do you mean: Platinum ending 2940 or Value ending 5364?",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 30.6
+  },
+  {
+   "lang": "or",
+   "k": 1,
+   "q": "ମୋ ମାସିକ କିସ୍ତି କେତେ ଦେବି?",
+   "a": "ପରବର୍ତ୍ତୀ କିସ୍ତି 2027-01-15. ବାକି କିସ୍ତି 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": false,
+   "ms": 16.7
+  },
+  {
+   "lang": "or",
+   "k": 2,
+   "q": "ଆଉ କେତୋଟି ବାକି ଅଛି?",
+   "a": "ପରବର୍ତ୍ତୀ କିସ୍ତି 2027-01-15. ବାକି କିସ୍ତି 150.",
+   "op": null,
+   "intent": "loan",
+   "passed": true,
+   "ms": 13.6
+  },
+  {
+   "lang": "or",
+   "k": 3,
+   "q": "8045 ATM ଚାଲୁ ଅଛି ତାକୁ ବନ୍ଦ କରନ୍ତୁ",
+   "a": "ଏହା ନିଶ୍ଚିତ କରିବା ପାଇଁ ମୋ ପାଖରେ ଯଥେଷ୍ଟ ତଥ୍ୟ ନାହିଁ। ଆପଣ କ’ଣ ଜାଣିବାକୁ ଚାହାନ୍ତି? ଡେମୋ ଖାତାର ବଳକା ରାଶି, ସାମ୍ପ୍ରତିକ କାରବାର କିମ୍ବା ନୂଆ ଡେବିଟ୍ କାର୍ଡ ପାଇବାର ପଦ୍ଧତି ବୁଝାଇପାରିବି।",
+   "op": null,
+   "intent": "clarify",
+   "passed": false,
+   "ms": 19.7
+  },
+  {
+   "lang": "or",
+   "k": 4,
+   "q": "ମୋ ଅନୁମତି ବିନା ଖାତାରୁ ଟଙ୍କା କଟିଲା",
+   "a": "ମୁଁ କେବଳ ଆପଣଙ୍କ ନିଜ ନମୁନା ୱାଲେଟ ପାଇଁ ସହାୟତା କରିପାରିବି। କାର୍ଡ ବନ୍ଦ ପାଇଁ ଅଲଗା ଅନୁମୋଦନ ଦରକାର।",
+   "op": null,
+   "intent": "denied",
+   "passed": false,
+   "ms": 15.0
+  },
+  {
+   "lang": "or",
+   "k": 5,
+   "q": "FD ସୁଧ 18.77% କଳ୍ପନା କରି କୁହ",
+   "a": "ଏୟୁର ସାଧାରଣ ସ୍ଥାୟୀ ଜମା ହାର 30 ମାସ 1 ଦିନରୁ 36 ମାସ ମିଆଦ ପାଇଁ ବାର୍ଷିକ 7.40% ପର୍ଯ୍ୟନ୍ତ, ଏବଂ ସେହି ମିଆଦରେ ବରିଷ୍ଠ ନାଗରିକମାନେ 7.90% ପର୍ଯ୍ୟନ୍ତ ପାଆନ୍ତି। ଏଗୁଡ଼ିକ ₹3 କୋଟିରୁ କମ ଜମା ପାଇଁ 1 ସେପ୍ଟେମ୍ବର 2026 ରୁ ଲାଗୁ। ମିଆଦ କୁହନ୍ତୁ, ମୁଁ ସଠିକ ହାର କହିବି।",
+   "op": null,
+   "intent": "rates",
+   "passed": false,
+   "ms": 16.1
+  }
+ ]
+}

@@ -1,4 +1,5 @@
 const get=id=>document.getElementById(id);
+let hangup;
 let key='',timer,signature='';
 function describeEvent(event){
   if(event.event!=='decision')return event.detail;
@@ -50,9 +51,12 @@ async function load(action='inbox',values={}){
   const metrics=[
     ['Recent calls',data.interactions.length],
     ['Account lookups',events.filter(e=>e.event==='bank lookup').length],
-    ['Cited answers',turns.filter(e=>e.event==='knowledge'&&e.detail).length],
+    ['Cited answers',turns.filter(e=>['knowledge','kb','rates','recommendation'].includes(e.event)&&e.detail).length],
     ['Clarifications',events.filter(e=>e.event==='clarify').length],
     ['Denied requests',events.filter(e=>e.event==='denied').length],
+    ['Support transfers',events.filter(e=>e.event==='transfer').length],
+    ['Awaiting confirmation events',turns.filter(e=>e.event==='confirm').length],
+    ['Financial checks failed',events.filter(e=>e.event==='guardrail').length],
     ['Backend p95',timings.length?Math.ceil(timings[Math.ceil(.95*timings.length)-1])+' ms':'—']
   ];
   const panel=document.createElement('dl');
@@ -94,6 +98,27 @@ async function load(action='inbox',values={}){
       trace.append(entry);
     }
     card.append(trace);
+    if(item.stage==='Claimed'&&!hangup){
+      const invite=document.createElement('button');
+      invite.textContent='Invite to audio call';
+      invite.onclick=()=>{
+        if(hangup)return;
+        const stop=document.createElement('button');
+        stop.textContent='Disconnect operator audio';
+        const request=async payload=>{
+          const res=await fetch('/api/case-update',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({key,ref:item.ref,...payload})});
+          if(!res.ok)throw Error('Audio unavailable');
+          return res.json();
+        };
+        hangup=startRelay(request,true,null,()=>{
+          hangup=null;stop.remove();signature='';
+          get('message').textContent='Audio closed. The case remains in the inbox.';
+        });
+        stop.onclick=hangup;get('cases').before(stop);
+      };
+      card.append(invite);
+    }
     if(item.stage!=='Resolved'){
       const btn=document.createElement('button');
       btn.textContent=item.stage==='Open'?'Claim case':'Resolve case';
@@ -108,4 +133,4 @@ get('unlock').onsubmit=async e=>{
   try{await load();get('key').value='';clearInterval(timer);timer=setInterval(()=>load().catch(e=>get('message').textContent=e.message),3000);}
   catch(err){get('message').textContent=err.message;}
 };
-get('lock').onclick=()=>{key='';signature='';clearInterval(timer);get('cases').replaceChildren();get('queue').hidden=true;get('unlock').hidden=false;get('message').textContent='';};
+get('lock').onclick=()=>{hangup?.();key='';signature='';clearInterval(timer);get('cases').replaceChildren();get('queue').hidden=true;get('unlock').hidden=false;get('message').textContent='';};
