@@ -28,6 +28,10 @@ def enabled():
             and len(os.getenv("SWARSETU_PHONE_KEY",""))>=32)
 
 
+def sarvam_asr():
+    return enabled() and bool(os.getenv("SARVAM_API_KEY"))
+
+
 def sarvam():
     return os.getenv("SWAR_WEB_VOICE") != "bolna" and enabled() and bool(os.getenv("SARVAM_API_KEY"))
 
@@ -57,7 +61,8 @@ def speech_post(url,**kwargs):
 
 def speech(kind, user):
     lang=request.args.get("lang")
-    if not sarvam() or lang not in server.LANGUAGES or kind not in ("recognize","speak"):
+    available = sarvam_asr() if kind == "recognize" else sarvam()
+    if not available or (lang not in server.LANGUAGES and not (lang == "auto" and kind == "recognize")) or kind not in ("recognize","speak"):
         return jsonify(error="Speech unavailable"),503
     if not within_limits(("sarvam:"+user,40,600), ("sarvam-total",80,86400)):
         return jsonify(error="Rehearsal limit reached"),429
@@ -74,7 +79,7 @@ def speech(kind, user):
                 wav.writeframes(pcm)
             r=speech_post("https://api.sarvam.ai/speech-to-text",headers=headers,
                 files={"file":("turn.wav",buf.getvalue(),"audio/wav")},
-                data={"model":"saaras:v4","language_code":locale(lang),
+                data={"model":"saaras:v4","language_code":"unknown" if lang == "auto" else locale(lang),
                       "mode":"codemix" if lang=="mix" else "transcribe"},timeout=(3,12))
             r.raise_for_status()
             return jsonify(text=r.json()["transcript"]),200,{"Cache-Control":"no-store"}

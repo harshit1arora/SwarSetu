@@ -15,9 +15,9 @@ def install(app):
         with closing(storage.connect(server.DB)) as db:
             owner=server.account(db,"profile",{},request.headers.get("Cookie",""))[0]["name"]
         if not owner:return jsonify(error="Sign in first."),403
-        from backend.voice import sarvam
-        if sarvam():
-            return jsonify(enabled=False,sarvam=True,localHindi=hindi_asr.enabled(),groqSpeech=hindi_asr.groq_enabled())
+        from backend.voice import sarvam, sarvam_asr
+        if sarvam_asr():
+            return jsonify(enabled=False,sarvam=sarvam(),sarvamAsr=True,localHindi=hindi_asr.enabled(),groqSpeech=hindi_asr.groq_enabled())
         region=os.getenv("AZURE_SPEECH_REGION","")
         key=os.getenv("AZURE_SPEECH_KEY")
         if not key or not re.fullmatch(r"[a-z0-9]+",region):return jsonify(enabled=False,localHindi=hindi_asr.enabled(),groqSpeech=hindi_asr.groq_enabled())

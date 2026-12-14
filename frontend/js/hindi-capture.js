@@ -1,7 +1,7 @@
 class HindiCapture extends AudioWorkletProcessor{
   constructor(options){super();this.speculate=options.processorOptions?.speculate;
     this.port.onmessage=({data})=>{if(this.candidate && data.fast===this.candidate)this.fast=true;};
-    this.attempts=0;this.limit=options.processorOptions?.limit||12;this.preview=options.processorOptions?.preview;this.nextPreview=sampleRate*2;this.blocks=[];this.heard=false;this.total=0;this.nextLevel=0;this.quiet=0;}
+    this.attempts=0;this.limit=options.processorOptions?.limit||12;this.preview=options.processorOptions?.preview;this.nextPreview=sampleRate*1.1;this.blocks=[];this.heard=false;this.total=0;this.nextLevel=0;this.quiet=0;}
   process(inputs){
     const frame=inputs[0]?.[0];if(!frame)return true;
     this.total+=frame.length;
@@ -11,9 +11,9 @@ class HindiCapture extends AudioWorkletProcessor{
       this.fast=false;this.candidate=0;this.heard=true;this.quiet=0;}else this.quiet+=frame.length;
     this.blocks.push(Int16Array.from(frame,x=>Math.round(Math.max(-1,Math.min(1,x))*32767)));
     if(!this.heard&&this.blocks.length>32)this.blocks.shift();
-    if(this.preview&&this.heard&&this.total>=this.nextPreview&&this.quiet<sampleRate*.4){
-      this.nextPreview=this.total+sampleRate*3;
-      const recent=this.blocks.slice(-Math.ceil(sampleRate*4/frame.length));
+    if(this.preview&&this.heard&&this.blocks.length*frame.length>=sampleRate*.85&&this.total>=this.nextPreview&&this.quiet<sampleRate*.4){
+      this.nextPreview=this.total+sampleRate*1.7;
+      const recent=this.blocks.slice(-Math.ceil(sampleRate*8/frame.length));
       const preview=new Int16Array(recent.length*frame.length);
       recent.forEach((block,i)=>preview.set(block,i*frame.length));
       this.port.postMessage({preview},[preview.buffer]);

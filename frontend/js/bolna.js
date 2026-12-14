@@ -12,7 +12,7 @@ window.DeskAudio = (() => {
     });
   }
   function route(){
-    el('start').hidden=!!window.BolnaWebCall && !supported() || !el('end').disabled;
+    el('bolna-box').hidden=!supported()||!window.BolnaWebCall||!el('end').disabled;
     el('voice-route').textContent=supported() && window.BolnaWebCall ?
       'Bolna · Anika · Audio may be recorded. Never say a PIN or OTP.' :
       'Browser voice · '+el('lang').selectedOptions[0].textContent;
@@ -55,10 +55,10 @@ window.DeskAudio = (() => {
     }
     tick(0);
   }
-  function begin(){
+  function begin(bridged){
     stop();
     el('live-call').hidden=false;
-    meter(epoch).catch(()=>{el('mic-level').title='Microphone meter unavailable';});
+    if(bridged)meter(epoch).catch(()=>{el('mic-level').title='Microphone meter unavailable';});
   }
   async function connect(cid,phase,ended){
     const id=epoch;
@@ -85,9 +85,10 @@ window.DeskAudio = (() => {
     if(!config.bolna)return;
     const script=document.createElement('script');
     script.src='/bolna-web-call.min.js';
-    script.onload=()=>{route();el('bolna-box').hidden=!el('end').disabled;};
+    script.onload=()=>{route();};
     document.head.append(script);
   }).catch(()=>{}));
   return {stop,connect,begin,route,useBolna:()=>supported()&&!!window.BolnaWebCall,
-    level:v=>{if(!active)remote=v;}};
+    mic:v=>{if(!active)draw(mic,Math.min(1,v*10));},
+    level:v=>{if(!active)draw(agent,Math.min(1,v));}};
 })();

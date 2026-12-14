@@ -1,15 +1,28 @@
 // Dedicated mic stream with endpointing after the caller finishes a phrase.
 const LocalHindiMic=(()=>{
-  function listen(final,failed,end,groqLanguage,onLevel,draft,sarvam=false){
+  function listen(final,failed,end,groqLanguage,onLevel,draft,sarvam=false,groqBackup=false){
     const controller=new AbortController();
     let stream,context,node,stopped=false,previewBusy=false,finalizing=false;
     const url=sarvam?'/api/voice/recognize?lang='+encodeURIComponent(groqLanguage):groqLanguage?'/api/groq-asr?lang='+encodeURIComponent(groqLanguage):'/api/local-hindi-asr';
-    let candidate;
-    async function transcribe(data,timeout,signal=controller.signal){
-      const resp=await fetch(url,{method:'POST',headers:{'Content-Type':'application/octet-stream'},
-        signal:AbortSignal.any([controller.signal,signal,AbortSignal.timeout(timeout)]),body:data});
-      if(!resp.ok)throw Error();
-      return resp.json();
+    let candidate,previewGeneration=0;
+    async function transcribe(data,timeout,signal=controller.signal,endpoint=url){
+      const cancel=new AbortController();
+      const abort=()=>cancel.abort();
+      const timer=setTimeout(abort,timeout);
+      const sources=new Set([controller.signal,signal]);
+      for(const source of sources){
+        if(source.aborted)abort();
+        source.addEventListener('abort',abort,{once:true});
+      }
+      try{
+        const resp=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/octet-stream'},
+          signal:cancel.signal,body:data});
+        if(!resp.ok)throw Error('Transcription unavailable');
+        return await resp.json();
+      }finally{
+        clearTimeout(timer);
+        for(const source of sources)source.removeEventListener('abort',abort);
+      }
     }
     function release(){
       node?.disconnect();stream?.getTracks().forEach(track=>track.stop());context?.close().catch(()=>{});
@@ -37,6 +50,7 @@ const LocalHindiMic=(()=>{
             const result=await current.result;
             if(stopped||finalizing||current!==candidate||!result?.text)return;
             const q=result.text.trim();
+            ++previewGeneration;draft?.(q);
             // Shorten the silence window only for complete, read-only questions.
             const read=/(?:balance|emi|instalments?|बैलेंस|किस्त|ईएमआई|शिल्लक|બેલેન્સ|இருப்பு|బ్యాలెన్స్|ಬ್ಯಾಲೆನ್ಸ್|ബാലൻസ്|ব্যালেন্স|বেলেঞ্চ|ਬੈਲੇਂਸ|ବାଲାନ୍ସ)/iu;
             const question=/(?:what|when|how|कब|कितन|kab|kitn|कधी|किती|કેટલ|ક્યારે|எவ்வளவு|எப்போது|ఎంత|ఎప్పుడు|ಎಷ್ಟು|ಯಾವಾಗ|എത്ര|എപ്പോൾ|কত|কবে|কিমান|কেতিয়া|ਕਿੰਨ|ਕਦੋਂ|କେତେ|କେବେ)/iu;
@@ -51,9 +65,10 @@ const LocalHindiMic=(()=>{
             // At most one preview in flight. Only the complete recording can initiate a turn.
             if(previewBusy||finalizing)return;
             previewBusy=true;
+            const previewId=++previewGeneration;
             try{
               const interim=await transcribe(data.preview,2800);
-              if(!stopped&&!finalizing&&interim.text)draft(interim.text);
+              if(!stopped&&!finalizing&&previewId===previewGeneration&&interim.text)draft(interim.text);
             }catch{}finally{previewBusy=false;}
             return;
           }
@@ -63,11 +78,18 @@ const LocalHindiMic=(()=>{
             const endedAt=performance.now()-data.quietMs;
             const draftResult=await candidate?.result;
             if(stopped)return;
-            const r=draftResult?.text?draftResult:await transcribe(data.pcm,15000);
+            let r=draftResult;
+            if(!r?.text){
+              try{r=await transcribe(data.pcm,7500);}
+              catch(error){
+                if(stopped||!sarvam||!groqBackup||['auto','or','as'].includes(groqLanguage))throw error;
+                r=await transcribe(data.pcm,8000,controller.signal,'/api/groq-asr?lang='+encodeURIComponent(groqLanguage));
+              }
+            }
             if(!stopped){if(r.text)final(r.text,r.confidence,endedAt);else failed('no-speech');}
           }catch{if(!stopped)failed('unavailable');}finally{if(!stopped)end();}
         };
-      }catch{release();if(!stopped){failed('unavailable');end();}}
+      }catch(error){release();if(!stopped){failed(error.name==='NotAllowedError'?'not-allowed':'unavailable');end();}}
     }
     capture();return {abort};
   }

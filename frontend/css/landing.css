@@ -672,6 +672,8 @@ body.auth-page #sms-login p:empty {display:none}
 #audit-events b {font-size:.93rem;color:#fff6e9}
 #audit-events li::before {content:"";width:7px;height:7px;background:#88eabd;border-radius:50%;position:absolute;top:18px;left:1px}
 #audit-events li:is([data-risk=Guardrail],[data-risk=Protected])::before {background:#ffb775}
+#live-draft:not(:empty){position:absolute;bottom:46px;inset-inline:8px;max-height:6em;overflow:auto;padding:10px 14px;border-radius:12px;background:var(--bg,Canvas);color:inherit;margin:0;box-shadow:0 3px 14px #0002}
+.conversation-panel:has(#live-draft:not(:empty)) #log{padding-bottom:calc(6em + 52px)}
 #live-draft:empty {display:none}
 #live-draft {border-inline-start:3px solid #cf7539;padding-inline-start:12px;overflow-wrap:anywhere}
 #voice-wave[data-phase=speaking] {cursor:pointer;pointer-events:auto}
