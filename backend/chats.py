@@ -51,16 +51,11 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         language.remember(db,result['call'],data.get('lang','en'),fixed=not auto)
         pack=languages[data.get('lang','en')]
         greeting=pack.get('greeting') or {
-            'en':'Namaste. I’m SwarSetu, your demo banking assistant. How may I help with your banking question today?',
-            'hi':'नमस्ते। मैं स्वरसेतु, आपकी डेमो बैंकिंग सहायक हूँ। बताइए, बैंकिंग के बारे में मैं आपकी क्या मदद कर सकती हूँ?',
-            'mix':'नमस्ते। मैं स्वरसेतु, आपकी demo banking assistant हूँ। बताइए, आपकी banking query में मैं कैसे मदद कर सकती हूँ?'
+            'en':'Namaste. I’m SwarSetu, your banking assistant. How can I help you today?',
+            'hi':'नमस्ते। मैं स्वरसेतु, आपकी बैंकिंग सहायक हूँ। बताइए, बैंकिंग के बारे में मैं आपकी क्या मदद कर सकती हूँ?',
+            'mix':'नमस्ते। मैं स्वरसेतु, आपकी banking assistant हूँ। बताइए, आपकी banking query में मैं कैसे मदद कर सकती हूँ?'
         }[data.get('lang','en')]
         if judge_bank.mode() in judge_bank.DATA_MODES:
-            data_mode = judge_bank.mode()
-            label = {"fixture":"Practice fixture.", "standin":"Team rehearsal data.", "organizer":"Organizer demo."}[data_mode]
-            if data.get("lang") in ("hi", "mix"):
-                label = {"fixture":"अभ्यास डेटा।", "standin":"टीम का अभ्यास डेटा।", "organizer":"आयोजक का डेमो डेटा।"}[data_mode]
-            greeting = label + " " + greeting
             db.execute("DELETE FROM cards WHERE owner=?",(result['call'],))
         judge_bank.event(db,result['call'],'start',data.get('lang','en')+' · signed in')
         judge_bank.event(db,result['call'],'authentication','verified session')
@@ -163,6 +158,8 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             result=dict(intent='clarify',text=SECRET_WARNING.get(lang,languages[lang]['agentHelp']),_guard='Sensitive input withheld')
         elif conversation.fraud(text):
             result=dict(intent='fraud_warning',text=conversation.COPY[lang][1])
+        elif conversation.farewell(text):
+            result=dict(intent="close",text=conversation.FAREWELL[lang],end=True)
         elif requested:
             switched={"en":"Sure, I'll continue in English. How can I help?","hi":"जी, अब मैं हिंदी में बात करूँगी। बताइए, क्या मदद करूँ?",
                       "mix":"Theek hai, ab main Hinglish mein baat karungi. Bataiye, kya madad karoon?"}.get(lang)

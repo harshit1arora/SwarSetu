@@ -29,7 +29,7 @@ function callDesk() {
   const current=()=>select.value==='auto'?detected:select.value;
   const pack=()=>SWAR_LANGUAGES[current()];
   const locale=()=>pack().locale;
-  let phase='idle', micEpoch=0, statusEpoch=0, statusApplied=0, lastStatus, inlineCard;
+  let closing=false, phase='idle', micEpoch=0, statusEpoch=0, statusApplied=0, lastStatus, inlineCard;
   const ui=()=>pack().ui;
   let restartTimer, micUnavailable=false, speechRetries=0, cloudPauseUntil=0;
   function renderPrimary() {
@@ -128,7 +128,7 @@ function callDesk() {
     interruptMonitor?.abort();interruptMonitor=null;
   }
   function interrupt(){
-    if(!call||phase!=='speaking')return;
+    if(closing||!call||phase!=='speaking')return;
     stopAudio();scheduleListening(0);
   }
   const wave=el('voice-wave');
@@ -209,6 +209,7 @@ function callDesk() {
   }
   function completeAudio(id){
     if(id!==generation||phase!=='speaking')return;
+    if(closing){void endCall();return;}
     if(call)interruptMonitor?.handoff();
     else releaseMonitor();
     interruptMonitor=null;
@@ -228,7 +229,7 @@ function callDesk() {
     }).replace(/••••\s*(\d{4})/g,(_,digits)=>digits.split('').join(' '));
     if(call)setPhase('speaking');
     const id=generation;
-    if(call&&!micUnavailable)interruptMonitor=LocalHindiMic.monitor(()=>{
+    if(call&&!closing&&!micUnavailable)interruptMonitor=LocalHindiMic.monitor(()=>{
       if(id===generation)interrupt();
     });
     let recorded=false;
@@ -346,8 +347,8 @@ function callDesk() {
     list.scrollTop=0;
   }
   async function refresh(){
-    const id=call, epoch=++statusEpoch;if(!id)return;
-    const s=await api('status',{call:id,trace:true});if(id!==call||epoch<statusApplied)return;
+    const id=call, epoch=++statusEpoch;if(!id||closing)return;
+    const s=await api('status',{call:id,trace:true});if(closing||id!==call||epoch<statusApplied)return;
     statusApplied=epoch;dashboard(s);
     lastStatus=s;renderStatus(s);
     if(s.state!==lastState) {
@@ -404,13 +405,22 @@ function callDesk() {
         detected=r.lang;  // The server detected the caller's language; speak and listen in it.
         localize();
       }
+      if(r.end===true){
+        // The final playback owns the call until its completion callback.
+        closing=true;
+        select.disabled=el('words').disabled=el('send').disabled=true;
+        clearInterval(timer);
+        say(r.text,endedAt);
+        el('replay').disabled=true;
+        return;
+      }
       say(r.text,endedAt);if(r.source){
       const citation=document.createElement(r.url?'a':'span');
       if(r.url)citation.href=r.url;citation.textContent=r.source;citation.target='_blank';citation.rel='noopener noreferrer';
       const sourceLine=document.createElement('p');sourceLine.className='source';sourceLine.append(citation);el('log').append(sourceLine);
       el('log').scrollTop=el('log').scrollHeight;
     }await refresh();}
-    catch(e){el('hint').textContent=ui().again;}finally{if(call===id){busy=false;renderPrimary();if(phase==='waiting')setPhase('ready');scheduleListening();}}
+    catch(e){el('hint').textContent=ui().again;}finally{if(call===id&&!closing){busy=false;renderPrimary();if(phase==='waiting')setPhase('ready');scheduleListening();}}
   }
   el('turn').onsubmit=e=>{e.preventDefault();if(busy)return;turn(el('words').value);el('words').value='';};
   el('start').onclick=()=>startCall();
@@ -495,7 +505,9 @@ function callDesk() {
     };
     try{r.start();setPhase('listen');if(test)target.textContent=ui().listen;}catch{failed('unavailable');finish();}
   }
-  el('end').onclick=async()=>{
+  el('end').onclick=endCall;
+  async function endCall(){
+    closing=false;select.disabled=false;
     const id=call;if(!id)return;
     el('wallet-close')?.click();
     audioDesk?.stop();

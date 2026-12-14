@@ -48,3 +48,31 @@ def recap(decisions,lang,languages):
                  approve=p["ui"]["receipt"],decline=p["ui"]["same"])
     topics=list(dict.fromkeys(names[d["intent"]] for d in reversed(decisions) if d["intent"] in names))
     return {"title":heading,"topics":topics} if topics else None
+
+
+# Match whole utterances so quoted words and unfinished requests stay in the call.
+FAREWELL = {
+    "en": "Thank you for calling SwarSetu. Goodbye!",
+    "hi": "स्वरसेतु को कॉल करने के लिए धन्यवाद। आपका दिन शुभ हो। नमस्ते!",
+    "mix": "SwarSetu ko call karne ke liye shukriya. Aapka din achha rahe. Bye!",
+    "gu": "સ્વરસેતુને કૉલ કરવા બદલ આભાર. આવજો!",
+    "mr": "स्वरसेतूला कॉल केल्याबद्दल धन्यवाद. पुन्हा भेटूया!",
+    "ta": "ஸ்வர்சேதுவை அழைத்ததற்கு நன்றி. வணக்கம்!",
+    "te": "స్వరసేతుకు కాల్ చేసినందుకు ధన్యవాదాలు. మళ్లీ కలుద్దాం!",
+    "kn": "ಸ್ವರಸೇತುಗೆ ಕರೆ ಮಾಡಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು. ಮತ್ತೆ ಸಿಗೋಣ!",
+    "ml": "സ്വരസേതുവിൽ വിളിച്ചതിന് നന്ദി. വീണ്ടും കാണാം!",
+    "bn": "স্বরসেতুতে ফোন করার জন্য ধন্যবাদ। ভালো থাকবেন!",
+    "pa": "ਸਵਰਸੇਤੂ ਨੂੰ ਕਾਲ ਕਰਨ ਲਈ ਧੰਨਵਾਦ। ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ!",
+    "as": "স্বৰসেতুলৈ ফোন কৰাৰ বাবে ধন্যবাদ। ভাল থাকিব!",
+    "or": "ସ୍ୱରସେତୁକୁ କଲ୍ କରିଥିବାରୁ ଧନ୍ୟବାଦ। ନମସ୍କାର!"
+}
+
+
+def farewell(text):
+    words = re.sub(r"[,.!?।…\s]+", " ", text.casefold()).strip()
+    return bool(re.fullmatch(
+        r"(?:(?:ok|okay|thanks|thank you|shukriya|धन्यवाद|ठीक है|शुक्रिया|please) )*"
+        r"(?:good ?bye|bye(?: bye)?|hang up|(?:end|disconnect) (?:the |this |my )?call|"
+        r"alvida|अलविदा|गुड ?बाय|बाय(?: बाय)?|कॉल (?:बंद|कट|खत्म) कर (?:दो|दीजिए)|"
+        r"call (?:band|cut|end) kar do|આવજો|पुन्हा भेटूया|போய் வருகிறேன்|వీడ్కోలు|"
+        r"ವಿದಾಯ|വിട|বিদায়|ਅਲਵਿਦਾ|বিদায়|ବିଦାୟ)(?: please| thanks| thank you)?", words))

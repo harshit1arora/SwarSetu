@@ -312,6 +312,22 @@ class CallJourneys(RegistrationBase):
         self.assertEqual(teams, {"Cards", "Loans", "Deposits"})
         self.assertTrue(all(case["summary"].startswith("Team ") for case in inbox["cases"]))
 
+    def test_farewell_and_greeting(self):
+        from backend import conversation
+        client = self.customer()
+        for lang in conversation.FAREWELL:
+            with self.subTest(lang=lang):
+                start = self.post("/api/start", client, lang=lang).json
+                self.assertNotRegex(start["greeting"], r"(?i)demo|fixture|rehearsal|अभ्यास|डेमो")
+                cid = start["call"]
+                phrase = {"hi": "अलविदा।", "mix": "Okay, bye bye!"}.get(lang, "Goodbye.")
+                result = self.say(client, cid, phrase, lang)
+                self.assertTrue(result["end"])
+                self.assertEqual(result["text"], conversation.FAREWELL[lang])
+                self.assertEqual(self.post("/api/end", client, call=cid).status_code, 200)
+        for text in ("don't hang up", "before I say goodbye, what is my balance?", "bye later"):
+            self.assertFalse(conversation.farewell(text))
+
     def test_20_thats_all_closes_with_summary(self):
         client = self.customer()
         call = self.call(client)
