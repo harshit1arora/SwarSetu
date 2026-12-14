@@ -1,7 +1,7 @@
 """Browser speech through Sarvam (server-side key) and the public phone-line options.
 
 SwarSetu is inbound only: callers ring SwarSetu's Bolna number (see backend/bolna.py). There is no
-"request a call" or outbound dialling, so no Bolna API key or agent ID is needed on the server."""
+"request a call" or outbound dialling, and only browser sessions need a Bolna API key and agent ID."""
 import base64
 import io
 import json

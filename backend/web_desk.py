@@ -1,4 +1,4 @@
-"""Ephemeral, local fixture only. The model can submit speech turns, never approvals."""
+"""Ephemeral voice sessions bound to a signed-in, live desk. The model can submit speech turns, never approvals."""
 import hashlib
 import os
 import re
@@ -24,7 +24,7 @@ def register(owner, cid):
     token = secrets.token_hex(24)
     with storage.request_transaction(server.DB) as db:
         db.execute("""CREATE TABLE IF NOT EXISTS web_desk(
-            chat TEXT PRIMARY KEY, digest TEXT UNIQUE, expires REAL, seen INTEGER, answer TEXT, fingerprint TEXT)""")
+            chat TEXT PRIMARY KEY, digest TEXT UNIQUE, expires DOUBLE PRECISION, seen INTEGER, answer TEXT, fingerprint TEXT)""")
         row=db.execute("""SELECT lang FROM calls JOIN chats USING(id)
             WHERE id=? AND owner=? AND live=1""",(cid,owner)).fetchone()
         if not row:
@@ -62,8 +62,15 @@ def reply(messages):
         db.execute("UPDATE web_desk SET seen=?,answer=?,fingerprint=? WHERE chat=?",(len(turns),answer,fingerprint,cid))
         return answer
 
+def production():
+    return (os.getenv("VERCEL_ENV") == "production" and bool(os.getenv("VERCEL"))
+            and os.getenv("VOICE_TRIAL_ENABLED") == "1" and bool(os.getenv("DATABASE_URL"))
+            and len(os.getenv("BOLNA_BRIDGE_SECRET", "")) >= 32
+            and len(os.getenv("SWARSETU_PHONE_KEY", "")) >= 32)
+
+
 def configured():
-    return bool(os.getenv("SWAR_WEB_VOICE") == "bolna" and os.getenv("BOLNA_API_KEY")
+    return bool((not os.getenv("VERCEL") or production()) and os.getenv("SWAR_WEB_VOICE") == "bolna" and os.getenv("BOLNA_API_KEY")
                 and (os.getenv("BOLNA_WEB_AGENT_ID") or os.getenv("BOLNA_AGENT_ID")))
 
 
@@ -73,7 +80,7 @@ def session(user, within_limits):
     if not within_limits(("web-call:"+user, 3, 600), ("web-call-total", 30, 86400)):
         return jsonify(error="Call limit reached"), 429
     payload={"agent_id": os.getenv("BOLNA_WEB_AGENT_ID") or os.environ["BOLNA_AGENT_ID"]}
-    if enabled():
+    if enabled() or production():
         data=request.get_json(silent=True)
         if not isinstance(data,dict) or not isinstance(data.get("call"),str):
             return jsonify(error="Start a desk call first"),400

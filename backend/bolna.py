@@ -352,7 +352,12 @@ document.getElementById('go').disabled=true;history.replaceState(null,'',locatio
             return jsonify(error="Please retry later"), 429
         if not all(isinstance(item, dict) for item in data["messages"]):
             return jsonify(error="Invalid turn"), 400
-        text, end = (web_desk.reply(data["messages"]), False) if local else phone_turn(data["messages"])
+        messages = data["messages"]
+        # Only a trusted system field can select a browser session. Never fall back
+        # to caller ID if an interpolation failed or the desk expired.
+        browser = web_desk.production() and web_desk.configured() and any(
+            m.get("role") == "system" and "SWAR_REF=" in str(m.get("content", "")) for m in messages)
+        text, end = (web_desk.reply(messages), False) if local or browser else phone_turn(messages)
         meta = dict(id="chatcmpl-" + secrets.token_hex(8), created=int(time.time()), model=os.environ["SWAR_LOCAL_MODEL"] if local else MODEL_ID)
         msg = dict(role="assistant", content=text)
         if not data.get("stream"):
