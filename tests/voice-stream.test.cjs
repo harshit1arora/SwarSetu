@@ -38,7 +38,7 @@ test('Groq emits rolling previews but sends one complete turn after silence',()=
   const c=new Capture({processorOptions:{preview:true,limit:30}});
   const frames=(n,v)=>{for(let i=0;i<n;i++)if(!c.process([[new Float32Array(128).fill(v)]]))break};
   frames(300,.12);frames(125,0);frames(100,.11);
-  assert.equal(events.filter(e=>e.preview).length,1);
+  assert.equal(events.filter(e=>e.preview).length,2); // Initial phrase and resumed speech
   assert.equal(events.filter(e=>e.pcm).length,0);
   frames(200,0);assert.equal(events.filter(e=>e.pcm).length,1);
   assert(events.at(-1).pcm.length>0);assert(events.at(-1).quietMs>=1500);
@@ -60,4 +60,30 @@ test('sustained speech interrupts playback, a brief spike does not, tracks relea
   tick(100);level=.15;tick(300);level=0;tick(400);
   assert.equal(interruptions,0);level=.15;tick(500);tick(690);
   assert.equal(interruptions,1);assert.equal(stops,1);
+});
+
+test('playback hands the existing stream to recognition without reopening the mic',async()=>{
+  let opens=0,stops=0,loads=0,port;
+  const env={AbortController,setTimeout,clearTimeout,performance:{now:()=>0},
+    requestAnimationFrame(){},cancelAnimationFrame(){},
+    navigator:{mediaDevices:{getUserMedia:async()=>{
+      opens++;return {active:true,getTracks:()=>[{stop(){stops++}}]};
+    }}},
+    AudioContext:class{
+      state='running';audioWorklet={addModule:async()=>{loads++}};
+      createAnalyser(){return {}}
+      createMediaStreamSource(){return {connect(){},disconnect(){}}}
+      async close(){}
+    },
+    AudioWorkletNode:class{constructor(){this.port=port={}}connect(){}disconnect(){}}
+  };
+  const mic=vm.runInNewContext(code('local-hindi-mic')+'\nLocalHindiMic',env);
+  const monitor=mic.monitor(()=>{});
+  await new Promise(setImmediate);
+  monitor.handoff();
+  const listener=mic.listen(()=>{},assert.fail,()=>{},'hi');
+  await new Promise(setImmediate);
+  assert.equal(typeof port.onmessage,'function');
+  assert.equal(opens,1);assert.equal(loads,1);assert.equal(stops,0);
+  listener.abort();assert.equal(stops,1);
 });

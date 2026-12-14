@@ -1,5 +1,14 @@
 // Dedicated mic stream with endpointing after the caller finishes a phrase.
 const LocalHindiMic=(()=>{
+  // Transfer the local interruption monitor to the next listening turn. No
+  // playback samples are connected to the transcription worklet.
+  let warm, expiry;
+  function discard(){
+    clearTimeout(expiry);
+    warm?.stream.getTracks().forEach(t=>t.stop());
+    warm?.context.close().catch(()=>{});
+    warm=null;
+  }
   function listen(final,failed,end,groqLanguage,onLevel,draft,sarvam=false,groqBackup=false){
     const controller=new AbortController();
     let stream,context,node,stopped=false,previewBusy=false,finalizing=false;
@@ -30,12 +39,19 @@ const LocalHindiMic=(()=>{
     function abort(){stopped=true;controller.abort();release();}
     async function capture(){
       try{
-        stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-        if(stopped){release();return;}
-        context=new AudioContext({sampleRate:16000});
-        await context.audioWorklet.addModule('/hindi-capture.js');
-        if(stopped)return;
-        await context.resume();
+        if(warm && warm.stream.active && warm.context.state==='running'){
+          ({stream,context}=warm);
+          clearTimeout(expiry);warm=null;
+        }else{
+          discard();
+          stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+          if(stopped){release();return;}
+          context=new AudioContext({sampleRate:16000});
+          await context.audioWorklet.addModule('/hindi-capture.js');
+          if(stopped)return;
+          await context.resume();
+          if(stopped)return;
+        }
         node=new AudioWorkletNode(context,'hindi-capture',{processorOptions:{limit:groqLanguage?30:12,speculate:!!groqLanguage,preview:!!(groqLanguage&&draft)}});
         const mic=context.createMediaStreamSource(stream);
         mic.connect(node);node.connect(context.destination);
@@ -51,7 +67,12 @@ const LocalHindiMic=(()=>{
             if(stopped||finalizing||current!==candidate||!result?.text)return;
             const q=result.text.trim();
             ++previewGeneration;draft?.(q);
-            // Shorten the silence window only for complete, read-only questions.
+            // A draft only adjusts timing. The final turn still goes through the normal policy and wallet.
+            const short=/^(?:yes|no|yeah|yep|nope|haan|han|nahi|nahin|ji haan|हाँ|हां|जी हाँ|जी हां|नहीं|होय|नाही|હા|ના|ஆம்|இல்லை|అవును|కాదు|ಹೌದು|ಇಲ್ಲ|അതെ|ഇല്ല|হ্যাঁ|না|হয়|নহয়|ਹਾਂ|ਨਹੀਂ|ହଁ|ନା)[.!।,]*$/iu;
+            if(short.test(q)&&result.confidence!==0){
+              node.port.postMessage({short:data.sequence});
+              return;
+            }
             const read=/(?:balance|emi|instalments?|बैलेंस|किस्त|ईएमआई|शिल्लक|બેલેન્સ|இருப்பு|బ్యాలెన్స్|ಬ್ಯಾಲೆನ್ಸ್|ബാലൻസ്|ব্যালেন্স|বেলেঞ্চ|ਬੈਲੇਂਸ|ବାଲାନ୍ସ)/iu;
             const question=/(?:what|when|how|कब|कितन|kab|kitn|कधी|किती|કેટલ|ક્યારે|எவ்வளவு|எப்போது|ఎంత|ఎప్పుడు|ಎಷ್ಟು|ಯಾವಾಗ|എത്ര|എപ്പോൾ|কত|কবে|কিমান|কেতিয়া|ਕਿੰਨ|ਕਦੋਂ|କେତେ|କେବେ)/iu;
             const sensitive=/(?:card|block|cancel|pay|transfer|otp|pin|cvv|कार्ड|ब्लॉक|रोक|भेज|કાર્ડ|கார்டு|కార్డు|ಕಾರ್ಡ್|കാർഡ്|কার্ড|ਕਾਰਡ|କାର୍ଡ|\p{N})/iu;
@@ -95,7 +116,7 @@ const LocalHindiMic=(()=>{
   }
   // Monitor locally. Never upload the assistant's playback as a caller turn.
   function monitor(interrupt){
-    let stream,context,frame,closed=false;
+    let stream,context,frame,input,ready=false,closed=false;
     function abort(){
       closed=true;cancelAnimationFrame(frame);
       stream?.getTracks().forEach(t=>t.stop());context?.close().catch(()=>{});
@@ -103,11 +124,12 @@ const LocalHindiMic=(()=>{
     async function start(){
       try{
         stream=await navigator.mediaDevices.getUserMedia({audio:{
-          echoCancellation:true,noiseSuppression:true,autoGainControl:false}});
+          echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
         if(closed){abort();return;}
-        context=new AudioContext();
+        context=new AudioContext({sampleRate:16000});
+        context.audioWorklet?.addModule('/hindi-capture.js').then(()=>{ready=true;}).catch(()=>{});
         const analyser=context.createAnalyser();analyser.fftSize=1024;
-        context.createMediaStreamSource(stream).connect(analyser);
+        input=context.createMediaStreamSource(stream);input.connect(analyser);
         const samples=new Float32Array(analyser.fftSize);
         let since=0,noise=.008;
         const start=performance.now();
@@ -126,7 +148,13 @@ const LocalHindiMic=(()=>{
         frame=requestAnimationFrame(tick);
       }catch{abort();}
     }
-    start();return {abort};
+    function handoff(){
+      if(closed||!ready||!stream?.active||context.state!=='running'){abort();return;}
+      closed=true;cancelAnimationFrame(frame);input.disconnect();
+      discard();warm={stream,context};
+      expiry=setTimeout(discard,1500);
+    }
+    start();return {abort,handoff};
   }
-  return {listen,monitor};
+  return {listen,monitor,discard};
 })();

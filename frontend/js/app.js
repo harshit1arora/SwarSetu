@@ -44,13 +44,14 @@ function callDesk() {
     el('start').textContent=pack().start;
     el('voice-status').textContent=call?({listen:ui().listen,speaking:ui().speaking,waiting:ui().processing})[phase]||'':'';
   }
-  function scheduleListening(delay=180){
+  function scheduleListening(delay=0){
     clearTimeout(restartTimer);
     if(call && !micUnavailable && !busy && phase==='ready'){
       restartTimer=setTimeout(()=>{if(call&&!busy&&phase==='ready'&&!recognition)listen(false);},delay);
     }
   }
   function cancelMic(){
+    LocalHindiMic.discard();
     clearTimeout(restartTimer);
     el('live-draft').textContent='';micEpoch++;
     const active=recognition;recognition=null;active?.abort();
@@ -164,10 +165,6 @@ function callDesk() {
       if(!context)throw Error('Audio playback is unavailable in this browser.');
       pending=new AbortController();
       const body=JSON.stringify({text,language,rate,code});
-      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body))),n=>n.toString(16).padStart(2,'0')).join('');
-      let cache;
-      try{cache=await caches.open('swarsetu-public-audio-v1');}catch{}
-      const key='/offline-audio/'+hash;
       const provider=await CloudVoice.ready().catch(()=>null);
       if(id!==generation)return;
       let response;
@@ -180,11 +177,18 @@ function callDesk() {
         if(id!==generation)return;
       }
 
-      if(!response)response=await cache?.match(key);
       if(!response){
-        response=await fetch('/api/speech',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:pending.signal});
-        if(!response.ok)throw Error('Recording unavailable.');
-        if(cache&&response.headers.get('X-SwarSetu-Public-Audio')==='1')void cache.put(key,response.clone()).catch(()=>{});
+        const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body))),n=>n.toString(16).padStart(2,'0')).join('');
+        let cache;
+        try{cache=await caches.open('swarsetu-public-audio-v1');}catch{}
+        const key='/offline-audio/'+hash;
+        if(id!==generation)return;
+        response=await cache?.match(key);
+        if(!response){
+          response=await fetch('/api/speech',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:pending.signal});
+          if(!response.ok)throw Error('Recording unavailable.');
+          if(cache&&response.headers.get('X-SwarSetu-Public-Audio')==='1')void cache.put(key,response.clone()).catch(()=>{});
+        }
       }
       const buffer=await context.decodeAudioData(await response.arrayBuffer());
       if(id!==generation)return;
@@ -207,7 +211,14 @@ function callDesk() {
       else {el('hint').textContent=ui().again;completeAudio(id);}
     }}
   }
-  function completeAudio(id){if(id===generation&&phase==='speaking'){releaseMonitor();setPhase(call?'ready':'idle');scheduleListening();}}
+  function completeAudio(id){
+    if(id!==generation||phase!=='speaking')return;
+    if(call)interruptMonitor?.handoff();
+    else releaseMonitor();
+    interruptMonitor=null;
+    setPhase(call?'ready':'idle');
+    scheduleListening();
+  }
   function play(text,language,rate,code=current(),endedAt){
     stopAudio();
     cancelMic();
