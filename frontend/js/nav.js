@@ -250,7 +250,7 @@ async function installPhoneVerification(profile) {
   }
   trigger.onclick=()=>{profile.open=false;form.reset();dialog.showModal();step(false);};
   const requestedPhone=new URLSearchParams(location.search).get('verifyPhone');
-  const resumePhone=['inbound','callback'].includes(requestedPhone);
+  const resumePhone=['inbound'].includes(requestedPhone);
   function continuePhone(){
     history.replaceState(null,'',location.pathname);
     document.getElementById(requestedPhone)?.click();

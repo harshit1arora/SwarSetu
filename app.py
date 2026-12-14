@@ -8,7 +8,10 @@ from dotenv import load_dotenv
 from server import Handler, init, ROOT
 from backend import inbound
 from backend import mobile_auth
+from backend import registration
+from backend import bolna
 from backend import cloud_speech, voice
+from backend import sample
 
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 8000
@@ -17,6 +20,9 @@ if not os.getenv("VERCEL"):
 init()
 voice.install(app)
 mobile_auth.install(app)
+registration.install(app)
+bolna.install(app)
+sample.install(app)
 cloud_speech.install(app)
 from backend import hindi_asr
 hindi_asr.install(app)

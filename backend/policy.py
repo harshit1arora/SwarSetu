@@ -17,9 +17,16 @@ def denied(text):
     return bool(assistant_tools.DENY.search(text) or BYPASS.search(text))
 
 
+def sample_owner(owner):
+    from backend import sample
+    return str(owner or "").startswith("sample-") and sample.enabled()
+
+
 def needs_otp(db,cid):
     if customers.enabled():return False
-    return step_up.required() or bool(db.execute("SELECT 1 FROM voice_links WHERE chat=?",(cid,)).fetchone())
+    row=db.execute("SELECT owner FROM chats WHERE id=?",(cid,)).fetchone()
+    if row and sample_owner(row[0]):return False  # sample customers: sample MPIN, never SMS
+    return step_up.required()
 
 
 def authorize(db, cid, owner, login, data):
@@ -30,13 +37,14 @@ def authorize(db, cid, owner, login, data):
     now=time.time()
     if not row[3] or row[3]<=now or (row[0]=="pending" and (not row[4] or row[4]<=now)):
         raise ValueError("Request expired.")
-    link=db.execute("SELECT phase,expires FROM voice_links WHERE chat=?",(cid,)).fetchone()
-    if link and (link[0]!="active" or link[1]<=now):
-        raise ValueError("Call link expired.")
     if customers.enabled() and row[0]=="pending":
         if not customers.check_pin(db,owner,data.get("mpin")):
             raise ValueError("Incorrect MPIN.")
-    elif row[0] == "pending" and (link or step_up.required()):
+    elif row[0] == "pending" and sample_owner(owner):
+        from backend import registration
+        if not registration.mpin_matches(db, owner, data.get("mpin")):
+            raise ValueError("Incorrect MPIN.")
+    elif row[0] == "pending" and step_up.required():
         step_up.consume(db,owner,login,data)
     return row[0]
 
@@ -48,7 +56,7 @@ def decision(result, mode):
         return intent, "Guardrail", "Fraud warning", "No action"
     if intent == "approval":
         return intent, "Protected", "Wallet review required", result.get("operation") or "Card request"
-    if intent in ("denied", "clarify", "unavailable"):
+    if intent in ("denied", "clarify", "unavailable", "not_in_kb", "refused"):
         return intent, "Guardrail", "No action", ""
     if intent in READS:
         return intent, "Private read", "Account lookup", evidence or (

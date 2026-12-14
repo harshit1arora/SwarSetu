@@ -2,7 +2,7 @@
 
 **AUreka · UC3 · Multilingual Inbound Voice Agent**
 
-[Open the demo](https://swarsetu-nine.vercel.app/) · [Call desk](https://swarsetu-nine.vercel.app/desk) · [Judge guide](judge/DEMO.md) · [Rehearsal results](judge/rehearsal-results.md)
+[Open the demo](https://swarsetu-nine.vercel.app/) · [Call desk](https://swarsetu-nine.vercel.app/desk) · [Judge guide](judge/DEMO.md) · [Rehearsal results](judge/rehearsal-results.md) · [Held-out benchmark](judge/heldout-benchmark.md)
 
 SwarSetu answers banking questions, handles follow-ups and simulates card services. Demo banking records are synthetic. No demo action affects an AU Bank account.
 
@@ -14,13 +14,14 @@ The server links each session to its CIF. It reads savings, loan, deposit, card 
 
 ## Choose how to talk
 
+SwarSetu is **inbound only**: you talk to it in the browser or ring its own phone line. It never calls you.
+
 | Landing page option | How it works |
 | --- | --- |
-| [Talk to SwarSetu](https://swarsetu-nine.vercel.app/desk) | Sign in, choose a language, press **Start call** and allow microphone access. Speak hands-free, replay a reply or type instead. No phone call is placed. |
-| [Request a call](https://swarsetu-nine.vercel.app/?phone=callback) | Verify your mobile in a personal profile. Enter that number with +91, choose a language and press **Call me now** once. SwarSetu asks Bolna to call you. Keep the page open for status. No Bolna dashboard step is needed. |
-| [Call us directly](https://swarsetu-nine.vercel.app/?phone=inbound) | Tap **1800 1200 1200** to open your dialer for [AU Bank customer care](https://www.au.bank.in/support/contact-us), toll-free in India. This separate bank support line does not connect to the SwarSetu demo. |
+| [Talk to SwarSetu](https://swarsetu-nine.vercel.app/desk) | Sign in, press **Start call** and allow microphone access. The language is detected from your first words (English, Hindi, Hinglish and 10 more); the picker is only an override. Speak hands-free, replay a reply or type instead. |
+| [Call us directly](https://swarsetu-nine.vercel.app/?phone=inbound) | Shows SwarSetu's own Bolna number when `BOLNA_INBOUND_NUMBER` is set, otherwise **AI phone line coming soon**. Registered callers are recognised by caller ID and type their MPIN on the keypad before any account details. AU Bank's helpline is never shown as SwarSetu. |
 
-Use fictional details during rehearsal calls, which may be recorded. Never say a PIN, password, CVV or SMS code. The shared demo login cannot request callbacks. Bolna trials may also require one-time recipient verification by the operator.
+Use fictional details during rehearsal calls, which may be recorded. Never say a PIN, password, CVV or SMS code.
 
 **Browser languages** — English, Hindi, Hinglish, Gujarati, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Punjabi, Assamese and Odia.
 
@@ -53,39 +54,32 @@ For an EMI demonstration, load a judge dataset first. Ask “मेरी अग
 ~~~mermaid
 flowchart TD
     Home[SwarSetu landing page] --> Web[Browser voice desk or text]
-    Home --> Request[Request a call]
-    Home --> Dial[Phone dialer]
-    Dial --> Bank[AU Bank customer care]
+    Home --> Dial[Call us directly: SwarSetu's Bolna number]
     Web --> Desk[Flask call desk on Vercel]
     Web <-->|Speech turns| Speech[Sarvam via Flask or browser fallback]
-    Request --> Verify[Check session and verified mobile]
-    Verify -->|POST /call| Bolna[Bolna outbound call]
-    Bolna <-->|Phone audio| Mobile[Customer mobile]
-    Bolna <-->|Transcription and voice| Sarvam[Sarvam Saaras and Bulbul]
-    Bolna <-->|Authenticated chat completions| Bridge[Flask voice bridge on Vercel]
-    Bridge --> Demo[Per-call fictional profile]
-    Bridge --> FAQ[Reviewed banking answers]
-    Bridge -->|Linked session| Router[Account and intent routing]
-    Desk --> Router
-    Router --> FAQ
+    Dial --> Bolna[Bolna inbound agent]
+    Bolna <-->|Phone audio, STT and voice| Caller[Caller's phone]
+    Bolna -->|Every turn: custom LLM /bolna/v1/chat/completions| Bridge[SwarSetu phone bridge]
+    Bridge -->|Caller ID hash, keypad MPIN| Identity[Registered customer]
+    Bridge --> Desk
+    Desk --> Router[Language, intent and account routing]
+    Router --> KB[Team knowledge base with source IDs]
     Router --> DB[(Hosted PostgreSQL or local SQLite)]
-    Router --> Pending[Pending protected action]
-    Pending --> Wallet[Wallet approval and SMS verification]
+    Router -->|Spoken yes| Pending[Pending card request]
+    Pending --> Wallet[Wallet approval with MPIN]
     Wallet --> DB
 ~~~
 
-### What happens after Call me now
+### What happens on a phone call
 
-1. The [callback form](frontend/js/phone.js) sends **POST /api/voice/start**. The [Flask adapter](backend/voice.py) checks the signed-in owner and phone fingerprint, rejects duplicate active callbacks and sends Bolna the language, verified recipient and an opaque call reference.
-2. Bolna returns an execution ID. The page polls **/api/voice/status**. Acceptance confirms submission only. The carrier can still report busy without an audible ring.
-3. Bolna sends transcribed turns to **https://swarsetu-nine.vercel.app/bolna/v1/chat/completions** using the **swarsetu-vercel** custom model and a server-side bearer secret. Production runs independently of localhost and the temporary tunnel. The callback reference travels in the system prompt without asking the caller to read eight digits.
-4. The backend routes questions to reviewed answers, a linked account or the [fictional rehearsal profile](backend/rehearsal_profile.py). Sarvam can classify unfamiliar wording into approved answer categories. Unsupported questions may receive a clarification.
+1. The caller rings SwarSetu's Bolna number. Bolna transcribes each turn and sends it to **/bolna/v1/chat/completions** (an OpenAI-compatible "custom LLM", bearer `BOLNA_BRIDGE_SECRET`) with `SWAR_CALL={call_sid} SWAR_FROM={from_number}` in the prompt. SwarSetu writes every reply; Bolna's own LLM is not used.
+2. The caller's number is hashed and matched to a registered mobile. That only selects whose MPIN to ask for. Before any personal data the caller types the 6-digit MPIN on the keypad and presses # (Bolna sends `dtmf_number: …`). Unknown callers get KB answers only.
+3. Verified turns run through the same call desk as the browser. Card changes are read back, need a spoken yes, and then wallet approval with the MPIN.
+4. The language is detected from the first words, confirmed once and switched automatically if the caller changes language.
 
-**Voice-only rehearsal.** With the fictional profile enabled in sandbox mode, try “मेरा क्रेडिट कार्ड खो गया है”, then “नहीं, डेबिट वाला” and “हाँ”. The assistant confirms the corrected card and offers a replacement. These simulated changes last only for the conversation. They do not create a wallet approval or a shipment.
+Full setup and the first-call checklist: [judge/INBOUND.md](judge/INBOUND.md).
 
-**Protected actions.** Customer mode checks the owner, selected card, expiry, MPIN and explicit wallet approval. A spoken confirmation cannot authorize a protected wallet change.
-
-**Phone coverage.** The fictional profile supports Hindi, Hinglish and English. Hinglish uses the Hindi phone route. Assamese is browser-only. A dedicated inbound AI number is currently unconfigured. Optional inbound pairing is independent of the toll-free support link.
+**Protected actions.** Customer mode checks the owner, selected card, expiry, MPIN and explicit wallet approval. A spoken confirmation alone cannot authorize a protected wallet change.
 
 ## Data modes
 
@@ -109,6 +103,58 @@ python judge_demo.py --db judge-standin.sqlite3 --mode standin import-data --wor
 
 See the [judge guide](judge/DEMO.md) for dataset setup and acceptance steps.
 
+## Customer registration and login (fixture, stand-in and organizer modes)
+
+Dataset modes work like bank NetBanking. There is no free sign-up and no Google sign-in. Each login belongs to exactly one customer in Customer_Master.
+
+1. **Register, once.** Enter the Customer ID (CIF_ID) **or** the mobile number on the customer record, and the debit card's last 4 digits. Both must belong to the same customer, otherwise the page says *Details do not match our records*. Five tries per 10 minutes. Customer_Master mobile numbers are stored only as keyed hashes.
+2. **Verify a real mobile.** The existing MSG91 OTP proves you own it. The workbook's mobile numbers are synthetic and never receive an SMS; registering by mobile works only for a number the team linked as a tester (`judge_demo.py … tester-phone CIF +91…`).
+3. **Choose a username, password** (at least 10 characters) **and a 6-digit MPIN** (not 123456 or 111111). The login, the customer pairing, the bound mobile and the MPIN hash are saved in one transaction. One username per customer, one customer per mobile.
+4. **Log in** with username and password, or with **mobile + MPIN**. The session decides the customer; nothing in a request or a voice turn can pick another one. Five wrong passwords or MPINs lock for 10 minutes.
+5. **Forgot password:** username + registered mobile, then OTP, then a new password.
+
+Card block and ECOM/POS/ATM changes need wallet approval with the MPIN, plus a fresh OTP on the registered mobile where SMS is configured. Saying "yes" on the call never changes a card. Balance and other read-only questions need nothing extra.
+
+To add hashed Customer_Master numbers to a database imported before this change, run `python judge_demo.py --db judge-standin.sqlite3 --mode standin import-phones --workbook PATH_TO_XLSX` (needs `SWARSETU_PHONE_KEY`).
+
+Registration needs `SMS_PROVIDER=msg91`, the MSG91 widget keys (`MSG91_AUTH_KEY`, `MSG91_WIDGET_ID`, `MSG91_WIDGET_TOKEN`) or `MSG91_TEMPLATE_ID` for server-sent codes, and a `SWARSETU_PHONE_KEY` of at least 32 characters, in an ignored `.env` file.
+
+### Run the stand-in locally
+
+~~~powershell
+python judge_demo.py --db judge-standin.sqlite3 --mode standin import-data --workbook PATH_TO_XLSX --rehearsal-pack PATH_TO_KB_ZIP
+python judge_demo.py --db judge-standin.sqlite3 --mode standin serve --port 8805
+~~~
+
+Open http://127.0.0.1:8805/account, choose **Register** and use one of these synthetic stand-in customers:
+
+| Customer ID | Debit card last 4 | Account with the card | Balance |
+| --- | --- | --- | --- |
+| CIF83526008 | 8045 | Value | ₹1,07,559.07 |
+| CIF26376341 | 1053 | Value | ₹49,203.91 |
+| CIF46042350 | 5370 | Royale | ₹3,87,072.91 |
+
+After registering CIF83526008, ask *"Mere Value account mein kitna balance hai?"*. The answer is ₹1,07,559.07.
+
+**Try a sample customer.** Judges can skip registration: on stand-in data, the **Try a sample customer** section under the log-in form signs in one of these three customers with one click. There is no SMS, the sample MPIN (246813) is used for wallet approvals, card settings reset at each sample login, and logins are rate-limited. It is not offered in fixture or organizer mode, and `SWARSETU_SAMPLE_CUSTOMERS=0` turns it off. See [judge/DEMO.md](judge/DEMO.md).
+
+## Knowledge base answers and recommendations
+
+General questions (rates, eligibility, documents, minimum balance, fees, "for senior citizens", "home loan rate") go to the team knowledge base in [data/kb](data/kb), never to the caller's own records. "Senior citizen FD rate" is general; "my FD rate" or "next EMI" is personal. Every KB reply carries its source and fact IDs, for example `AU Bank · Home loans · HL-08`. When a value is not in the KB the agent says so and offers a transfer instead of guessing. Answers work in English, Hindi and Hinglish (and the other KB languages).
+
+Credit-card questions (all 32 KB5 card facts: fees, lounges, rewards, eligibility for Zenith+, Zenith, Altura Plus, Altura, Vetta and LIT), account-opening documents and the FD premature-withdrawal penalty are answered in English, Hindi and Hinglish. The home page's FD example now shows the real KB4 rate with its source.
+
+Needs-based questions such as "zero balance account", "I travel a lot / lounge" or "best FD for seniors" get a suggestion built only from KB facts, with the source and the line *Final terms depend on your profile*.
+
+## Inbound calls, transfers and the friction report
+
+- **Inbound calls (Bolna).** A Bolna agent on SwarSetu's own number calls `/bolna/*`. Caller ID picks the registered customer, then the caller verifies with a keypad MPIN or a one-time SMS link before any personal data. Unverified callers get general KB help only. Setup steps: [judge/INBOUND.md](judge/INBOUND.md). The home page shows **Call us directly** only when `BOLNA_INBOUND_NUMBER` is set.
+- **Corrections and card controls.** "Turn off ATM, no wait, turn ON online payments" acts only on the corrected request. "Online payments/shopping", "card machine" and "cash withdrawal" map to ECOM, POS and ATM without starting a block. "Thanks / that's all" closes with a short summary of the call.
+- **Natural replies.** Amounts and dates are spoken as people say them (₹1,07,559.07, 18 January 2027), never as raw field names. Hinglish replies stay in Roman script. Every turn ends with an answer, an action, a specific question or a transfer, and an answer offers one next step or "Anything else?". "Usse kitna milega" after an FD gives the maturity amount, labelled as an estimate when the start date is unknown.
+- **Confirmation before card changes.** A card block or ECOM/POS/ATM change is read back first ("Just to confirm… say yes or no"). A yes only sends it to the wallet, where the MPIN approves it.
+- **Human transfer.** On request, frustration, a dispute, two failed clarifications (after which a transfer is offered) or an unsupported topic, the call goes to a named team (Cards, Loans, Deposits, Disputes, General) with a context summary in the operator inbox.
+- **Friction report.** The operator page shows top unresolved questions, most repeated clarifications, transfers by team and reason, and average turns per journey, built from the audit log only (digits masked, spoken secrets withheld).
+
 ## Optional configuration
 
 Set environment variables on the server. Use [.env.example](.env.example) as a starting point for Groq. Keep local secrets in an ignored .env file and use the hosting provider’s secret settings for deployments.
@@ -120,25 +166,26 @@ Set environment variables on the server. Use [.env.example](.env.example) as a s
 | Model-assisted routing | GROQ_API_KEY and optionally GROQ_MODEL, or OPENAI_API_KEY |
 | Groq speech recognition | GROQ_API_KEY and SWARSETU_GROQ_SPEECH=1 |
 | Azure speech | AZURE_SPEECH_KEY and AZURE_SPEECH_REGION |
-| Bolna production callbacks | Set VOICE_TRIAL_ENABLED=1, BOLNA_AGENT_ID, BOLNA_API_KEY and BOLNA_BRIDGE_SECRET in Vercel Production. Requires DATABASE_URL and a stable SWARSETU_PHONE_KEY. Previews keep calling disabled. |
 | Sarvam speech and FAQ classification | Set SARVAM_API_KEY on the server. Configure phone speech separately in Bolna. |
-| Voice rehearsal | Set SWAR_VOICE_PERSONA=fixture with sandbox data. SWAR_PUBLIC_DEMO_LOAN takes a fictional ISO date and remaining instalment count separated by a comma. |
-| Optional inbound adapters | BOLNA_INBOUND_NUMBER needs a provisioned line. The [legacy Twilio adapter](backend/inbound.py) is independent of Bolna callbacks. |
+| Bolna inbound phone line | BOLNA_BRIDGE_SECRET (32+ characters), BOLNA_INBOUND_NUMBER, DATABASE_URL on Vercel, optional MSG91_LINK_TEMPLATE_ID for the SMS-link route. No Bolna API key: SwarSetu never dials out. See [judge/INBOUND.md](judge/INBOUND.md). |
+| Legacy Twilio adapter | Optional and separate from Bolna: point Twilio at /phone/incoming and /phone/status over HTTPS. Card changes there also need a spoken yes. |
 
-See the [voice setup guide](judge/VOICE-TRIAL.md) for prompt variables, endpoint and local relay. Keep credentials out of Git and browser code.
+See [judge/INBOUND.md](judge/INBOUND.md) for the phone line and [judge/VOICE-TRIAL.md](judge/VOICE-TRIAL.md) for browser speech. Keep credentials out of Git and browser code.
 
 ## Verification and limitations
 
-Run **python -m unittest tests.test_voice_providers** for mocked provider checks. Verify handset delivery separately using the live callback form.
+Run **python -m unittest tests.test_voice_providers** for mocked provider and phone-bridge checks. Verify a real call separately with the checklist in [judge/INBOUND.md](judge/INBOUND.md).
 
-Run the regression suite with **python -m unittest discover**. For private rehearsal cases install PyMuPDF and set SWARSETU_STANDIN_XLSX and SWARSETU_REHEARSAL_KB to the workbook and knowledge ZIP paths. The [results and reproduction steps](judge/rehearsal-results.md) describe the local test environment.
+Run the regression suite with **python -m unittest discover -s tests -t .** (tests that need the ONNX model fail until you run `python setup_model.py`). The 24 call-journey checks are `python -m unittest tests.test_call_journeys`, and `python tools/journey_bench.py` prints the journeys × languages table. For private rehearsal cases install PyMuPDF and set SWARSETU_STANDIN_XLSX and SWARSETU_REHEARSAL_KB to the workbook and knowledge ZIP paths. Private files live in the git-ignored `private/` folder (stand-in workbook in `private/standin/`, KB PDFs and source notes in `private/kb/`). Rebuild the team KB with `python tools/kb/make_kb.py` and `python tools/kb/build_facts.py`. The [results and reproduction steps](judge/rehearsal-results.md) describe the local test environment. With SWARSETU_STANDIN_XLSX set, `tests.test_standin_all_customers` re-checks every banking journey for all 100 stand-in customers against the workbook, and `tests.test_sample_customers` covers the sample logins.
 
 | Local measurement | Baseline | First revised run | Retest after tuning |
 | --- | ---: | ---: | ---: |
 | Correct outcomes across 13 languages, five prompts each | 29/65 | 62/65 | 65/65 |
 | English product reference or clarification | 1/28 | 27/28 | 28/28 |
 
-Retests reused prompts. These checks include safe refusals and cover selected fields and references. They cannot establish general accuracy, speech quality or zero hallucinations.
+Retests reused the same prompts. For an independent check, see the [held-out benchmark](judge/heldout-benchmark.md). It has 40 questions written by a separate agent from only the brief, the KB PDFs and the stand-in workbook, frozen before running, and scored **20/40 automatically (19/40 after manual review)**. Rerun it with `python tools/heldout_bench.py`.
+
+These checks include safe refusals and cover selected fields and references. They cannot establish general accuracy, speech quality or zero hallucinations.
 
 With 100 concurrent authenticated callers on local PostgreSQL, failed balance requests fell from 28 to 0 and p95 fell from 10.55 s to 2.34 s. The 500 ms target remains open. This measured HTTP turns only. Live phone audio, external models and hosted infrastructure require separate testing.
 
@@ -168,9 +215,8 @@ Select the card in the wallet. Enter the registered mobile number and use the SM
 
 ### Inbound AI line and performance checks
 
-- Assign an owned inbound-capable number to a Bolna agent using the authenticated custom model above. Leave SWAR_REF out of the inbound system prompt. Keep the fixture persona and public demo loan disabled. Configure BOLNA_INBOUND_NUMBER in E.164 format only after testing routing. The number is public. Never use the bank support number here.
-- From Call us directly, dial the AI line for general help. To use account data, first sign in and request a short-lived call link, read it on the call and confirm in the same authenticated browser. Wallet approval remains separate.
+- Assign an owned inbound-capable number (Twilio or Plivo, for keypad input) to the Bolna agent that uses the SwarSetu custom model. Set BOLNA_INBOUND_NUMBER in E.164 format only after the first-call checklist passes. The number is public. Never use the bank support number here.
 - Run **node tests/voice_endpoint.cjs** for synthetic pause tests. Groq/Sarvam capture can start transcription after 360 ms of silence. Resuming speech discards provisional text. Only a completed recording can dispatch a banking turn. The shorter endpoint applies to selected read questions. Other turns retain the longer pause.
 - For real browser calls using this capture path, inspect **performance.getEntriesByName('swarsetu.voice.response')** in DevTools. Durations run from estimated end of speech to playback scheduling or the voice start event. They exclude speaker hardware delay. No transcript or account data is attached. The 1.5 second target is unverified.
-- **python tools/check_live_bridge.py** explicitly targets production using BOLNA_BRIDGE_SECRET from the environment. It sends six simultaneous synthetic general-help requests without dialing, recording or performing actions. Compare cold and warm runs separately. HTTP durations exclude telephony, transcription and synthesis.
+- **python tools/check_live_bridge.py** explicitly targets production using BOLNA_BRIDGE_SECRET from the environment. It sends six simultaneous general-help requests with no call ID, so no customer data is touched and nothing is dialled. Compare cold and warm runs separately. HTTP durations exclude telephony, transcription and synthesis.
 - See [local multilingual evaluation](evaluation/p0_results.md) for the workbook checks.

@@ -29,8 +29,13 @@ class Guardrails(unittest.TestCase):
             with self.subTest(question=question):
                 cid = self.api("start",lang="en")["call"]
                 reply = self.api("turn",call=cid,text=question)
-                self.assertEqual(reply["intent"],"clarify")
-                self.assertNotIn("₹",reply["text"])
+                # General questions are answered from the team KB (with a source) or declined, never from records.
+                self.assertIn(reply["intent"],("clarify","not_in_kb","kb","rates"))
+                if "₹" in reply["text"]:
+                    self.assertIn("team KB",reply["source"])
+                for personal in ("4250.75","4,250.75","20000","20,000","6.50","6.5%"):
+                    self.assertNotIn(personal,reply["text"])
+                self.assertNotIn("19%",reply["text"])
                 self.assertEqual(self.api("status",call=cid)["state"],"idle")
 
     def test_status_toggle_and_correction(self):
@@ -41,11 +46,12 @@ class Guardrails(unittest.TestCase):
         for question in ("Is online shopping enabled on Value?", "Is shopping online enabled on Value?"):
             self.assertTrue(ask(question)["channels"]["ecommerce"])
         self.assertEqual(self.api("status",call=cid)["state"],"idle")
-        self.assertEqual(ask("Switch off online purchases for Value")["intent"],"approval")
+        self.assertEqual(ask("Switch off online purchases for Value")["intent"],"confirm")
+        self.assertEqual(ask("yes")["intent"],"approval")
         self.assertEqual(self.api("status",call=cid)["operation"],"ecommerce off")
         ask("Do not disable my online payments")
         self.assertEqual(self.api("status",call=cid)["state"],"cancelled")
-        self.assertIn("4250.75",ask("Total balance across all accounts")["text"])
+        self.assertIn("4,250.75",ask("Total balance across all accounts")["text"])
 
     def test_dispute_queue_and_denial(self):
         cid = self.api("start",lang="en")["call"]

@@ -1,6 +1,6 @@
 function afterLogin(){
   const mode=new URLSearchParams(location.search).get('phone');
-  return ['inbound','callback'].includes(mode)?'/?verifyPhone='+mode:'/desk';
+  return ['inbound'].includes(mode)?'/?verifyPhone='+mode:'/desk';
 }
 const accountForm=document.querySelector('#account-form');
 const smsToggle=document.getElementById('sms-toggle');
@@ -43,7 +43,7 @@ async function smsRequest(action,data={}){
   return result;
 }
 smsToggle.onclick=()=>showSms(smsForm.hidden);
-smsRequest('status').then(result=>{smsEnabled=result.enabled;showSms(false);}).catch(()=>{});
+smsRequest('status').then(result=>{smsEnabled=result.enabled;showSms(false);show(currentView);}).catch(()=>{});
 smsForm.onsubmit=async event=>{
   event.preventDefault();
   const button=smsForm.querySelector('button'),status=smsForm.querySelector('p');
@@ -65,17 +65,61 @@ smsForm.onsubmit=async event=>{
   }
 };
 let accountMode='signin';
+const registerForm=document.getElementById('register-form');
+const resetForm=document.getElementById('reset-form');
+const forgotLink=document.getElementById('forgot-link');
+const mpinForm=document.getElementById('mpin-form');
+const mpinLink=document.getElementById('mpin-link');
+const googleBox=document.getElementById('google-auth');
+let registration={enabled:false,otp:false,widget:false};
+function authText(){
+  const language=localStorage.getItem('swarsetu-call-language')||'en';
+  const pack=SWAR_LANGUAGES[language]||SWAR_LANGUAGES.en;
+  return Object.assign({},SWAR_LANGUAGES.en.auth,pack.auth||{});
+}
+function normalPhone(value){
+  return value.replace(/[ ()-]/g,'').replace(/^(?:\+?91)?([6-9][0-9]{9})$/,'+91$1');
+}
+async function mobileRequest(path,data={}){
+  const response=await fetch('/api/mobile/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(result.error||'Please try again.');
+  return result;
+}
+function status(form,text=''){form.querySelector('p[role=status]').textContent=text;}
+async function busy(form,task){
+  const buttons=[...form.querySelectorAll('button')];
+  buttons.forEach(b=>b.disabled=true);
+  status(form,authText().working);
+  try{await task();status(form);}
+  catch(error){status(form,error.message);}
+  finally{buttons.forEach(b=>b.disabled=false);}
+}
+let currentView='signin';
+function show(view){
+  // view: signin | signup | register | reset | mpin
+  currentView=view;
+  accountForm.hidden=!['signin','signup'].includes(view);
+  mpinForm.hidden=view!=='mpin';
+  mpinLink.hidden=view!=='signin'||!registration.enabled;
+  registerForm.hidden=view!=='register';
+  resetForm.hidden=view!=='reset';
+  // Dataset modes have no Google or free sign-up: every login is a registered customer.
+  googleBox.hidden=view!=='signin'||registration.enabled;
+  forgotLink.hidden=view!=='signin'||!registration.otp;
+  if(view!=='signin')smsForm.hidden=true;
+  smsToggle.hidden=view!=='signin'||!smsEnabled;
+}
 for(const mode of ['signin','signup']){
   document.getElementById(mode).onclick=()=>{
     accountMode=mode;
     showSms(false);
     for(const key of ['signin','signup']) document.getElementById(key).setAttribute('aria-pressed',String(key===mode));
-    const create=mode==='signup';
-    document.getElementById('account-title').textContent=create?'Create your account':'Welcome back';
-    accountForm.password.autocomplete=create?'new-password':'current-password';
+    accountForm.password.autocomplete=mode==='signup'?'new-password':'current-password';
     accountForm.password.value='';
-    document.getElementById('submit-account').textContent=create?'Create account':'Sign in';
     document.getElementById('account-message').textContent='';
+    if(mode==='signup'&&registration.enabled){registerStep(1);show('register');}
+    else show(mode);
     accountLabels();
   };
 }
@@ -90,22 +134,133 @@ accountForm.onsubmit=async event=>{
   finally{submit.disabled=false;}
 };
 
+// Registration: Customer ID + card last 4 -> mobile OTP -> username and password.
+let regStep=1,regPhone='';
+function registerStep(n){
+  regStep=n;
+  for(const set of registerForm.querySelectorAll('fieldset'))set.hidden=Number(set.dataset.step)!==n;
+  const otp=registerForm.otp.closest('label');
+  if(n===2){otp.hidden=true;registerForm.otp.value='';registerForm.phone.readOnly=false;}
+  registerForm.querySelector('fieldset[data-step="2"] button').textContent=authText()[n===2&&!otp.hidden?'verify':'sendOtp'];
+  status(registerForm);
+  accountLabels();
+  registerForm.querySelector(`fieldset[data-step="${n}"] input`).focus();
+}
+async function registerVerified(result){
+  registerForm.querySelector('.verified-note').textContent=authText().verified+' '+result.suffix;
+  registerStep(3);
+}
+registerForm.onsubmit=event=>{
+  event.preventDefault();
+  const f=registerForm,t=authText();
+  busy(f,async()=>{
+    if(regStep===1){
+      // Either a Customer ID or the mobile number on the customer record, plus the card's last 4.
+      const entry=f.customer.value.trim(),digits=entry.replace(/[ ()+-]/g,'');
+      const byMobile=/^(?:91|0)?[0-9]{10}$/.test(digits);
+      await mobileRequest('register/start',byMobile?{phone:entry,card:f.card.value.trim()}:{customer:entry,card:f.card.value.trim()});
+      f.card.value='';
+      registerStep(2);
+      if(byMobile){f.phone.value=normalPhone(entry);f.phone.readOnly=true;}
+    }else if(regStep===2){
+      const otp=f.otp.closest('label');
+      if(otp.hidden){
+        regPhone=normalPhone(f.phone.value);
+        const config=await mobileRequest('register/send',{phone:regPhone});
+        if(config.widgetId){
+          const proof=await smsWidget(config,regPhone);
+          return registerVerified(await mobileRequest('register/verify',{phone:regPhone,proof}));
+        }
+        otp.hidden=false;f.phone.readOnly=true;f.otp.focus();
+        f.querySelector('fieldset[data-step="2"] button').textContent=t.verify;
+      }else{
+        await registerVerified(await mobileRequest('register/verify',{phone:regPhone,otp:f.otp.value.trim()}));
+      }
+    }else{
+      if(f.password.value!==f.confirm.value)throw Error(t.mismatch);
+      if(f.mpin.value!==f.mpinConfirm.value)throw Error(t.mpinMismatch);
+      await mobileRequest('register/finish',{name:f.username.value,password:f.password.value,mpin:f.mpin.value});
+      f.password.value=f.confirm.value=f.mpin.value=f.mpinConfirm.value='';
+      location.replace('/desk');
+    }
+  });
+};
+
+// Forgot password: username + registered mobile -> OTP -> new password.
+let resetSent=false;
+forgotLink.onclick=()=>{
+  resetSent=false;
+  resetForm.reset();
+  resetForm.otp.closest('label').hidden=true;
+  resetForm.password.closest('label').hidden=false;
+  resetForm.username.value=accountForm.username.value;
+  status(resetForm);
+  show('reset');
+  accountLabels();
+  resetForm.username.focus();
+};
+resetForm.querySelector('button[type=button]').onclick=()=>document.getElementById('signin').click();
+resetForm.onsubmit=event=>{
+  event.preventDefault();
+  const f=resetForm,t=authText();
+  busy(f,async()=>{
+    if(f.password.value.length<10)throw Error(t.passwordHint);
+    if(!resetSent){
+      const config=await mobileRequest('reset/send',{name:f.username.value,phone:normalPhone(f.phone.value)});
+      if(config.widgetId){
+        const proof=await smsWidget(config,normalPhone(f.phone.value));
+        await mobileRequest('reset/verify',{proof,password:f.password.value});
+        return resetFinished();
+      }
+      resetSent=true;
+      f.otp.closest('label').hidden=false;f.otp.focus();
+      f.querySelector('button[type=submit]').textContent=t.setPassword;
+      return;
+    }
+    await mobileRequest('reset/verify',{otp:f.otp.value.trim(),password:f.password.value});
+    resetFinished();
+  });
+};
+function resetFinished(){
+  const message=authText().resetDone;
+  document.getElementById('signin').click();
+  accountForm.username.value=resetForm.username.value;
+  resetForm.reset();
+  document.getElementById('account-message').textContent=message;
+  accountForm.password.focus();
+}
+
 function accountLabels(){
   const language = localStorage.getItem('swarsetu-call-language') || 'en';
   const pack = SWAR_LANGUAGES[language] || SWAR_LANGUAGES.en;
+  const t = authText();
   document.documentElement.lang = pack.locale || 'en';
-  document.querySelector('#signin').textContent = pack.signIn || 'Sign in';
-  document.querySelector('#signup').textContent = pack.signup || 'Sign up';
   const headlines = {en:'Voice banking in your language.', mix:'Voice banking, aapki bhasha mein.', hi:'अपनी भाषा में वॉइस बैंकिंग।', gu:'તમારી ભાષામાં વૉઇસ બેન્કિંગ.', mr:'तुमच्या भाषेत व्हॉइस बँकिंग.', ta:'உங்கள் மொழியில் குரல் வழி வங்கிச் சேவை.', te:'మీ భాషలో వాయిస్ బ్యాంకింగ్.', kn:'ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಧ್ವನಿ ಬ್ಯಾಂಕಿಂಗ್.', ml:'നിങ്ങളുടെ ഭാഷയിൽ വോയ്‌സ് ബാങ്കിങ്.', bn:'আপনার ভাষায় ভয়েস ব্যাংকিং।', pa:'ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ ਵੌਇਸ ਬੈਂਕਿੰਗ।', as:'আপোনাৰ ভাষাত ভইচ বেংকিং।', or:'ଆପଣଙ୍କ ଭାଷାରେ ଭଏସ୍ ବ୍ୟାଙ୍କିଙ୍ଗ୍।'};
   document.getElementById('account-tagline').textContent = headlines[language] || headlines.en;
-  accountForm.username.parentElement.firstChild.textContent=pack.username || 'Username';
-  accountForm.password.parentElement.firstChild.textContent=pack.password || 'Password';
+  const register = registration.enabled;
+  document.querySelector('#signin').textContent = pack.auth ? t.login : (pack.signIn || t.login);
+  document.querySelector('#signup').textContent = register || pack.auth ? t.register : (pack.signup || t.register);
+  accountForm.username.parentElement.firstChild.textContent=pack.username || t.username;
+  accountForm.password.parentElement.firstChild.textContent=pack.password || t.password;
   const create=accountMode==='signup';
-  document.querySelector('#submit-account').textContent=create?(pack.signup || 'Create account'):(pack.signIn || 'Sign in');
-  document.querySelector('#account-title').textContent=create?(pack.signup || 'Create your account'):(pack.signIn || 'Welcome back');
+  document.querySelector('#submit-account').textContent=create?(pack.signup || t.register):(pack.auth ? t.submitLogin : (pack.signIn || t.submitLogin));
+  document.querySelector('#account-title').textContent=create?t.register:t.login;
+  forgotLink.textContent=t.forgot;
+  for(const node of document.querySelectorAll('#register-form [data-text],#reset-form [data-text],#mpin-form [data-text],#mpin-link')){
+    const key=node.dataset.text;
+    if(key==='step')node.textContent=t.step.replace('{n}',regStep);
+    else if(!(node.tagName==='BUTTON'&&node.closest('fieldset[data-step="2"]')))node.textContent=t[key]||node.textContent;
+  }
+  if(resetSent)resetForm.querySelector('button[type=submit]').textContent=t.setPassword;
 }
 document.addEventListener('swar-language',accountLabels);
 accountLabels();
+mobileRequest('register/status').then(result=>{
+  registration=result;
+  accountLabels();
+  if(accountMode==='signup'&&registration.enabled){registerStep(1);show('register');}
+  else show(accountMode);
+}).catch(()=>{});
 if (new URLSearchParams(location.search).get('mode') === 'signup') document.getElementById('signup').click();
 
 async function googleSignIn(){
@@ -143,3 +298,15 @@ async function googleSignIn(){
   document.head.append(sdk);
 }
 googleSignIn().catch(e=>document.getElementById('account-message').textContent=e.message);
+
+// Mobile + MPIN login for registered customers.
+mpinLink.onclick=()=>{show('mpin');status(mpinForm);mpinForm.phone.focus();};
+mpinForm.querySelector('button.link').onclick=()=>show('signin');
+mpinForm.onsubmit=event=>{
+  event.preventDefault();
+  busy(mpinForm,async()=>{
+    const mpin=mpinForm.mpin.value;mpinForm.mpin.value='';
+    await mobileRequest('mpin/login',{phone:normalPhone(mpinForm.phone.value),mpin});
+    location.assign('/desk');
+  });
+};

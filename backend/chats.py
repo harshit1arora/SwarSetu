@@ -1,5 +1,5 @@
 """Account-owned, append-only chat transcripts for the local sandbox."""
-from backend import conversation, slots, customers, judge_bank, step_up, policy
+from backend import conversation, slots, customers, judge_bank, step_up, policy, language
 import re
 import time
 import hashlib
@@ -9,11 +9,10 @@ import secrets
 def create_tables(db):
     judge_bank.schema(db)
     step_up.schema(db)
+    language.schema(db)
+    db.executescript("""CREATE TABLE IF NOT EXISTS sample_baseline(account TEXT PRIMARY KEY, block TEXT,
+        ecommerce INTEGER, pos INTEGER, atm INTEGER)""")
     db.executescript("""
-        CREATE TABLE IF NOT EXISTS voice_links(
-          chat TEXT PRIMARY KEY, digest TEXT UNIQUE, expires REAL, phase TEXT,
-          execution TEXT UNIQUE, turn_count INTEGER, last_hash TEXT, reply TEXT);
-        CREATE INDEX IF NOT EXISTS voice_expiry ON voice_links(expires);
         CREATE TABLE IF NOT EXISTS phone_pairs(chat TEXT PRIMARY KEY, digest TEXT UNIQUE, expires REAL,
             sid TEXT UNIQUE, next_step TEXT, last_step TEXT, response TEXT);
         CREATE TABLE IF NOT EXISTS chat_focus(chat TEXT PRIMARY KEY, intent TEXT NOT NULL);
@@ -24,6 +23,13 @@ def create_tables(db):
         CREATE INDEX IF NOT EXISTS chat_messages ON messages(chat,seq);
         CREATE TABLE IF NOT EXISTS google_challenges(browser TEXT PRIMARY KEY, nonce TEXT, expiry REAL);
     """)
+
+SECRET_WARNING={
+    'en':"For your safety, never say an OTP, PIN, MPIN, password or CVV on a call. I have not stored it. How else can I help?",
+    'hi':"आपकी सुरक्षा के लिए कॉल पर कभी भी ओटीपी, पिन, एम-पिन, पासवर्ड या सीवीवी न बोलें। मैंने इसे सेव नहीं किया है। और क्या मदद करूँ?",
+    'mix':"Aapki safety ke liye call par kabhi OTP, PIN, MPIN, password ya CVV mat boliye. Maine ise save nahi kiya hai. Aur kya madad karoon?",
+}
+UNRESOLVED=('clarify','not_in_kb','unavailable')
 
 def record(db,chat,role,text,source=None,url=None):
     db.execute('INSERT INTO messages(chat,role,body,source,url,created) VALUES(?,?,?,?,?,?)',
@@ -36,8 +42,13 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             FROM chats h JOIN calls c ON c.id=h.id LEFT JOIN bank_request r ON r.op=c.op WHERE h.owner=? ORDER BY h.created DESC""",(owner,))
         return {'chats':[dict(row) for row in rows]}
     if action=='start':
+        auto=data.get('auto') is True or data.get('lang')=='auto'
+        if auto and data.get('lang') not in languages:
+            # Auto-detect: greet in English, then follow the caller's first words.
+            data=dict(data,lang='en')
         result=run(db,action,data)
         db.execute('INSERT INTO chats VALUES(?,?,?)',(result['call'],owner,time.time()))
+        language.remember(db,result['call'],data.get('lang','en'),fixed=not auto)
         pack=languages[data.get('lang','en')]
         greeting=pack.get('greeting') or {
             'en':'Namaste. I’m SwarSetu, your demo banking assistant. How may I help with your banking question today?',
@@ -105,14 +116,26 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             if customers.enabled() and str(exc)=="Incorrect MPIN.":
                 return dict(error="Incorrect MPIN.")
             raise
+        if previous=="pending" and judge_bank.mode() in judge_bank.DATA_MODES and \
+                db.execute("SELECT 1 FROM mpins WHERE owner=?",(owner,)).fetchone():
+            # Registered customers confirm every card change with their MPIN. It is checked, never stored.
+            from backend import registration
+            registration.verify_in(db,owner,data.get("mpin"))
+            policy.log(db,cid,"mpin","Protected","MPIN verified")
     start=time.perf_counter()
+    specific=False  # a targeted question such as "which account?" is not an unresolved need
     judge=judge_bank.mode() in judge_bank.DATA_MODES
     if action=='turn':
         if not db.execute("SELECT 1 FROM calls WHERE id=? AND live=1",(cid,)).fetchone():
             raise ValueError("Call unavailable.")
-        lang=data.get('lang') or db.execute("SELECT lang FROM calls WHERE id=?",(cid,)).fetchone()[0]
+        stored=language.state(db,cid)
+        auto=bool(stored) and not stored['fixed'] and (data.get('auto') is True or data.get('lang') in (None,'','auto'))
+        lang=(None if auto else data.get('lang')) or db.execute("SELECT lang FROM calls WHERE id=?",(cid,)).fetchone()[0]
         if lang not in languages:raise ValueError("Unknown language")
         text=str(data.get('text',''))[:1200]
+        note=None
+        if auto:
+            lang,note=language.resolve(db,cid,text,lang,languages)
         if data.get('final') is False:
             return dict(intent='interim',text='')
 
@@ -127,25 +150,44 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             return result
         requested=conversation.switch(text)
         lang=requested or lang
+        if requested and stored:
+            language.fix(db,cid,requested)
+            note=None
         db.execute("UPDATE calls SET lang=? WHERE id=? AND lang<>?",(lang,cid,lang))
+        data=dict(data,lang=lang)
         normalized=conversation.normalize(text)
         secret=re.search(r'(?:o[. -]?t[. -]?p|ओटीपी|पिन|ઓટીપી|ওটিপি|ఓటీపీ|ಒಟಿಪಿ|ਓਟੀਪੀ|ഒടിപി|ஓடிபி|ଓଟିପି|cvv|mpin|password|pin)[^\d]{0,12}(?:\d[ .-]?){3,}|(?<!\d)(?:\d[ -]?){6,}|(?:otp|cvv|mpin|pin|password|पासवर्ड|ओटीपी|पिन)\s*(?:(?:is|hai|है|हैं|[:=])\s*\S+|\d{3,})',normalized,re.I)
         if secret or text=="[sensitive utterance withheld]":
             data=dict(data,text='[sensitive utterance withheld]')
-            result=dict(intent='fraud_warning',text=conversation.COPY[lang][1])
+            # Never keep what was said. Warn the caller instead of silently moving on.
+            result=dict(intent='clarify',text=SECRET_WARNING.get(lang,languages[lang]['agentHelp']),_guard='Sensitive input withheld')
         elif conversation.fraud(text):
             result=dict(intent='fraud_warning',text=conversation.COPY[lang][1])
         elif requested:
-            result=dict(intent="language",lang=lang,text=languages[lang]["name"]+" · "+languages[lang]["agentHelp"])
+            switched={"en":"Sure, I'll continue in English. How can I help?","hi":"जी, अब मैं हिंदी में बात करूँगी। बताइए, क्या मदद करूँ?",
+                      "mix":"Theek hai, ab main Hinglish mein baat karungi. Bataiye, kya madad karoon?"}.get(lang)
+            result=dict(intent="language",lang=lang,text=switched or languages[lang]["name"]+" · "+languages[lang]["agentHelp"])
         elif policy.denied(normalized) or slots.OTHER.search(normalized):
             result=dict(intent="denied",text=languages[lang]["tools"]["denied"])
         elif slots.unsupported(normalized):
             result=dict(intent="clarify",text=languages[lang]["agentHelp"])
         elif judge:
-            result=judge_bank.handle(db,cid,owner,lang,text,languages)
-            if result.get('intent') not in ('clarify','unavailable'):
+            heard=judge_bank.take_offer(db,cid,text)
+            result=judge_bank.handle(db,cid,owner,lang,heard,languages)
+            misses=db.execute("SELECT misses FROM calls WHERE id=?",(cid,)).fetchone()[0]
+            specific=result.pop('specific',False)
+            if result.get('intent')=='clarify' and not specific:
+                misses+=1
+                db.execute("UPDATE calls SET misses=? WHERE id=?",(misses,cid))
+            elif result.get('intent') not in ('unavailable','clarify'):
+                misses=0
                 db.execute("UPDATE calls SET misses=0 WHERE id=?",(cid,))
+            result=judge_bank.follow_up(db,cid,result,lang,0 if specific else misses)
         else:result=run(db,action,data)
+        if judge and result.get("intent") in ("denied","fraud_warning","language") and not result.get("end"):
+            db.execute("DELETE FROM bank_offer WHERE chat=?",(cid,))
+            if result.get("intent")!="language":
+                result=judge_bank.follow_up(db,cid,result,lang,0)
         if (result.get("intent") in ("denied","fraud_warning") or slots.unsupported(normalized)) and judge:
             db.execute("UPDATE calls SET state='cancelled' WHERE id=? AND state='pending'",(cid,))
             db.execute("DELETE FROM bank_context WHERE chat=? AND topic IN ('loan','fd','balance','block_credit','block_debit')",(cid,))
@@ -160,6 +202,8 @@ def dispatch(db,action,data,owner,run,languages,login=None):
     if customers.enabled() and action in ("status","wallet"):
         result["requireMpin"]=True
     if judge and action in ('status','wallet'):judge_bank.details(db,cid,result)
+    if judge and action=='wallet':
+        result['needMpin']=bool(db.execute("SELECT 1 FROM mpins WHERE owner=?",(owner,)).fetchone())
     if action in ('status','wallet') and result.get('state')=='pending' and policy.needs_otp(db,cid):
         result['requireOtp']=True
         if action=='wallet':
@@ -201,6 +245,11 @@ def dispatch(db,action,data,owner,run,languages,login=None):
                        {"end":"Call ended","retry":"Review renewed","decline":"Declined"}[action])
         name=result.get('intent') or ('handoff' if result.get('case') else action)
         detail=result.get('source') or result.get('operation') or result.get('case') or ''
+        if action=='turn' and name in UNRESOLVED and not specific:
+            # Friction report inputs: the question (digits masked, secrets already withheld) and the prompt given.
+            judge_bank.event(db,cid,'unresolved',name+' · '+judge_bank.redact(data.get('text','')))
+            if name=='clarify' and not detail:
+                detail='asked · '+judge_bank.redact(result.get('text',''),60)
         if action=='approve' and result.get('receipt'):
             detail=' · '.join(filter(None,[detail,'•••• '+str(data['card']),result['receipt']]))
         judge_bank.event(db,cid,name,detail,(time.perf_counter()-start)*1000)
@@ -210,6 +259,9 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         record(db,cid,'caller',str(data.get('text',''))[:1200])
         if result.get('intent')=='approval' and policy.needs_otp(db,cid):
             result['text']+=' '+languages[lang]['otpNotice']
+        if note and result.get('intent')!='language':
+            result['text']=note+' '+result['text']
+        result['lang']=lang
         record(db,cid,'assistant',result['text'],result.get('source'),result.get('url'))
     elif action=='approve' and previous!='succeeded' and result.get('receipt'):
         db.execute("DELETE FROM chat_focus WHERE chat=?", (cid,))

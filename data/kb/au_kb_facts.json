@@ -1,0 +1,1288 @@
+{
+ "read_on": "11 December 2026",
+ "note": "Team-compiled from AU Small Finance Bank public web pages; not an official AU document.",
+ "facts": {
+  "SA-01": {
+   "doc": "CASA + TD KB",
+   "section": "Savings accounts: overview",
+   "label": "Headline rate",
+   "text": "Up to 7% p.a. (on balances from ₹100 crore to less than ₹750 crore). Interest is credited monthly. Full slabs are in Rates at a Glance.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account"
+  },
+  "SA-02": {
+   "doc": "CASA + TD KB",
+   "section": "Savings accounts: overview",
+   "label": "General minimum balance",
+   "text": "The FAQ states an average monthly balance (AMB) of ₹10,000 for urban branches and ₹5,000 for core branches. Each account type below has its own rule.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account"
+  },
+  "SA-03": {
+   "doc": "CASA + TD KB",
+   "section": "Savings accounts: overview",
+   "label": "Zero balance",
+   "text": "Certain account types need no minimum balance (for example Digital and BSBDA). Open on the website or AU 0101 app, complete KYC with Aadhaar or PAN, and verify by OTP or video KYC.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account"
+  },
+  "SA-04": {
+   "doc": "CASA + TD KB",
+   "section": "Savings accounts: overview",
+   "label": "How to open",
+   "text": "Keep PAN and Aadhaar ready, enter personal details, fund the account, and complete opening. Channels: AU 0101 app, AU 0101 NetBanking, Video Banking, a branch, or customer care on 1800 1200 1200.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account"
+  },
+  "SA-05": {
+   "doc": "CASA + TD KB",
+   "section": "Savings accounts: overview",
+   "label": "Video KYC",
+   "text": "Must be 18 or older with KYC documents; needs a device with a camera and speaker, stable internet, good lighting, and a blank paper and pen for the signature. The Aadhaar number is verified by OTP on the registered mobile.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account"
+  },
+  "SA-06": {
+   "doc": "CASA + TD KB",
+   "section": "Savings accounts: overview",
+   "label": "KYC documents",
+   "text": "Identity and address proof: Aadhaar, passport, voter ID, driving licence, NREGA job card signed by a state government official, or a National Population Register letter. Income or employment proof is mandatory for all customers.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account"
+  },
+  "SA-07": {
+   "doc": "CASA + TD KB",
+   "section": "Savings accounts: overview",
+   "label": "All savings accounts include",
+   "text": "Monthly interest, video banking, AU debit card, easy access to funds, extended banking hours; dedicated relationship officer on select programs.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account"
+  },
+  "BSBDA-01": {
+   "doc": "CASA + TD KB",
+   "section": "AU BSBDA Savings Account",
+   "label": "What it is",
+   "text": "Basic Savings Bank Deposit Account, designed under RBI guidance for economically weaker sections.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/bsbda-savings-account"
+  },
+  "BSBDA-02": {
+   "doc": "CASA + TD KB",
+   "section": "AU BSBDA Savings Account",
+   "label": "Minimum balance",
+   "text": "No average monthly balance requirement.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/bsbda-savings-account"
+  },
+  "BSBDA-03": {
+   "doc": "CASA + TD KB",
+   "section": "AU BSBDA Savings Account",
+   "label": "Debit card",
+   "text": "RuPay Classic Debit Card.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/bsbda-savings-account"
+  },
+  "BSBDA-04": {
+   "doc": "CASA + TD KB",
+   "section": "AU BSBDA Savings Account",
+   "label": "Benefits",
+   "text": "Free passbook, free email statements, unlimited cash deposits and withdrawals at AU branches, monthly interest.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/bsbda-savings-account"
+  },
+  "BSBDA-05": {
+   "doc": "CASA + TD KB",
+   "section": "AU BSBDA Savings Account",
+   "label": "Eligibility",
+   "text": "Citizen of India; must not hold another BSBDA at any bank, including AU; individual capacity only (not as Karta of an HUF).",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/bsbda-savings-account"
+  },
+  "BSBDA-06": {
+   "doc": "CASA + TD KB",
+   "section": "AU BSBDA Savings Account",
+   "label": "Rules",
+   "text": "Only one BSBDA per bank. A BSBDA holder may also open another savings account in the same bank.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/bsbda-savings-account"
+  },
+  "BSBDA-07": {
+   "doc": "CASA + TD KB",
+   "section": "AU BSBDA Savings Account",
+   "label": "How to apply",
+   "text": "Visit a branch with KYC documents and passport-size photographs, or call 1800 1200 1200.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/bsbda-savings-account"
+  },
+  "VIK-01": {
+   "doc": "CASA + TD KB",
+   "section": "AU Vikaas Savings Account",
+   "label": "Who it is for",
+   "text": "The underbanked segment with annual income below ₹5 lakh; offered to select customers at AU's discretion; resident, 18+, with KYC.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/au-vikaas-savings-account"
+  },
+  "VIK-02": {
+   "doc": "CASA + TD KB",
+   "section": "AU Vikaas Savings Account",
+   "label": "Minimum balance",
+   "text": "AMB ₹1,000, waived with credits of ₹5,000 in a month or an active PMJJBY, PMSBY or APY scheme.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/au-vikaas-savings-account"
+  },
+  "VIK-03": {
+   "doc": "CASA + TD KB",
+   "section": "AU Vikaas Savings Account",
+   "label": "Debit card and limits",
+   "text": "AU RuPay Classic Debit Card; ATM withdrawal and purchase limit ₹20,000; up to 5 free ATM withdrawals at AU and other bank ATMs.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/au-vikaas-savings-account"
+  },
+  "VIK-04": {
+   "doc": "CASA + TD KB",
+   "section": "AU Vikaas Savings Account",
+   "label": "Maximum credit",
+   "text": "₹1,00,000 per month.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/au-vikaas-savings-account"
+  },
+  "VIK-05": {
+   "doc": "CASA + TD KB",
+   "section": "AU Vikaas Savings Account",
+   "label": "How to apply",
+   "text": "Any AU branch.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/au-vikaas-savings-account"
+  },
+  "DIG-01": {
+   "doc": "CASA + TD KB",
+   "section": "AU Digital Savings Account",
+   "label": "Minimum balance",
+   "text": "Zero balance; no minimum balance.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/digital-savings-account"
+  },
+  "DIG-02": {
+   "doc": "CASA + TD KB",
+   "section": "AU Digital Savings Account",
+   "label": "Opening",
+   "text": "Instant and paperless through Video Banking; Aadhaar and PAN required; keep the original PAN, blank paper and a blue or black pen.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/digital-savings-account"
+  },
+  "DIG-03": {
+   "doc": "CASA + TD KB",
+   "section": "AU Digital Savings Account",
+   "label": "Debit card",
+   "text": "AU RuPay Platinum Debit Card with personal accident cover ₹2,00,000, air accident cover ₹5,00,000 and purchase protection ₹20,000.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/digital-savings-account"
+  },
+  "DIG-04": {
+   "doc": "CASA + TD KB",
+   "section": "AU Digital Savings Account",
+   "label": "Payments",
+   "text": "Unlimited online payments by RTGS, NEFT, UPI and intra-bank transfer. Doorstep cash and cheque services.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/digital-savings-account"
+  },
+  "DIG-05": {
+   "doc": "CASA + TD KB",
+   "section": "AU Digital Savings Account",
+   "label": "Eligibility",
+   "text": "Citizen of India, 18 or older, with Government of India KYC documents.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/digital-savings-account"
+  },
+  "VAL-01": {
+   "doc": "CASA + TD KB",
+   "section": "AU Value Savings Account",
+   "label": "Minimum balance",
+   "text": "Urban branches: AMB ₹10,000 or an FD of ₹1,00,000. Core branches: AMB ₹5,000 or an FD of ₹50,000.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/savings-account-value"
+  },
+  "VAL-02": {
+   "doc": "CASA + TD KB",
+   "section": "AU Value Savings Account",
+   "label": "Debit card",
+   "text": "AU Gold Debit Card with purchase protection, insurance cover and 100+ brand offers.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/savings-account-value"
+  },
+  "VAL-03": {
+   "doc": "CASA + TD KB",
+   "section": "AU Value Savings Account",
+   "label": "Benefits",
+   "text": "Video banking for service requests, 24x7 AU 0101 app and NetBanking, doorstep cash and cheque pick-up and delivery, paperless deposits.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/savings-account-value"
+  },
+  "VAL-04": {
+   "doc": "CASA + TD KB",
+   "section": "AU Value Savings Account",
+   "label": "Eligibility",
+   "text": "Citizen of India, 18 or older.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/savings-account-value"
+  },
+  "VAL-05": {
+   "doc": "CASA + TD KB",
+   "section": "AU Value Savings Account",
+   "label": "Documents",
+   "text": "Aadhaar, passport, driving licence, voter ID or NPR letter.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/savings-account-value"
+  },
+  "VAL-06": {
+   "doc": "CASA + TD KB",
+   "section": "AU Value Savings Account",
+   "label": "Note",
+   "text": "Savings Account Maximum, Premium and Exclusive were discontinued for new accounts from 16 May 2022.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/savings-account-value"
+  },
+  "PLT-01": {
+   "doc": "CASA + TD KB",
+   "section": "AU Platinum Savings Account",
+   "label": "Minimum balance",
+   "text": "Collective AMB of ₹25,000 across the family members' accounts.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/au-platinum"
+  },
+  "PLT-02": {
+   "doc": "CASA + TD KB",
+   "section": "AU Platinum Savings Account",
+   "label": "Family banking",
+   "text": "Up to 3 additional family members (group of up to 4, blood relations: parents, children, spouse, siblings, grandparents, grandchildren).",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/au-platinum"
+  },
+  "PLT-03": {
+   "doc": "CASA + TD KB",
+   "section": "AU Platinum Savings Account",
+   "label": "Benefits",
+   "text": "AU Platinum Debit Card; lifetime 25% locker discount; zero markup and zero charges on international money transfers; special rates and lower processing fees on retail loans; AU Altura and AU LIT credit cards subject to credit approval; branded cheque book.",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/au-platinum"
+  },
+  "PLT-04": {
+   "doc": "CASA + TD KB",
+   "section": "AU Platinum Savings Account",
+   "label": "Charges",
+   "text": "No charge to join. If the balance is not maintained, charges apply as per the schedule of charges (au.bank.in/servicefee).",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/au-platinum"
+  },
+  "ROY-01": {
+   "doc": "CASA + TD KB",
+   "section": "AU Royale Savings Account",
+   "label": "Minimum balance",
+   "text": "Cumulative AMB above ₹1 lakh at group level, or an FD of ₹20 lakh at group level with tenure of 6 months or more.",
+   "url": "https://www.au.bank.in/premium-banking/savings-account/au-royale"
+  },
+  "ROY-02": {
+   "doc": "CASA + TD KB",
+   "section": "AU Royale Savings Account",
+   "label": "Non-maintenance charge",
+   "text": "Nil for the opening month plus 3 months; then 6% of the AMB shortfall, maximum ₹600 per month.",
+   "url": "https://www.au.bank.in/premium-banking/savings-account/au-royale"
+  },
+  "ROY-03": {
+   "doc": "CASA + TD KB",
+   "section": "AU Royale Savings Account",
+   "label": "Family",
+   "text": "Up to 5 family members share Royale privileges.",
+   "url": "https://www.au.bank.in/premium-banking/savings-account/au-royale"
+  },
+  "ROY-04": {
+   "doc": "CASA + TD KB",
+   "section": "AU Royale Savings Account",
+   "label": "Debit card benefits",
+   "text": "2.5% markup on international merchant spends; 8 complimentary domestic airport lounge visits a year, only if ₹5,000 or more was spent on the Royale Debit Card in the previous calendar quarter (from 1 Oct 2024); fuel surcharge waiver. Card network Visa or MasterCard, chosen by the bank.",
+   "url": "https://www.au.bank.in/premium-banking/savings-account/au-royale"
+  },
+  "ROY-05": {
+   "doc": "CASA + TD KB",
+   "section": "AU Royale Savings Account",
+   "label": "Other benefits",
+   "text": "Zero forex markup and zero charges on international money transfers; 50% locker discount (1 locker per family group, subject to availability and to group eligibility in any 3 of the previous 6 months, from 1 Aug 2025); dedicated relationship manager; service requests resolved within 1 working day; demat with zero annual maintenance; Zenith and Vetta credit cards (T&C apply).",
+   "url": "https://www.au.bank.in/premium-banking/savings-account/au-royale"
+  },
+  "ROY-06": {
+   "doc": "CASA + TD KB",
+   "section": "AU Royale Savings Account",
+   "label": "Documents",
+   "text": "Application form, recent colour photograph, KYC (passport, voter ID or Aadhaar) and address proof (driving licence or utility bill).",
+   "url": "https://www.au.bank.in/premium-banking/savings-account/au-royale"
+  },
+  "DC-01": {
+   "doc": "CASA + TD KB",
+   "section": "Debit card by account type",
+   "label": "BSBDA",
+   "text": "RuPay Classic",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/bsbda-savings-account"
+  },
+  "DC-02": {
+   "doc": "CASA + TD KB",
+   "section": "Debit card by account type",
+   "label": "Vikaas",
+   "text": "RuPay Classic",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/bsbda-savings-account"
+  },
+  "DC-03": {
+   "doc": "CASA + TD KB",
+   "section": "Debit card by account type",
+   "label": "Digital",
+   "text": "RuPay Platinum",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/bsbda-savings-account"
+  },
+  "DC-04": {
+   "doc": "CASA + TD KB",
+   "section": "Debit card by account type",
+   "label": "Value",
+   "text": "AU Gold Debit Card",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/bsbda-savings-account"
+  },
+  "DC-05": {
+   "doc": "CASA + TD KB",
+   "section": "Debit card by account type",
+   "label": "Platinum",
+   "text": "AU Platinum Debit Card",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/bsbda-savings-account"
+  },
+  "DC-06": {
+   "doc": "CASA + TD KB",
+   "section": "Debit card by account type",
+   "label": "Royale",
+   "text": "AU Royale Debit Card (Visa or MasterCard)",
+   "url": "https://www.au.bank.in/personal-banking/savings-account/bsbda-savings-account"
+  },
+  "FD-01": {
+   "doc": "CASA + TD KB",
+   "section": "Fixed deposits",
+   "label": "Tenure",
+   "text": "7 days to 10 years (120 months). Rates are in Rates at a Glance.",
+   "url": "https://www.au.bank.in/personal-banking/term-deposits/fixed-deposits"
+  },
+  "FD-02": {
+   "doc": "CASA + TD KB",
+   "section": "Fixed deposits",
+   "label": "Senior citizens",
+   "text": "Up to 0.50% p.a. extra for resident Indian senior citizens (60+) on deposits below ₹3 crore, except non-callable deposits.",
+   "url": "https://www.au.bank.in/personal-banking/term-deposits/fixed-deposits"
+  },
+  "FD-03": {
+   "doc": "CASA + TD KB",
+   "section": "Fixed deposits",
+   "label": "Retail FD",
+   "text": "A single FD below ₹3 crore.",
+   "url": "https://www.au.bank.in/personal-banking/term-deposits/fixed-deposits"
+  },
+  "FD-04": {
+   "doc": "CASA + TD KB",
+   "section": "Fixed deposits",
+   "label": "Rate applied",
+   "text": "The rate on the date and time the bank receives the funds.",
+   "url": "https://www.au.bank.in/personal-banking/term-deposits/fixed-deposits"
+  },
+  "FD-05": {
+   "doc": "CASA + TD KB",
+   "section": "Fixed deposits",
+   "label": "Premature closure",
+   "text": "Rate paid is the lower of the base rate for the contracted tenure or the base rate for the period the FD actually ran, with a 1% penalty (also for sweep-in and partial closures).",
+   "url": "https://www.au.bank.in/personal-banking/term-deposits/fixed-deposits"
+  },
+  "FD-06": {
+   "doc": "CASA + TD KB",
+   "section": "Fixed deposits",
+   "label": "Closed within 7 days",
+   "text": "Domestic FD: no interest is paid.",
+   "url": "https://www.au.bank.in/personal-banking/term-deposits/fixed-deposits"
+  },
+  "FD-07": {
+   "doc": "CASA + TD KB",
+   "section": "Fixed deposits",
+   "label": "NRE FD",
+   "text": "Tenures of 12 months and above only; no interest if closed before 1 year.",
+   "url": "https://www.au.bank.in/personal-banking/term-deposits/fixed-deposits"
+  },
+  "FD-08": {
+   "doc": "CASA + TD KB",
+   "section": "Fixed deposits",
+   "label": "Compounding and payout",
+   "text": "On an anniversary basis. Monthly payout is available for tenures above 3 months, for individuals and non-individuals.",
+   "url": "https://www.au.bank.in/personal-banking/term-deposits/fixed-deposits"
+  },
+  "FD-09": {
+   "doc": "CASA + TD KB",
+   "section": "Fixed deposits",
+   "label": "Tax saver FD",
+   "text": "AU 5 Year Tax Saving FD: tenure fixed at 60 months; tax savings up to ₹1,50,000.",
+   "url": "https://www.au.bank.in/personal-banking/term-deposits/fixed-deposits"
+  },
+  "FD-10": {
+   "doc": "CASA + TD KB",
+   "section": "Fixed deposits",
+   "label": "Sweep-in",
+   "text": "FD sweep-in facility keeps liquidity with automatic fund management.",
+   "url": "https://www.au.bank.in/personal-banking/term-deposits/fixed-deposits"
+  },
+  "RD-01": {
+   "doc": "CASA + TD KB",
+   "section": "Recurring deposits",
+   "label": "Tenure",
+   "text": "3 to 120 months. Rates are in Rates at a Glance.",
+   "url": "https://www.au.bank.in/interest-rates/recurring-deposits-interest-rates"
+  },
+  "RD-02": {
+   "doc": "CASA + TD KB",
+   "section": "Recurring deposits",
+   "label": "Compounding",
+   "text": "Quarterly, from the date each instalment is paid.",
+   "url": "https://www.au.bank.in/interest-rates/recurring-deposits-interest-rates"
+  },
+  "RD-03": {
+   "doc": "CASA + TD KB",
+   "section": "Recurring deposits",
+   "label": "Premature closure",
+   "text": "Base rate for the period the RD ran, with a 1% penalty. Closed within a month: principal only, no interest, no penalty.",
+   "url": "https://www.au.bank.in/interest-rates/recurring-deposits-interest-rates"
+  },
+  "RD-04": {
+   "doc": "CASA + TD KB",
+   "section": "Recurring deposits",
+   "label": "Missed instalments",
+   "text": "The bank may retry collection for 5 days. After 8 consecutive missed instalments the bank may close the RD (from 1 June 2026).",
+   "url": "https://www.au.bank.in/interest-rates/recurring-deposits-interest-rates"
+  },
+  "RD-05": {
+   "doc": "CASA + TD KB",
+   "section": "Recurring deposits",
+   "label": "Maturity",
+   "text": "The RD matures at the end of the contracted tenure even if instalments are unpaid.",
+   "url": "https://www.au.bank.in/interest-rates/recurring-deposits-interest-rates"
+  },
+  "HL-01": {
+   "doc": "Assets KB",
+   "section": "Home loans",
+   "label": "Types",
+   "text": "Home Purchase, Home Construction (up to 100% of construction cost), Home Improvement (up to 100% of improvement cost), Balance Transfer with top-up, Home Top Up, Land Purchase and Construction.",
+   "url": "https://www.au.bank.in/personal-banking/home-loan"
+  },
+  "HL-02": {
+   "doc": "Assets KB",
+   "section": "Home loans",
+   "label": "Eligibility (home purchase)",
+   "text": "Indian resident; minimum age 21; at loan maturity at most 65 or retirement age for salaried (whichever is earlier) and 75 for self-employed.",
+   "url": "https://www.au.bank.in/personal-banking/home-loan"
+  },
+  "HL-03": {
+   "doc": "Assets KB",
+   "section": "Home loans",
+   "label": "Tenure and amount",
+   "text": "1 to 20 years; minimum loan ₹2,00,000.",
+   "url": "https://www.au.bank.in/personal-banking/home-loan"
+  },
+  "HL-04": {
+   "doc": "Assets KB",
+   "section": "Home loans",
+   "label": "Income proof",
+   "text": "Available for formal and informal income customers.",
+   "url": "https://www.au.bank.in/personal-banking/home-loan"
+  },
+  "HL-05": {
+   "doc": "Assets KB",
+   "section": "Home loans",
+   "label": "Tax",
+   "text": "Benefits under sections 24, 80EE and 80C of the Income Tax Act.",
+   "url": "https://www.au.bank.in/personal-banking/home-loan"
+  },
+  "HL-06": {
+   "doc": "Assets KB",
+   "section": "Home loans",
+   "label": "Documents",
+   "text": "ID, age and address proof (passport, voter ID, Aadhaar, PAN, driving licence). Salaried: salary slips, bank statements or Form 16. Self-employed: ITR and/or financials for 3 years. Signed application with photo, proof of business, last 6 months' bank statements, allotment letter or sale agreement and builder payment receipts.",
+   "url": "https://www.au.bank.in/personal-banking/home-loan"
+  },
+  "HL-07": {
+   "doc": "Assets KB",
+   "section": "Home loans",
+   "label": "Repayment",
+   "text": "EMIs by standing instruction, NACH or electronic transfer. Keep enough balance 2 to 3 days before the EMI due date.",
+   "url": "https://www.au.bank.in/personal-banking/home-loan"
+  },
+  "HL-08": {
+   "doc": "Assets KB",
+   "section": "Home loans",
+   "label": "Interest rate",
+   "text": "Not published on the page. Do not quote one.",
+   "url": "https://www.au.bank.in/personal-banking/home-loan"
+  },
+  "HL-09": {
+   "doc": "Assets KB",
+   "section": "Home loans",
+   "label": "How to apply",
+   "text": "On the AU website or at a branch.",
+   "url": "https://www.au.bank.in/personal-banking/home-loan"
+  },
+  "PL-01": {
+   "doc": "Assets KB",
+   "section": "Personal loan",
+   "label": "Type",
+   "text": "Unsecured; no collateral.",
+   "url": "https://www.au.bank.in/personal-banking/personal-loan"
+  },
+  "PL-02": {
+   "doc": "Assets KB",
+   "section": "Personal loan",
+   "label": "Tenure",
+   "text": "12 to 60 months.",
+   "url": "https://www.au.bank.in/personal-banking/personal-loan"
+  },
+  "PL-03": {
+   "doc": "Assets KB",
+   "section": "Personal loan",
+   "label": "Amount",
+   "text": "Eligibility section: up to ₹15,00,000. The same page's FAQ says ₹10,00,000. The page is inconsistent, so the agent should say \"up to ₹15 lakh as per the eligibility terms\" and transfer if the customer needs certainty.",
+   "url": "https://www.au.bank.in/personal-banking/personal-loan"
+  },
+  "PL-04": {
+   "doc": "Assets KB",
+   "section": "Personal loan",
+   "label": "Age",
+   "text": "At least 21 when applying; at most 65 at loan maturity. Indian resident.",
+   "url": "https://www.au.bank.in/personal-banking/personal-loan"
+  },
+  "PL-05": {
+   "doc": "Assets KB",
+   "section": "Personal loan",
+   "label": "Processing fee",
+   "text": "Up to 4% of the approved amount, minimum ₹2,000 (minimum relaxed for AU Royale and IVY customers), plus taxes.",
+   "url": "https://www.au.bank.in/personal-banking/personal-loan"
+  },
+  "PL-06": {
+   "doc": "Assets KB",
+   "section": "Personal loan",
+   "label": "Other charges",
+   "text": "No administration or documentation charges; stamp duty as per state law; overdue interest 3% per month on the outstanding amount.",
+   "url": "https://www.au.bank.in/personal-banking/personal-loan"
+  },
+  "PL-07": {
+   "doc": "Assets KB",
+   "section": "Personal loan",
+   "label": "Foreclosure",
+   "text": "Within 12 months of the last disbursement: 5% of the outstanding balance. After 12 months: 3%.",
+   "url": "https://www.au.bank.in/personal-banking/personal-loan"
+  },
+  "PL-08": {
+   "doc": "Assets KB",
+   "section": "Personal loan",
+   "label": "Interest rate",
+   "text": "Not published on the page. Do not quote one.",
+   "url": "https://www.au.bank.in/personal-banking/personal-loan"
+  },
+  "PL-09": {
+   "doc": "Assets KB",
+   "section": "Personal loan",
+   "label": "How to apply",
+   "text": "AU 0101 app or website (details, OTP, document upload), or at a branch. Existing customers may have pre-approved offers.",
+   "url": "https://www.au.bank.in/personal-banking/personal-loan"
+  },
+  "GL-01": {
+   "doc": "Assets KB",
+   "section": "Gold loan",
+   "label": "Amount",
+   "text": "₹20,000 to ₹1,00,00,000.",
+   "url": "https://www.au.bank.in/personal-banking/gold-loan"
+  },
+  "GL-02": {
+   "doc": "Assets KB",
+   "section": "Gold loan",
+   "label": "Loan to value",
+   "text": "Up to 84% (agriculture and consumption loans).",
+   "url": "https://www.au.bank.in/personal-banking/gold-loan"
+  },
+  "GL-03": {
+   "doc": "Assets KB",
+   "section": "Gold loan",
+   "label": "Tenure",
+   "text": "6 to 36 months (FAQ).",
+   "url": "https://www.au.bank.in/personal-banking/gold-loan"
+  },
+  "GL-04": {
+   "doc": "Assets KB",
+   "section": "Gold loan",
+   "label": "Income proof",
+   "text": "Not required up to ₹10 lakh, subject to satisfactory credit history.",
+   "url": "https://www.au.bank.in/personal-banking/gold-loan"
+  },
+  "GL-05": {
+   "doc": "Assets KB",
+   "section": "Gold loan",
+   "label": "Eligibility",
+   "text": "Resident of India, aged 18 to 75, owns the jewellery, purity 18 to 22 carat.",
+   "url": "https://www.au.bank.in/personal-banking/gold-loan"
+  },
+  "GL-06": {
+   "doc": "Assets KB",
+   "section": "Gold loan",
+   "label": "Charges",
+   "text": "Processing up to ₹1,000; valuation up to ₹300; stamp duty as per state law; foreclosure within 90 days 1.5% of balance (not for floating-rate loans); GST extra.",
+   "url": "https://www.au.bank.in/personal-banking/gold-loan"
+  },
+  "GL-07": {
+   "doc": "Assets KB",
+   "section": "Gold loan",
+   "label": "Valuation",
+   "text": "Gold rate is the lower of the previous day's 22K closing price or the 30-day average 22K closing price (IBJA), reduced by the 30-day standard deviation. Stones and other non-gold parts are deducted. Eligible amount = net weight × gold rate × LTV.",
+   "url": "https://www.au.bank.in/personal-banking/gold-loan"
+  },
+  "GL-08": {
+   "doc": "Assets KB",
+   "section": "Gold loan",
+   "label": "Documents",
+   "text": "ID and address proof (Aadhaar, passport, driving licence, voter ID), PAN.",
+   "url": "https://www.au.bank.in/personal-banking/gold-loan"
+  },
+  "GL-09": {
+   "doc": "Assets KB",
+   "section": "Gold loan",
+   "label": "Interest rate",
+   "text": "Not published on the page. Do not quote one.",
+   "url": "https://www.au.bank.in/personal-banking/gold-loan"
+  },
+  "GL-10": {
+   "doc": "Assets KB",
+   "section": "Gold loan",
+   "label": "How to apply",
+   "text": "Branch, online form, 1800 1200 1200, customercare@aubank.in, or the relationship manager.",
+   "url": "https://www.au.bank.in/personal-banking/gold-loan"
+  },
+  "CL-01": {
+   "doc": "Assets KB",
+   "section": "Car loans",
+   "label": "Types",
+   "text": "Personal Car Loan and Commercial Car Loan; 2,500+ touchpoints in 500+ cities.",
+   "url": "https://www.au.bank.in/personal-banking/vehicle-loan/car-loan"
+  },
+  "CL-02": {
+   "doc": "Assets KB",
+   "section": "Car loans",
+   "label": "Details",
+   "text": "Rates, eligibility and charges were not on the hub page read. The agent should transfer to the loans team.",
+   "url": "https://www.au.bank.in/personal-banking/vehicle-loan/car-loan"
+  },
+  "LS-01": {
+   "doc": "Assets KB",
+   "section": "Existing loan servicing (for the voice agent)",
+   "label": "EMI due date",
+   "text": "EMIs are presented on the due date in the repayment schedule or sanction letter. Customers should keep enough balance 2 to 3 days before.",
+   "url": "https://www.au.bank.in/personal-banking/home-loan"
+  },
+  "LS-02": {
+   "doc": "Assets KB",
+   "section": "Existing loan servicing (for the voice agent)",
+   "label": "Customer-specific figures",
+   "text": "Loan balance, EMI amount, EMIs paid and left, and due date come only from the customer's record in core banking, never from this document.",
+   "url": "https://www.au.bank.in/personal-banking/home-loan"
+  },
+  "MF-01": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Mutual funds",
+   "label": "AU's role",
+   "text": "AMFI-registered mutual fund and SIF distributor, ARN-124591 (first registered 23 June 2017, valid to 30 June 2029). AU distributes; it does not manage the funds.",
+   "url": "https://www.au.bank.in/personal-banking/mutual-funds"
+  },
+  "MF-02": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Mutual funds",
+   "label": "Eligibility",
+   "text": "Must be KYC compliant. KYC status can be checked with CVL, NSE KRA, NDML, CAMS or Karvy KRA.",
+   "url": "https://www.au.bank.in/personal-banking/mutual-funds"
+  },
+  "MF-03": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Mutual funds",
+   "label": "Minimum investment",
+   "text": "As low as ₹100 for most funds.",
+   "url": "https://www.au.bank.in/personal-banking/mutual-funds"
+  },
+  "MF-04": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Mutual funds",
+   "label": "Liquidity and options",
+   "text": "Units can be sold on any business day at current value. Most funds offer auto-invest, withdrawal and dividend reinvestment. Funds can be chosen by market cap, theme or sector.",
+   "url": "https://www.au.bank.in/personal-banking/mutual-funds"
+  },
+  "MF-05": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Mutual funds",
+   "label": "Fund houses (41)",
+   "text": "360 One, Abakkus, Aditya Birla Sun Life, Axis, Bajaj Finserv, Bandhan, Bank of India, Baroda BNP Paribas, Canara Robeco, DSP, Edelweiss, Franklin Templeton, HDFC, Helios, HSBC, ICICI Prudential, Invesco, ITI, JM Financial, Kotak, LIC, Mahindra Manulife, Mirae Asset, Motilal Oswal, NAVI, Nippon India, Old Bridge, PGIM India, PPFAS, Quant, Quantum, Samco, SBI, Shriram, Sundaram, Tata, The Wealth Company, Trust, Union, UTI, WhiteOak Capital.",
+   "url": "https://www.au.bank.in/personal-banking/mutual-funds"
+  },
+  "MF-06": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Mutual funds",
+   "label": "Voluntary",
+   "text": "Buying any investment is voluntary and is not linked to, or a condition of, any banking product.",
+   "url": "https://www.au.bank.in/personal-banking/mutual-funds"
+  },
+  "MF-07": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Mutual funds",
+   "label": "Referral only",
+   "text": "PMS, AIFs, GIFT City funds and bonds are offered on a referral basis only.",
+   "url": "https://www.au.bank.in/personal-banking/mutual-funds"
+  },
+  "MF-08": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Mutual funds",
+   "label": "Mandatory disclaimer",
+   "text": "Mutual fund investments are subject to market risks; read all scheme-related documents carefully. The agent must say this whenever it discusses mutual funds and must not recommend a specific scheme or predict returns.",
+   "url": "https://www.au.bank.in/personal-banking/mutual-funds"
+  },
+  "MF-09": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Mutual funds",
+   "label": "Help",
+   "text": "1800 1200 1200 or customercare@aubank.in.",
+   "url": "https://www.au.bank.in/personal-banking/mutual-funds"
+  },
+  "3IN1-01": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "3-in-1 account (savings + demat + trading)",
+   "label": "What it is",
+   "text": "An AU savings account linked to a demat and trading account.",
+   "url": "https://www.au.bank.in/personal-banking/3-in-1-account"
+  },
+  "3IN1-02": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "3-in-1 account (savings + demat + trading)",
+   "label": "Interest",
+   "text": "Only the trade amount is put on temporary hold; the money stays in the savings account and earns interest until the trade is executed.",
+   "url": "https://www.au.bank.in/personal-banking/3-in-1-account"
+  },
+  "3IN1-03": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "3-in-1 account (savings + demat + trading)",
+   "label": "Charges",
+   "text": "Demat and trading account opened free of cost, with no hidden charges.",
+   "url": "https://www.au.bank.in/personal-banking/3-in-1-account"
+  },
+  "3IN1-04": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "3-in-1 account (savings + demat + trading)",
+   "label": "Features",
+   "text": "Dedicated advisor, intelligent advisory portfolio, HNI advisory desk, Research 360 app; equity, commodity, currency and E-Gold; call-and-trade during market hours.",
+   "url": "https://www.au.bank.in/personal-banking/3-in-1-account"
+  },
+  "3IN1-05": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "3-in-1 account (savings + demat + trading)",
+   "label": "How to open",
+   "text": "AU 0101 app → Wealth & Insurance → Equity Trading. Keep PAN, address proof and a photo ready. The account is created instantly.",
+   "url": "https://www.au.bank.in/personal-banking/3-in-1-account"
+  },
+  "3IN1-06": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "3-in-1 account (savings + demat + trading)",
+   "label": "Not published",
+   "text": "The partner broker was not named on the page read.",
+   "url": "https://www.au.bank.in/personal-banking/3-in-1-account"
+  },
+  "INS-01": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Insurance: how AU sells it",
+   "label": "Licence",
+   "text": "AU acts under a Corporate Agency licence with an open architecture, partnering with several life, health and general insurers.",
+   "url": "https://www.au.bank.in/personal-banking/insurance-service/our-insurance-partners"
+  },
+  "INS-02": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Insurance: how AU sells it",
+   "label": "How to buy",
+   "text": "Compare and buy in the AU 0101 app, or through the relationship manager.",
+   "url": "https://www.au.bank.in/personal-banking/insurance-service/our-insurance-partners"
+  },
+  "INS-03": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Insurance: how AU sells it",
+   "label": "Fraud warning",
+   "text": "IRDAI and its officials do not sell insurance or announce bonuses. Anyone getting such calls should file a police complaint with the details.",
+   "url": "https://www.au.bank.in/personal-banking/insurance-service/our-insurance-partners"
+  },
+  "INS-04": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Insurance: how AU sells it",
+   "label": "Agent rule",
+   "text": "The agent explains product types and partners only. Premiums, cover amounts and claims depend on the insurer and the policy, so it must transfer for quotes or claims.",
+   "url": "https://www.au.bank.in/personal-banking/insurance-service/our-insurance-partners"
+  },
+  "HI-01": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Health insurance",
+   "label": "Plan types",
+   "text": "Hospitalization, Critical Illness, Personal Accident, Top Up / Super Top Up.",
+   "url": "https://www.au.bank.in/personal-banking/health-insurance"
+  },
+  "HI-02": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Health insurance",
+   "label": "Partners",
+   "text": "Aditya Birla Health Insurance (since 3 Oct 2017), Care Health Insurance (2 Nov 2020), Star Health and Allied Insurance (6 Sep 2023).",
+   "url": "https://www.au.bank.in/personal-banking/health-insurance"
+  },
+  "HI-03": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Health insurance",
+   "label": "Things to check (from the page)",
+   "text": "Cover amount, pre- and post-hospitalisation cover, waiting periods for pre-existing diseases, network hospitals for cashless treatment, sub-limits, room rent caps and co-payment, family floater vs individual, no-claim bonus.",
+   "url": "https://www.au.bank.in/personal-banking/health-insurance"
+  },
+  "LI-01": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Life insurance",
+   "label": "Plan types",
+   "text": "Savings Plan, Investment Plan, Health Plan, Term Plan.",
+   "url": "https://www.au.bank.in/personal-banking/life-insurance"
+  },
+  "LI-02": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Life insurance",
+   "label": "Partners",
+   "text": "Generali Central Life (since 2 Apr 2018), ICICI Life (28 Dec 2020), HDFC Life (16 Dec 2022), Bajaj Life (6 Sep 2023), Kotak Mahindra Life (9 Sep 2024), Bharti AXA Life (28 Nov 2024), LIC (30 Jun 2025), SBI Life (25 Jul 2025).",
+   "url": "https://www.au.bank.in/personal-banking/life-insurance"
+  },
+  "LI-03": {
+   "doc": "MF, HI, LI and 3-in-1 KB",
+   "section": "Life insurance",
+   "label": "General insurance partners",
+   "text": "Cholamandalam MS (27 Oct 2017), TATA AIG (30 Sep 2019), ICICI Lombard (8 Nov 2022), United India (6 Sep 2024).",
+   "url": "https://www.au.bank.in/personal-banking/life-insurance"
+  },
+  "CC-01": {
+   "doc": "Credit Cards KB",
+   "section": "Credit cards: rules for every card below",
+   "label": "Eligibility",
+   "text": "Resident Indian. Primary cardholder: salaried 21 to 60 years, self-employed 25 to 65 years. Add-on cardholder: over 18. The page says these criteria are indicative and the bank may approve or decline any application.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards"
+  },
+  "CC-02": {
+   "doc": "Credit Cards KB",
+   "section": "Credit cards: rules for every card below",
+   "label": "Fees in this KB",
+   "text": "Only the joining or annual membership fee and its waiver, as shown on each card page. Interest, late payment and other charges are in the MITC and Key Fact Statement and are not in this KB, so the agent must not quote them.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards"
+  },
+  "CC-03": {
+   "doc": "Credit Cards KB",
+   "section": "Credit cards: rules for every card below",
+   "label": "Read on",
+   "text": "Card pages read on 13 December 2026. Card benefits and fees change often; re-check the page before real use.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards"
+  },
+  "VET-01": {
+   "doc": "Credit Cards KB",
+   "section": "AU Vetta Credit Card",
+   "label": "Rewards",
+   "text": "4 Reward Points per ₹100 on grocery and departmental stores; 2 per ₹100 on other retail spends; 1 per ₹100 on insurance, utility and telecom.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/vetta-credit-card"
+  },
+  "VET-02": {
+   "doc": "Credit Cards KB",
+   "section": "AU Vetta Credit Card",
+   "label": "Milestones",
+   "text": "500 bonus Reward Points on ₹50,000 retail spends in a quarter and another 1,000 on reaching ₹1 lakh in the quarter (fuel and cash withdrawal excluded); ₹1,000 worth of vouchers on ₹2.5 lakh retail spends in a year; 1,000 bonus Reward Points for a retail transaction on your birthday.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/vetta-credit-card"
+  },
+  "VET-03": {
+   "doc": "Credit Cards KB",
+   "section": "AU Vetta Credit Card",
+   "label": "Lounge access",
+   "text": "1 complimentary domestic airport lounge visit per calendar quarter; from 10 April 2026 this needs a minimum spend of ₹50,000 in a calendar quarter. 4 complimentary international airport lounge visits a year (1 per quarter) with Priority Pass; Priority Pass use within India is chargeable. 2 complimentary railway lounge visits per calendar quarter.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/vetta-credit-card"
+  },
+  "VET-04": {
+   "doc": "Credit Cards KB",
+   "section": "AU Vetta Credit Card",
+   "label": "Other benefits",
+   "text": "Air accident cover up to ₹50 lakh; 3.49% cross-currency markup; 1% fuel surcharge waiver (up to ₹100) on transactions of ₹400 to ₹5,000; global concierge; free add-on cards; zero liability on fraud after the card loss is reported.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/vetta-credit-card"
+  },
+  "VET-05": {
+   "doc": "Credit Cards KB",
+   "section": "AU Vetta Credit Card",
+   "label": "Annual fee",
+   "text": "₹2,999 plus taxes. First year waived on ₹40,000 retail spends within 90 days of card set-up; from the second year waived on ₹1,50,000 retail spends in the previous card anniversary year.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/vetta-credit-card"
+  },
+  "ALT-01": {
+   "doc": "Credit Cards KB",
+   "section": "AU Altura Credit Card",
+   "label": "Cashback",
+   "text": "2% on groceries, departmental stores and utility bill payments; 1% on other retail spends; an extra ₹50 cashback on retail spends of at least ₹10,000 in a statement cycle.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/altura-credit-card"
+  },
+  "ALT-02": {
+   "doc": "Credit Cards KB",
+   "section": "AU Altura Credit Card",
+   "label": "Lounge access",
+   "text": "8 complimentary railway lounge visits a year. No airport lounge access is listed on the page.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/altura-credit-card"
+  },
+  "ALT-03": {
+   "doc": "Credit Cards KB",
+   "section": "AU Altura Credit Card",
+   "label": "Other benefits",
+   "text": "1% fuel surcharge waiver (up to ₹100) on transactions of ₹400 to ₹5,000; free device protection plan; EMI on transactions of ₹2,000 or more with zero processing fee; free add-on cards.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/altura-credit-card"
+  },
+  "ALT-04": {
+   "doc": "Credit Cards KB",
+   "section": "AU Altura Credit Card",
+   "label": "Annual fee",
+   "text": "₹199 plus GST. First year waived on ₹10,000 retail spends within 90 days of card set-up; from the second year waived on ₹40,000 retail spends in the previous card anniversary year.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/altura-credit-card"
+  },
+  "ALTP-01": {
+   "doc": "Credit Cards KB",
+   "section": "AU Altura Plus Credit Card",
+   "label": "Cashback and rewards",
+   "text": "1.5% cashback on offline (card machine) spends, plus 1 Reward Point per ₹100 on offline spends; 2X Reward Points on online spends.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/altura-plus-credit-card"
+  },
+  "ALTP-02": {
+   "doc": "Credit Cards KB",
+   "section": "AU Altura Plus Credit Card",
+   "label": "Milestone",
+   "text": "500 bonus Reward Points on retail spends of ₹20,000 or more in a calendar month.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/altura-plus-credit-card"
+  },
+  "ALTP-03": {
+   "doc": "Credit Cards KB",
+   "section": "AU Altura Plus Credit Card",
+   "label": "Lounge access",
+   "text": "8 complimentary IRCTC railway lounge visits for you and your family. No airport lounge access is listed on the page.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/altura-plus-credit-card"
+  },
+  "ALTP-04": {
+   "doc": "Credit Cards KB",
+   "section": "AU Altura Plus Credit Card",
+   "label": "Other benefits",
+   "text": "1% fuel surcharge waiver (up to ₹100) on transactions of ₹400 to ₹5,000; free device protection plan; lifetime free add-on cards.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/altura-plus-credit-card"
+  },
+  "ALTP-05": {
+   "doc": "Credit Cards KB",
+   "section": "AU Altura Plus Credit Card",
+   "label": "Annual fee",
+   "text": "₹499 plus GST. First year waived on ₹20,000 retail spends within 90 days of card set-up; from the second year waived on ₹80,000 retail spends in the previous card anniversary year.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/altura-plus-credit-card"
+  },
+  "ZEN-01": {
+   "doc": "Credit Cards KB",
+   "section": "AU Zenith Credit Card",
+   "label": "Rewards",
+   "text": "Up to 5x Reward Points (accelerated on dining, groceries and more); 1,000 bonus Reward Points on retail spends of ₹50,000 or more in a statement cycle; 2,500 bonus Reward Points for a retail transaction on your birthday.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/zenith-credit-card"
+  },
+  "ZEN-02": {
+   "doc": "Credit Cards KB",
+   "section": "AU Zenith Credit Card",
+   "label": "Lounge access",
+   "text": "8 complimentary domestic airport lounge visits a year (2 per quarter), only after retail spends of ₹50,000 or more in the preceding calendar quarter. 8 complimentary international airport lounge visits a year (2 per quarter) with Priority Pass, issued on request; Priority Pass use within India is chargeable.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/zenith-credit-card"
+  },
+  "ZEN-03": {
+   "doc": "Credit Cards KB",
+   "section": "AU Zenith Credit Card",
+   "label": "Other benefits",
+   "text": "3.49% cross-currency markup; 24x7 global concierge on 1800 210 0298; 1% fuel surcharge waiver (up to ₹100) on transactions of ₹400 to ₹5,000; air accident cover and purchase protection (amounts not stated on the page).",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/zenith-credit-card"
+  },
+  "ZEN-04": {
+   "doc": "Credit Cards KB",
+   "section": "AU Zenith Credit Card",
+   "label": "Annual fee",
+   "text": "₹7,999 plus taxes. First year waived on ₹1,25,000 retail spends within 90 days of card set-up; from the second year waived on ₹5,00,000 retail spends in the previous card anniversary year.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/zenith-credit-card"
+  },
+  "ZENP-01": {
+   "doc": "Credit Cards KB",
+   "section": "AU Zenith+ Credit Card",
+   "label": "Card and welcome",
+   "text": "Metal card. Welcome benefit: a brand voucher worth ₹5,000 or 5,000 Reward Points; complimentary Taj Epicure Preferred membership.",
+   "url": "https://www.au.bank.in/premium-banking/credit-cards/zenith-plus-credit-card"
+  },
+  "ZENP-02": {
+   "doc": "Credit Cards KB",
+   "section": "AU Zenith+ Credit Card",
+   "label": "Rewards",
+   "text": "Up to 2 Reward Points per ₹100 on dining, travel and international spends; monthly milestone benefits (amounts not stated in the part of the page read).",
+   "url": "https://www.au.bank.in/premium-banking/credit-cards/zenith-plus-credit-card"
+  },
+  "ZENP-03": {
+   "doc": "Credit Cards KB",
+   "section": "AU Zenith+ Credit Card",
+   "label": "Lounge access",
+   "text": "16 complimentary domestic airport lounge visits a year (4 per quarter); 16 complimentary international airport lounge visits a year (4 per quarter) with Priority Pass; 4 complimentary airport meet-and-assist services a year (1 per quarter).",
+   "url": "https://www.au.bank.in/premium-banking/credit-cards/zenith-plus-credit-card"
+  },
+  "ZENP-04": {
+   "doc": "Credit Cards KB",
+   "section": "AU Zenith+ Credit Card",
+   "label": "Other benefits",
+   "text": "Zero foreign markup on international transactions; 1% fuel surcharge waiver (up to ₹1,000 per statement cycle) on transactions of ₹400 to ₹5,000; up to 16 buy-one-get-one BookMyShow tickets a year (4 per quarter, up to ₹500 off per ticket); golf games or lessons; 24x7 concierge.",
+   "url": "https://www.au.bank.in/premium-banking/credit-cards/zenith-plus-credit-card"
+  },
+  "ZENP-05": {
+   "doc": "Credit Cards KB",
+   "section": "AU Zenith+ Credit Card",
+   "label": "Annual fee",
+   "text": "Joining and annual fee ₹4,999 plus taxes; from the second year waived on ₹8 lakh net retail spends in the previous card anniversary year.",
+   "url": "https://www.au.bank.in/premium-banking/credit-cards/zenith-plus-credit-card"
+  },
+  "ZENP-06": {
+   "doc": "Credit Cards KB",
+   "section": "AU Zenith+ Credit Card",
+   "label": "Eligibility",
+   "text": "Monthly net income of ₹2.5 lakh, plus the common rules in CC-01.",
+   "url": "https://www.au.bank.in/premium-banking/credit-cards/zenith-plus-credit-card"
+  },
+  "LIT-01": {
+   "doc": "Credit Cards KB",
+   "section": "AU LIT Credit Card",
+   "label": "How it works",
+   "text": "Customisable card: choose features, pay only for the ones you use, and switch them on or off; features start at ₹49 per quarter.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/lit-credit-card"
+  },
+  "LIT-02": {
+   "doc": "Credit Cards KB",
+   "section": "AU LIT Credit Card",
+   "label": "Annual fee",
+   "text": "Lifetime free: no joining or annual fee.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/lit-credit-card"
+  },
+  "LIT-03": {
+   "doc": "Credit Cards KB",
+   "section": "AU LIT Credit Card",
+   "label": "Lounge access",
+   "text": "Airport lounge access is a paid feature at ₹399, with a maximum of 2 visits for a 90-day period.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/lit-credit-card"
+  },
+  "LIT-04": {
+   "doc": "Credit Cards KB",
+   "section": "AU LIT Credit Card",
+   "label": "Feature examples",
+   "text": "1% fuel surcharge waiver on ₹400 to ₹5,000 transactions for ₹49; extra 5% cashback on spends of at least ₹10,000 or 2% on at least ₹15,000 (milestone feature at ₹199); ZEE5 for ₹99 plus GST; Amazon Prime for ₹299 plus GST; a ₹200 Amazon Pay voucher for ₹50; up to 10x Reward Points.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/lit-credit-card"
+  },
+  "LIT-05": {
+   "doc": "Credit Cards KB",
+   "section": "AU LIT Credit Card",
+   "label": "Protection",
+   "text": "Card liability cover up to ₹1.5 lakh; credit shield up to ₹1.5 lakh.",
+   "url": "https://www.au.bank.in/personal-banking/credit-cards/lit-credit-card"
+  }
+ },
+ "rates": {
+  "fd": [
+   {
+    "tenure": "7 days to 1 month 15 days",
+    "lo": 7,
+    "hi": 45.44,
+    "general": "3.50%",
+    "senior": "4.00%",
+    "monthly_general": "–",
+    "monthly_senior": "–"
+   },
+   {
+    "tenure": "1 month 16 days to 3 months",
+    "lo": 46.44,
+    "hi": 91.31,
+    "general": "4.75%",
+    "senior": "5.25%",
+    "monthly_general": "–",
+    "monthly_senior": "–"
+   },
+   {
+    "tenure": "3 months 1 day to 6 months",
+    "lo": 92.31,
+    "hi": 182.62,
+    "general": "5.25%",
+    "senior": "5.75%",
+    "monthly_general": "5.23%",
+    "monthly_senior": "5.72%"
+   },
+   {
+    "tenure": "6 months 1 day to 12 months",
+    "lo": 183.62,
+    "hi": 365.25,
+    "general": "6.35%",
+    "senior": "6.85%",
+    "monthly_general": "6.32%",
+    "monthly_senior": "6.81%"
+   },
+   {
+    "tenure": "12 months 1 day to 15 months",
+    "lo": 366.25,
+    "hi": 456.56,
+    "general": "7.10%",
+    "senior": "7.60%",
+    "monthly_general": "7.06%",
+    "monthly_senior": "7.55%"
+   },
+   {
+    "tenure": "15 months 1 day to 18 months",
+    "lo": 457.56,
+    "hi": 547.88,
+    "general": "7.00%",
+    "senior": "7.50%",
+    "monthly_general": "6.96%",
+    "monthly_senior": "7.45%"
+   },
+   {
+    "tenure": "18 months 1 day to 24 months",
+    "lo": 548.88,
+    "hi": 730.5,
+    "general": "7.00%",
+    "senior": "7.50%",
+    "monthly_general": "6.96%",
+    "monthly_senior": "7.45%"
+   },
+   {
+    "tenure": "24 months 1 day to 30 months",
+    "lo": 731.5,
+    "hi": 913.12,
+    "general": "7.10%",
+    "senior": "7.60%",
+    "monthly_general": "7.06%",
+    "monthly_senior": "7.55%"
+   },
+   {
+    "tenure": "30 months 1 day to 36 months",
+    "lo": 914.12,
+    "hi": 1095.75,
+    "general": "7.40%",
+    "senior": "7.90%",
+    "monthly_general": "7.35%",
+    "monthly_senior": "7.85%"
+   },
+   {
+    "tenure": "36 months 1 day to 45 months",
+    "lo": 1096.75,
+    "hi": 1369.69,
+    "general": "7.00%",
+    "senior": "7.50%",
+    "monthly_general": "6.96%",
+    "monthly_senior": "7.45%"
+   },
+   {
+    "tenure": "45 months 1 day to less than 60 months",
+    "lo": 1370.69,
+    "hi": 1825.25,
+    "general": "6.75%",
+    "senior": "7.25%",
+    "monthly_general": "6.71%",
+    "monthly_senior": "7.21%"
+   },
+   {
+    "tenure": "60 months to 120 months",
+    "lo": 1826.25,
+    "hi": 3652.5,
+    "general": "6.75%",
+    "senior": "7.25%",
+    "monthly_general": "6.71%",
+    "monthly_senior": "7.21%"
+   }
+  ],
+  "fd_effective": "1 September 2026",
+  "fd_senior_effective": "10 June 2026",
+  "fd_url": "https://www.au.bank.in/interest-rates/fixed-deposit-interest-rates",
+  "rd": [
+   {
+    "tenure": "3 months",
+    "lo": 91.3125,
+    "hi": 91.3125,
+    "general": "4.75%",
+    "senior": "5.25%"
+   },
+   {
+    "tenure": "4 to 6 months",
+    "lo": 121.75,
+    "hi": 182.625,
+    "general": "5.25%",
+    "senior": "5.75%"
+   },
+   {
+    "tenure": "7 to 12 months",
+    "lo": 213.0625,
+    "hi": 365.25,
+    "general": "6.35%",
+    "senior": "6.85%"
+   },
+   {
+    "tenure": "13 to 15 months",
+    "lo": 395.6875,
+    "hi": 456.5625,
+    "general": "7.10%",
+    "senior": "7.60%"
+   },
+   {
+    "tenure": "16 to 18 months",
+    "lo": 487.0,
+    "hi": 547.875,
+    "general": "7.00%",
+    "senior": "7.50%"
+   },
+   {
+    "tenure": "19 to 24 months",
+    "lo": 578.3125,
+    "hi": 730.5,
+    "general": "7.00%",
+    "senior": "7.50%"
+   },
+   {
+    "tenure": "25 to 30 months",
+    "lo": 760.9375,
+    "hi": 913.125,
+    "general": "7.10%",
+    "senior": "7.60%"
+   },
+   {
+    "tenure": "31 to 36 months",
+    "lo": 943.5625,
+    "hi": 1095.75,
+    "general": "7.40%",
+    "senior": "7.90%"
+   },
+   {
+    "tenure": "37 to 45 months",
+    "lo": 1126.1875,
+    "hi": 1369.6875,
+    "general": "7.00%",
+    "senior": "7.50%"
+   },
+   {
+    "tenure": "46 to 59 months",
+    "lo": 1400.125,
+    "hi": 1795.8125,
+    "general": "6.75%",
+    "senior": "7.25%"
+   },
+   {
+    "tenure": "60 to 120 months",
+    "lo": 1826.25,
+    "hi": 3652.5,
+    "general": "6.75%",
+    "senior": "7.25%"
+   }
+  ],
+  "rd_effective": "1 September 2026",
+  "rd_url": "https://www.au.bank.in/interest-rates/recurring-deposits-interest-rates",
+  "sa": [
+   {
+    "slab": "Less than ₹1 lakh",
+    "rate": "2.50%"
+   },
+   {
+    "slab": "₹1 lakh to less than ₹3 lakh",
+    "rate": "2.50%"
+   },
+   {
+    "slab": "₹3 lakh to less than ₹5 lakh",
+    "rate": "2.75%"
+   },
+   {
+    "slab": "₹5 lakh to less than ₹10 lakh",
+    "rate": "3.50%"
+   },
+   {
+    "slab": "₹10 lakh to less than ₹25 crore",
+    "rate": "6.50%"
+   },
+   {
+    "slab": "₹25 crore to less than ₹100 crore",
+    "rate": "6.75%"
+   },
+   {
+    "slab": "₹100 crore to less than ₹750 crore",
+    "rate": "7.00%*"
+   },
+   {
+    "slab": "₹750 crore and above",
+    "rate": "4.00%^"
+   }
+  ],
+  "sa_effective": "1 October 2026",
+  "sa_url": "https://www.au.bank.in/interest-rates/savings-account-interest-rates"
+ }
+}

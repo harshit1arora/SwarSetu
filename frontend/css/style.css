@@ -529,3 +529,10 @@ html {scroll-padding-top:92px}
   #site-nav .mainnav>a,#site-nav .mainnav summary,.account-panel {overflow-wrap:anywhere}
   .account-inner,.account-panel form {min-width:0;max-width:100%}
 }
+.sample-customers{margin-top:1.5rem;padding-top:1rem;border-top:1px solid #a58d7955}
+body.workspace .account-inner .sample-customers h2{font-family:inherit;letter-spacing:0;font-size:1.15rem;line-height:1.3;margin:0 0 .3rem}
+.sample-note{font-size:.85rem;opacity:.8;margin:0 0 .6rem}
+.sample-list{display:grid;gap:.5rem}
+.sample-list button{text-align:left;width:100%}
+.sample-done p{margin:.2rem 0 .8rem}
+.sample-done a{display:inline-block;padding:.55rem 1rem;border-radius:999px;background:#b5541f;color:#fff;font-weight:600;text-decoration:none}

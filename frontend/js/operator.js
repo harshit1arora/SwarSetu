@@ -7,6 +7,28 @@ function describeEvent(event){
     return [d.lang,d.intent,d.risk,d.outcome,d.source].filter(Boolean).join(' · ');
   }catch{return 'Decision unavailable';}
 }
+function frictionReport(f){
+  // Built server-side from the audit log only: masked questions, prompts, teams and turn counts.
+  const box=document.createElement('details'),heading=document.createElement('summary');
+  heading.textContent='Friction report';box.append(heading);box.open=true;
+  const r=f.repeatedClarifications;
+  if(r){const line=document.createElement('p');line.textContent='Calls with 2+ failed clarifications: '+r.calls+' of '+r.of+' ('+r.share+'%)';box.append(line);}
+  const sections=[
+    ['Top unresolved questions',f.unresolved,x=>x.question+' · '+x.count],
+    ['Most repeated clarifications',f.clarifications,x=>x.prompt+' · '+x.count],
+    ['Transfers by team',f.transfers,x=>x.team+' · '+x.count],
+    ['Transfer reasons',f.transferReasons,x=>x.reason+' · '+x.count],
+    ['Average turns per journey',f.journeys,x=>x.journey+' · '+x.averageTurns+' turns · '+x.calls+' calls']
+  ];
+  for(const [title,rows,text] of sections){
+    const h=document.createElement('h3'),list=document.createElement('ol');
+    h.textContent=title;
+    for(const row of rows||[]){const li=document.createElement('li');li.textContent=text(row);list.append(li);}
+    if(!(rows||[]).length){const li=document.createElement('li');li.textContent='None yet';list.append(li);}
+    box.append(h,list);
+  }
+  return box;
+}
 async function load(action='inbox',values={}){
   const credential=key;
   const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,...values})});
@@ -15,7 +37,7 @@ async function load(action='inbox',values={}){
   if(!res.ok)throw Error(data.error);
   get('unlock').hidden=true; get('queue').hidden=false;
   get('message').textContent=data.cases.length?'':'No cases yet.';
-  const next=JSON.stringify([data.cases,data.interactions]);
+  const next=JSON.stringify([data.cases,data.interactions,data.friction]);
   if(next===signature)return;
   signature=next;
   get('cases').replaceChildren();
@@ -42,6 +64,7 @@ async function load(action='inbox',values={}){
     tile.append(label,count);panel.append(tile);
   }
   get('cases').append(panel);
+  if(data.friction)get('cases').append(frictionReport(data.friction));
   const calls=document.createElement('details'),heading=document.createElement('summary');
   heading.textContent='Recent interaction records';calls.append(heading);
   for(const item of data.interactions||[]){
@@ -59,8 +82,9 @@ async function load(action='inbox',values={}){
     const card=document.createElement('article'),title=document.createElement('h2'),info=document.createElement('p');
     title.textContent=item.ref;
     const language=SWAR_LANGUAGES[item.language]?.name || item.language;
-    info.textContent=[language,item.issue,item.stage,'Card request: '+item.state,item.last4&&'Ending '+item.last4,item.receipt&&'Receipt '+item.receipt].filter(Boolean).join(' · ');
+    info.textContent=[language,item.team&&item.team+' team',item.issue,item.stage,'Card request: '+item.state,item.last4&&'Ending '+item.last4,item.receipt&&'Receipt '+item.receipt].filter(Boolean).join(' · ');
     card.append(title,info);
+    if(item.summary){const context=document.createElement('p');context.className='case-summary';context.textContent=item.summary;card.append(context);}
     const trace=document.createElement('details'),summary=document.createElement('summary');
     summary.textContent='Interaction evidence · '+item.clarifications+' clarifications';
     trace.append(summary);

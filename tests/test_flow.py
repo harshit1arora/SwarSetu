@@ -8,6 +8,8 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 import server
+from contextlib import closing
+from backend import storage
 
 class Workflow(unittest.TestCase):
     @classmethod
@@ -17,10 +19,11 @@ class Workflow(unittest.TestCase):
         server.init()
         cls.http=server.ThreadingHTTPServer(('127.0.0.1',0),server.Handler)
         threading.Thread(target=cls.http.serve_forever,daemon=True).start()
-        request=Request(f'http://127.0.0.1:{cls.http.server_port}/api/account/signup',
-                        json.dumps({'name':'sandbox-tester','password':'isolated-test-password'}).encode(),
-                        {'Content-Type':'application/json'})
-        with urlopen(request) as res:cls.cookie=res.headers['Set-Cookie'].split(';')[0]
+        # Dataset modes have no free sign-up, so create the test login directly.
+        with closing(storage.connect(server.DB)) as db,db:
+            storage.begin_write(db)
+            server.create_user(db,'sandbox-tester','isolated-test-password')
+            cls.cookie=server.issue_session(db,'sandbox-tester','')[1].split(';')[0]
     @classmethod
     def tearDownClass(cls):
         cls.http.shutdown()

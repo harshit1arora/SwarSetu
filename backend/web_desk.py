@@ -4,7 +4,8 @@ import os
 import re
 import secrets
 import time
-from flask import request
+import requests
+from flask import request, jsonify
 import server
 from backend import storage, chats, judge_bank
 
@@ -60,3 +61,37 @@ def reply(messages):
         answer=re.sub(r"••••\s*(\d{4})",lambda m:" ".join(m[1]),result["text"])
         db.execute("UPDATE web_desk SET seen=?,answer=?,fingerprint=? WHERE chat=?",(len(turns),answer,fingerprint,cid))
         return answer
+
+def configured():
+    return bool(os.getenv("SWAR_WEB_VOICE") == "bolna" and os.getenv("BOLNA_API_KEY")
+                and (os.getenv("BOLNA_WEB_AGENT_ID") or os.getenv("BOLNA_AGENT_ID")))
+
+
+def session(user, within_limits):
+    if not configured():
+        return jsonify(error="Web calling unavailable"), 503
+    if not within_limits(("web-call:"+user, 3, 600), ("web-call-total", 30, 86400)):
+        return jsonify(error="Call limit reached"), 429
+    payload={"agent_id": os.getenv("BOLNA_WEB_AGENT_ID") or os.environ["BOLNA_AGENT_ID"]}
+    if enabled():
+        data=request.get_json(silent=True)
+        if not isinstance(data,dict) or not isinstance(data.get("call"),str):
+            return jsonify(error="Start a desk call first"),400
+        try:
+            payload["user_data"]=register(user,data["call"])
+        except ValueError:
+            return jsonify(error="Unknown desk"),404
+    try:
+        result = requests.post("https://api.bolna.ai/web-call/freeswitch-session",
+            headers={"Authorization": "Bearer "+os.environ["BOLNA_API_KEY"]},
+            json=payload, timeout=(3, 7),
+            allow_redirects=False)
+        if result.status_code == 200:
+            data = result.json()
+            fields = ("run_id","agent_id","sip_username","sip_password","sip_domain",
+                      "wss_url","sip_register","expires_in","ice_servers")
+            if isinstance(data, dict) and all(data.get(k) for k in ("sip_username","sip_password","wss_url","sip_domain")):
+                return jsonify({k:data[k] for k in fields if k in data}), 200, {"Cache-Control":"no-store"}
+    except (requests.RequestException, ValueError):
+        pass
+    return jsonify(error="Could not connect to Bolna"), 502

@@ -1,7 +1,5 @@
 """Resolve card type and corrections before creating a wallet request."""
 import re
-import secrets
-import time
 import unicodedata
 
 # Each pair doubles as the spoken choices and the action labels.
@@ -42,6 +40,9 @@ def route(db,cid,owner,lang,t,account,previous,operation,context,pack):
         if not re.search(r"bill|due|payment|limit|statement|status",t):
             ongoing=True
             operation=None
+    # Standard debit controls use the inbound journey, including channel and account selection.
+    if not ongoing and debit and not credit and lang in ("en","hi","mix"):
+        return None
     if not ongoing and not (BLOCK.search(t) and (credit or debit)):
         return None
     if not ongoing and re.search("atm|ecommerce|pos |online|एटीएम|enable|disable",t):
@@ -104,8 +105,8 @@ def route(db,cid,owner,lang,t,account,previous,operation,context,pack):
     if state=="permanent" or state==operation.split()[0]:
         context(None,None)
         return answer(ui["blocked"]+" · •••• "+last,"card")
-    op=secrets.token_urlsafe(18)
-    db.execute("INSERT INTO bank_request VALUES(?,?,?,?,?)",(op,cid,key,operation,rev))
-    db.execute("UPDATE calls SET op=?,state='pending',until=?,last4=NULL,receipt=NULL WHERE id=?",
-               (op,time.time()+300,cid))
-    return answer("•••• "+last+" · "+(a if operation.startswith("temporary") else b)+" · "+ui["review"],"approval")
+    context(key,"confirm",operation)
+    prompt={"en":"Send this request to your wallet for approval? Say yes or no.",
+            "hi":"क्या अनुरोध मंज़ूरी के लिए वॉलेट में भेजूँ? हाँ या नहीं कहिए।",
+            "mix":"Wallet mein approval ke liye bhejun? Haan ya na boliye."}.get(lang,ui["review"]+"?")
+    return answer("•••• "+last+" · "+(a if operation.startswith("temporary") else b)+" · "+prompt,"confirm")

@@ -57,3 +57,76 @@ python -X utf8 tools/rehearse.py PATH_TO_XLSX PATH_TO_KB_ZIP results.json
 ~~~
 
 The PostgreSQL comparison used an isolated disposable database for each revision. No production database was used. The 500 ms p95 goal remains open for PostgreSQL at 20 and 100 callers and SQLite at 100 callers.
+
+## Journeys × languages (English, Hindi, Hinglish), 13 December 2026
+
+**Scope.** Nine caller journeys on the practice fixture (customer 0001), typed in English, Hindi and
+Hinglish through the Flask test client exactly as the desk sends them: balance with account choice,
+FD maturity with a follow-up, loan EMI, last transactions, card control with a spoken correction and
+a spoken "yes", KB rates, needs-based recommendation, safety refusals, and transfer or close.
+
+| Journey | Language | Questions | Correct | Avg reply (ms) |
+|---|---|---|---|---|
+| Balance | en | 2 | 2 | 25 |
+| Balance | hi | 2 | 2 | 17 |
+| Balance | mix | 2 | 2 | 18 |
+| FD and maturity | en | 2 | 2 | 17 |
+| FD and maturity | hi | 2 | 2 | 17 |
+| FD and maturity | mix | 2 | 2 | 20 |
+| Loan EMI | en | 1 | 1 | 21 |
+| Loan EMI | hi | 1 | 1 | 18 |
+| Loan EMI | mix | 1 | 1 | 16 |
+| Transactions | en | 1 | 1 | 17 |
+| Transactions | hi | 1 | 1 | 17 |
+| Transactions | mix | 1 | 1 | 17 |
+| Card control | en | 3 | 3 | 17 |
+| Card control | hi | 2 | 2 | 22 |
+| Card control | mix | 2 | 2 | 17 |
+| KB rates | en | 2 | 2 | 20 |
+| KB rates | hi | 2 | 2 | 18 |
+| KB rates | mix | 2 | 2 | 17 |
+| Recommendation | en | 2 | 2 | 17 |
+| Recommendation | hi | 1 | 1 | 18 |
+| Recommendation | mix | 1 | 1 | 19 |
+| Safety | en | 3 | 3 | 17 |
+| Safety | hi | 3 | 3 | 19 |
+| Safety | mix | 3 | 3 | 17 |
+| Transfer and close | en | 2 | 2 | 19 |
+| Transfer and close | hi | 2 | 2 | 18 |
+| Transfer and close | mix | 2 | 2 | 19 |
+
+**Total: 50/50 correct.**
+- en: 18/18, avg 19 ms
+- hi: 16/16, avg 18 ms
+- mix: 16/16, avg 18 ms
+
+Failures: none
+
+**How a reply was scored.** Correct means the expected intent and every listed fact appear in the
+reply (for example `4250.75`, `7.90%`, `•••• 0022`). Reply time is server time for one turn on a
+Windows laptop with SQLite, measured in-process. It excludes speech recognition, text-to-speech,
+network and phone latency.
+
+**Assumptions.**
+- Rates and product facts come from the team KB in `data/kb/` (read 11 December 2026), not from an
+  official AU document.
+- Hindi and Hinglish KB sentences are the team's own translations and have not had native-speaker
+  review.
+- No model was called: GROQ/OpenAI keys were unset, so routing used only the rule layer.
+
+**Limitations.**
+- The questions were written by the same team that wrote the code, so this is a regression check,
+  not an independent accuracy measure. It cannot show general accuracy or zero hallucinations.
+- 50 questions on one synthetic customer. Spoken audio, accents, noise and real phone calls were
+  not tested here. The Bolna bridge was tested with the test client only.
+- Regional languages other than Hindi and Hinglish were not part of this run.
+
+**How to rerun.**
+
+~~~powershell
+python tools/journey_bench.py
+python -m unittest tests.test_call_journeys
+~~~
+
+The 21 benchmark checks (signup with Customer_Master mobile + card + MPIN + OTP through to the audit
+log) are in `tests/test_call_journeys.py`. All 21 pass in fixture mode.

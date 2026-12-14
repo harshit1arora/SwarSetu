@@ -31,9 +31,9 @@ def channel(text, lang):
         return "ecommerce"
     if (WORDS[lang][2] in text or "ஆன்லைன்" in text) and re.search(r"card|कार्ड|கார்ட|കാർഡ|কার্ড|কাৰ্ড|କାର୍ଡ|ખરીદી|खरेदी|கொள்முதல்|కొనుగోలు|ಖರೀದಿ|വാങ്ങൽ|কেনাকাটা|ਖਰੀਦ|বজাৰ|କିଣା",text):
         return "ecommerce"
-    if re.search(r"\bpos\b|shop terminal|in.store payment|point of sale",text):
+    if re.search(r"\bpos\b|shop terminal|in.store payment|point of sale|card machine|swip(?:e|ing) machine|swipe payments?|दुकान पर (?:कार्ड|पेमेंट)|कार्ड मशीन",text):
         return "pos"
-    if re.search(r"\batm\b|एटीएम",text) and not re.search(r"pin|पिन",text):
+    if re.search(r"\batm\b|एटीएम|cash withdrawals?|withdraw(?:ing)? cash|cash nikal|nakad nikal|पैसे निकाल|नकद निकासी|कैश निकाल",text) and not re.search(r"pin|पिन",text):
         return "atm"
 
 
@@ -44,10 +44,14 @@ def normalize(text, lang):
     if re.search(r"how much (?:is |do i have )?available|ബാലൻസ്",text) and not re.search(r"credit|limit|loan|transfer|send|fd|payment",text):
         return text+" balance"
     product = channel(text,lang)
-    if product and not re.search(r"block|freeze|lost|चोरी|ब्लॉक", text):
-        if re.search(r"\b(enable|disable|turn on|turn off|switch on|switch off)\b|(?:चालू|बंद) कर|(?:chalu|band) kar",text) and not re.search(r"how|कैसे|kaise|not |don't|मत |mat ",text):
-            action = "disable" if re.search("disable|off|बंद|band",text) else "enable"
-            return f"{action} {product} " + text
+    # A named card channel (online, shop, ATM) is a channel switch, never a card block, even when the
+    # caller says "block" or "stop". Only a lost or stolen card starts a block.
+    if product and not re.search(r"lost|stolen|kho gaya|चोरी|खो गया", text):
+        off = r"\b(?:disable|turn(?:ed)? off|switch off|stop|block|freeze|deactivate|pause|band)\b|बंद|रोक|ब्लॉक"
+        on = r"\b(?:enable|turn(?:ed)? on|switch on|allow|activate|start|resume|unblock|chalu|shuru)\b|चालू|शुरू"
+        if (re.search(off,text) or re.search(on,text)) and not re.search(r"how|कैसे|kaise|not |don't|मत |mat |\b(?:is|are) (?:it |my )?",text):
+            action = "disable" if re.search(off,text) and not re.search(r"\bunblock\b",text) else "enable"
+            return f"{action} {product} " + re.sub(r"\b(?:un)?(?:block|freeze)\b|ब्लॉक","",text)
         if re.search(r"enabled|disabled|working|active|status|is |can i|chalu|चालू|[?？]",text):
             return "card status " + re.sub(r"enabled|disabled","",text)
     if re.search(r"which debit card|what (?:type|kind).*card|card (?:variant|type)|card.*working|debit card.*active|card.*(?:chalu|chal raha)|कार्ड.*चालू",text):

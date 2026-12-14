@@ -153,6 +153,7 @@
   const script = demo.querySelector('.demo-script');
   const caller = demo.querySelector('#demo-caller');
   const reply = demo.querySelector('#demo-reply');
+  const source = demo.querySelector('#demo-source');
   const caseTabs = [...demo.querySelectorAll('[role=tab]')];
   let demoIndex = 0, autoplay = motion, demoVisible = false, demoTimer = 0, swapTimer = 0;
 
@@ -173,6 +174,10 @@
     const apply = () => {
       setText(caller, t('q' + tab.dataset.case));
       setText(reply, t('a' + tab.dataset.case));
+      // Knowledge-base answers show where the figure comes from (e.g. KB4 · RATES-FD).
+      const cite = t('s' + tab.dataset.case);
+      source.textContent = cite;
+      source.hidden = !cite;
       script.classList.remove('is-out');
     };
     clearTimeout(swapTimer);

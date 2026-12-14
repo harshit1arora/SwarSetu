@@ -9,7 +9,6 @@
     <p class="hero-lede" data-i18n="heroLede" data-reveal style="--d:1">Ask about a balance or block a lost demo card, just by speaking, in 13 Indian languages.</p>
     <div class="hero-actions" data-reveal style="--d:2">
       <a class="btn-primary" id="browser-talk" href="/desk">Talk to SwarSetu</a>
-      <button class="phone-choice" id="callback" type="button">Request a call</button>
       <button class="phone-choice" id="inbound" type="button">Call us directly</button>
     </div>
   </div>
@@ -56,7 +55,8 @@
   <div class="demo-body" data-reveal style="--d:2">
     <div class="demo-script" id="demo-panel" role="tabpanel" aria-labelledby="uc-lost" aria-live="polite">
       <p class="demo-line"><span class="demo-who" data-i18n="demoYou">You</span><span class="demo-text" id="demo-caller">I lost my debit card.</span></p>
-      <p class="demo-line demo-reply"><span class="demo-who">SwarSetu</span><span class="demo-text" id="demo-reply">I can help. Open your wallet, pick the card and confirm the block.</span></p>
+      <p class="demo-line demo-reply"><span class="demo-who">SwarSetu</span><span class="demo-text" id="demo-reply">Should the debit card block be temporary or permanent? I’ll read the change back, and it only happens after you say yes and approve it in your wallet with your MPIN.</span></p>
+      <p class="demo-source" id="demo-source" hidden></p>
     </div>
     <button type="button" class="demo-next" data-i18n="demoNext">Next example</button>
   </div>
@@ -78,13 +78,13 @@
           <p class="ex-label">हिन्दी · Card block</p>
         </article>
         <article class="ex-card" data-line="exBalance" data-topic="topicBalance" style="--r:2.5deg;--tone:var(--tone-2)">
-          <div class="ex-visual" aria-hidden="true"><p class="ex-count" data-to="48250">₹48,250</p></div>
+          <div class="ex-visual" aria-hidden="true"><p class="ex-count" data-to="107559">₹1,07,559</p></div>
           <p class="ex-line" lang="en">What’s my available balance?</p>
           <p class="ex-label">English · Balance</p>
         </article>
         <article class="ex-card" data-line="exEmi" data-topic="topicEmi" style="--r:-1.5deg;--tone:var(--tone-3)">
           <div class="ex-visual ex-ring" aria-hidden="true">
-            <svg viewBox="0 0 120 120"><circle class="rg-track" cx="60" cy="60" r="44"/><circle class="rg-fill" cx="60" cy="60" r="44" pathLength="100" transform="rotate(-90 60 60)"/><text x="60" y="67">9/12</text></svg>
+            <svg viewBox="0 0 120 120"><circle class="rg-track" cx="60" cy="60" r="44"/><circle class="rg-fill" cx="60" cy="60" r="44" pathLength="100" transform="rotate(-90 60 60)"/><text x="60" y="67">30/180</text></svg>
           </div>
           <p class="ex-line" lang="ta">என் அடுத்த EMI எவ்வளவு?</p>
           <p class="ex-label">தமிழ் · EMI</p>
@@ -173,26 +173,10 @@
   </div>
 </footer>
 <dialog id="phone-sheet" aria-labelledby="phone-title">
-  <h2 id="phone-title">Request a call</h2>
+  <h2 id="phone-title">Call us directly</h2>
   <p id="phone-notice" role="status"></p>
   <a id="ai-inbound" class="btn-primary" hidden></a>
-  <form id="phone-form" hidden>
-    <label>Verified mobile number<input type="tel" name="phone" autocomplete="tel" required pattern="[+]91[6-9][0-9]{9}" placeholder="+91XXXXXXXXXX"></label>
-    <label>Preferred language<select id="phone-lang"></select></label>
-    <p>Demo calls use Bolna and may be recorded. Use synthetic data only. Never say a PIN or SMS code.</p>
-    <button class="btn-primary" id="phone-submit"></button>
-  </form>
-  <div id="phone-live" hidden>
-    <a id="dial-number" class="btn-primary" hidden></a>
-    <output id="pair-code"></output>
-    <button id="link-confirm" hidden>Confirm my call</button>
-    <a id="review-phone" target="_blank" rel="noopener" hidden>Review in wallet ↗</a>
-    <ol id="phone-feed"></ol>
-  </div>
-  <a id="phone-login" hidden>Sign in to continue</a>
-  <p id="bank-support" hidden>AU Bank customer care · Separate toll-free line in India<br>
-    <a class="btn-primary" href="tel:180012001200">1800 1200 1200</a>
-  </p>
+  <p id="phone-rules" hidden></p>
   <a href="/desk" id="phone-browser">Use browser instead</a>
   <button class="phone-choice" id="phone-close">Close</button>
 </dialog>
