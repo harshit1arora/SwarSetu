@@ -164,6 +164,18 @@ def send_link(phone, url):
         return False
 
 
+NEXT_STEP = re.compile(
+    r"(?:what now|what next|what (?:do|should|can) i do(?: now| next)?|how do i block it|"
+    r"अब क्या(?: करूँ| करूं| करना है)?|आगे क्या|ab kya(?: karu| karun| karoon)?|phir kya)[?!.। ]*", re.I)
+
+
+def public_turn(turns, lang, known):
+    # Carry only a public lost-card topic across adjacent turns, never a card ID or an approval.
+    if len(turns) > 1 and NEXT_STEP.fullmatch(turns[-1].strip()) and LOST.search(turns[-2].casefold()):
+        return general_reply("lost card", lang, known)
+    return general_reply(turns[-1], lang, known)
+
+
 def general_reply(text, lang, known):
     """What an unverified caller may hear: KB answers, a safety warning, or a prompt to verify."""
     if re.search(r"(?<!\d)(?:\d[ -]?){4,}|otp|mpin|\bpin\b|password|cvv|ओटीपी|पिन|पासवर्ड", text, re.I):
@@ -221,7 +233,7 @@ def turn(db, row, turns, system):
         return say("goodbye", lang), True
     if row["candidate"] and LINK_REQUEST.search(text):
         return prefix + link(db, row, variable(system, "SWAR_FROM"), lang), False
-    return prefix + general_reply(text, lang, bool(row["candidate"]))["text"], False
+    return prefix + public_turn(turns, lang, bool(row["candidate"]))["text"], False
 
 
 def link(db, row, from_number, lang):
@@ -254,7 +266,7 @@ def phone_turn(messages):
         lang = phone_lang(language.detect(turns[-1]) or "en")
         if DTMF.match(turns[-1]):
             return say("general_only", lang), False
-        return general_reply(turns[-1], lang, False)["text"], False
+        return public_turn(turns, lang, False)["text"], False
     call_hash = step_up.digest("bolna:" + call_id)
     with closing(storage.connect(server.DB)) as db, db:
         storage.begin_write(db)

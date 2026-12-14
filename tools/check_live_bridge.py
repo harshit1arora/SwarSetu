@@ -1,5 +1,6 @@
 """Bounded, no-dial production bridge smoke check. Never send customer data."""
 import os
+import re
 import argparse
 import json
 import math
@@ -15,9 +16,16 @@ CASES = [
     ("hi", ["मेरा कार्ड खो गया"], "ब्लॉक"),
     ("en", ["my balance"], "register"),
     ("hi", ["मेरा बैलेंस"], "रजिस्टर"),
-    ("en", ["lost my card", "what now"], "AU"),
-    ("hi", ["कार्ड खो गया", "अब क्या"], "एयू"),
+    ("en", ["lost my card", "what now"], "block"),
+    ("hi", ["कार्ड खो गया", "अब क्या"], "ब्लॉक"),
 ]
+
+
+def valid_reply(reply, marker):
+    # Only the published app name can contain digits. Reject amounts and other numeric disclosures.
+    if marker in ("block", "ब्लॉक"):
+        reply = re.sub(r"(?<!\w)(?:AU|एयू) 0101 (?=app\b|ऐप)", "", reply, flags=re.I)
+    return marker.casefold() in reply.casefold() and not any(c.isdigit() or c == "₹" for c in reply)
 
 
 def main():
@@ -49,7 +57,7 @@ def main():
             response = session.post(URL, headers=auth, json={"messages":messages},
                                      timeout=(5,20), allow_redirects=False)
             reply = response.json()["choices"][0]["message"]["content"]
-            ok = response.status_code == 200 and marker in reply.lower() and not any(c.isdigit() for c in reply)
+            ok = response.status_code == 200 and valid_reply(reply, marker)
         except (requests.RequestException, ValueError, KeyError, IndexError, TypeError):
             ok = False
         session.close()
