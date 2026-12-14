@@ -27,7 +27,14 @@ def data():
 @lru_cache(maxsize=None)
 def pack(lang):
     path = ROOT / 'i18n' / f'{lang}.json'
-    return json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+    base = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+    # Credit-card (KB5) and account-opening wording lives in one extra file, merged per language.
+    extra = json.loads((ROOT / 'cards_i18n.json').read_text(encoding='utf-8')).get(lang, {})
+    words = base.setdefault('words', {})
+    for concept, cues in extra.get('words', {}).items():
+        words[concept] = list(words.get(concept, [])) + cues
+    base.setdefault('spoken', {}).update(extra.get('spoken', {}))
+    return base
 
 # English (and romanized) cues. They apply in every language because callers
 # often use English banking words whatever language they speak.
@@ -40,10 +47,18 @@ EN = {
     'pl': r'personal loan', 'hl': r'home loan|housing loan|ghar ke liye loan', 'gl': r'gold loan|sone par loan', 'cl': r'car loan|vehicle loan|gaadi',
     'mf': r'mutual fund|\bsip\b', 'demat': r'3[- ]in[- ]1|three in one|demat|trading account',
     'health': r'health insurance|mediclaim', 'life': r'life insurance|term plan|term insurance',
-    'eligib': r'eligib|\bage\b|umar|kaun le sakta', 'fee': r'\bfees?\b|charge|processing', 'foreclose': r'foreclos|prepay|pre-?close|close early|jaldi band',
+    'eligib': r'eligib|\bage\b|umar|kaun le sakta|who can (?:get|apply|have|take)|qualif', 'fee': r'\bfees?\b|charge|processing|lifetime free|annual|joining', 'foreclose': r'foreclos|prepay|pre-?close|close early|jaldi band',
     'docs': r'document|papers?|kaagaz|kagaz', 'tenure': r'tenure|how long|kitne saal', 'amount': r'how much|amount|maximum|kitna loan',
     'bsbda': r'bsbda|basic saving', 'vikaas': r'vikaa?s', 'digital': r'digital', 'value': r'\bvalue\b', 'platinum': r'platinum', 'royale': r'royale',
     'year': r'years?|yrs?|saal\b|sal\b', 'month': r'months?|mahine|mahina', 'day': r'days?|din\b',
+    # Credit cards (KB5)
+    'cc': r'credit ?cards?|\bcc\b', 'zenp': r'zenith ?(?:\+|plus)', 'zen': r'zenith', 'altp': r'altura ?(?:\+|plus)',
+    'alt': r'altura', 'vet': r'vetta', 'lit': r'\blit\b',
+    'reward': r'reward|points?\b|cash ?back', 'milestone': r'milestone|bonus|birthday',
+    'benefit': r'benefit|feature|fuel|mark-?up|forex|foreign|concierge|insurance|cover\b|offers?\b|perks?|fayd|faayd',
+    'welcome': r'welcome|metal', 'protect': r'liability|credit shield|protection', 'howworks': r'how (?:does|do) .{0,20}work|customi|kaise kaam',
+    'charges': r'interest rate|late (?:payment )?(?:fee|charge)|finance charge|mitc|key fact',
+    'open': r'open(?:ing)? (?:an? |a new |my |new )?(?:\w+ )?(?:savings )?account|account (?:kaise )?khol|khata khol|naya khata',
 }
 NUMBERS = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'ten': 10, 'ek': 1, 'do': 2, 'teen': 3, 'paanch': 5, 'panch': 5}
 
@@ -71,7 +86,7 @@ def _contains(text, word):
 
 def has(text, concept, lang):
     if re.search(EN[concept], text): return True
-    return any(_contains(text, w.casefold()) for w in pack(lang).get('words', {}).get(concept, ()))
+    return any(_contains(text, plain(w)) for w in pack(lang).get('words', {}).get(concept, ()))
 
 def tenure_days(text, lang='en'):
     """Return a tenure in days if the caller named one, such as '2 years' or '18 months'."""
@@ -159,9 +174,51 @@ LOAN_ASPECTS = {  # aspect -> fact suffixes per loan
 }
 LOAN_SUMMARY = {'hl': ['HL-01', 'HL-03'], 'pl': ['PL-01', 'PL-02', 'PL-03'], 'gl': ['GL-01', 'GL-02', 'GL-03'], 'cl': ['CL-01', 'CL-02']}
 
+CARDS = ('zenp', 'zen', 'altp', 'alt', 'vet', 'lit')  # longest names first: "Zenith+" before "Zenith"
+CARD_ASPECTS = {  # aspect -> fact per card
+    'eligib': dict(zenp=['ZENP-06', 'CC-01'], zen=['CC-01'], altp=['CC-01'], alt=['CC-01'], vet=['CC-01'], lit=['CC-01']),
+    'lounge': dict(zenp=['ZENP-03'], zen=['ZEN-02'], altp=['ALTP-03'], alt=['ALT-02'], vet=['VET-03'], lit=['LIT-03']),
+    'welcome': dict(zenp=['ZENP-01']),
+    'milestone': dict(zenp=['ZENP-02'], zen=['ZEN-01'], altp=['ALTP-02'], alt=['ALT-01'], vet=['VET-02'], lit=['LIT-04']),
+    'reward': dict(zenp=['ZENP-02'], zen=['ZEN-01'], altp=['ALTP-01'], alt=['ALT-01'], vet=['VET-01'], lit=['LIT-04']),
+    'protect': dict(lit=['LIT-05'], vet=['VET-04'], zen=['ZEN-03'], alt=['ALT-03'], altp=['ALTP-04'], zenp=['ZENP-04']),
+    'benefit': dict(zenp=['ZENP-04'], zen=['ZEN-03'], altp=['ALTP-04'], alt=['ALT-03'], vet=['VET-04'], lit=['LIT-04']),
+    'fee': dict(zenp=['ZENP-05'], zen=['ZEN-04'], altp=['ALTP-05'], alt=['ALT-04'], vet=['VET-05'], lit=['LIT-02']),
+    'howworks': dict(lit=['LIT-01']),
+}
+CARD_SUMMARY = dict(zenp=['ZENP-01', 'ZENP-05'], zen=['ZEN-01', 'ZEN-04'], altp=['ALTP-01', 'ALTP-05'],
+                    alt=['ALT-01', 'ALT-04'], vet=['VET-01', 'VET-05'], lit=['LIT-01', 'LIT-02'])
+ACCOUNT_DOCS = [('digital', 'DIG-02'), ('value', 'VAL-05'), ('royale', 'ROY-06'), ('bsbda', 'BSBDA-07'), ('vikaas', 'VIK-05')]
+
+
+def _card_facts(text, lang):
+    """KB5 credit-card questions. Interest and late charges are not in the KB and are never quoted."""
+    h = lambda c: has(text, c, lang)
+    card = next((c for c in CARDS if h(c)), None)
+    if not card and not h('cc'):
+        return None
+    if h('charges'):
+        return ['CC-02']
+    if card:
+        for aspect, ids in CARD_ASPECTS.items():
+            if h(aspect) and card in ids:
+                return ids[card]
+        return CARD_SUMMARY[card]
+    if h('eligib') or h('docs'): return ['CC-01']
+    if h('lounge'): return ['CC-LOUNGE']
+    if h('fee'): return ['CC-FEES']
+    return ['CC-LIST']
+
+
 def _topic_facts(text, lang):
     """Return the fact IDs a non-rate product question asks about, or None."""
     h = lambda c: has(text, c, lang)
+    cards = _card_facts(text, lang)
+    if cards: return cards
+    if (h('docs') or h('open')) and not any(h(loan) for loan in LOANS + ['loan', 'fd', 'rd', 'mf', 'demat']):
+        named = [fid for name, fid in ACCOUNT_DOCS if h(name)]
+        if named: return named
+        return ['SA-06', 'SA-04'] if h('docs') else ['SA-04', 'SA-06']
     if h('minbal'):
         named = [fid for name, fid in ACCOUNTS if h(name)]
         if named: return named
@@ -236,11 +293,58 @@ SPOKEN = {
  'INS-04': 'For premiums, cover or claims, I\'ll need to connect you to the insurance team.',
  'LI-01': 'AU offers savings, investment, health and term life insurance plans.',
  'LI-02': 'Its life insurance partners include LIC, SBI Life, HDFC Life, ICICI Life, Kotak Mahindra Life, Bajaj Life, Bharti AXA Life and Generali Central Life.',
+ # Account opening (KB1)
+ 'SA-04': 'To open a savings account, keep your PAN and Aadhaar ready, fill in your details and fund the account. You can open it in the AU 0101 app, NetBanking, Video Banking or at a branch.',
+ 'SA-06': 'For KYC you need identity and address proof, such as Aadhaar, passport, voter ID, driving licence, an NREGA job card or an NPR letter. Income or employment proof is also required.',
+ 'DIG-02': 'The Digital Savings Account opens instantly and paperless through Video Banking with your Aadhaar and PAN. Keep the original PAN, a blank paper and a blue or black pen ready.',
+ 'VAL-05': 'For the Value account you need Aadhaar, passport, driving licence, voter ID or an NPR letter.',
+ 'ROY-06': 'For the Royale account you need the application form, a recent colour photo, KYC such as passport, voter ID or Aadhaar, and address proof such as a driving licence or utility bill.',
+ 'BSBDA-07': 'To open a BSBDA, visit a branch with your KYC documents and passport-size photographs.',
+ 'VIK-05': 'The Vikaas account can be opened at any AU branch.',
+ # Credit cards (KB5). Each sentence restates its fact only.
+ 'CC-01': 'To get an AU credit card you must be a resident Indian: salaried 21 to 60 years old, or self-employed 25 to 65. Add-on cardholders must be over 18. The bank decides on each application.',
+ 'CC-02': "Interest and late payment charges aren't in my approved knowledge base; they are in the card's MITC and Key Fact Statement, so I won't quote them. I can connect you to the cards team.",
+ 'CC-03': 'These card details were read from AU pages on 13 December 2026 and can change.',
+ 'CC-LIST': "AU's credit cards in my knowledge base are LIT, Altura, Altura Plus, Vetta, Zenith and Zenith+. Which card, or which benefit, would you like to know about?",
+ 'CC-LOUNGE': 'For airport lounges: Zenith+ gives 16 domestic and 16 international visits a year; Zenith gives 8 domestic and 8 international a year after a spend condition; Vetta gives 1 domestic visit a quarter after ₹50,000 quarterly spend and 4 international a year; LIT sells lounge access as a ₹399 feature. Altura and Altura Plus list railway lounges only.',
+ 'CC-FEES': 'Annual fees: LIT is lifetime free, Altura ₹199, Altura Plus ₹499, Vetta ₹2,999, Zenith+ ₹4,999 and Zenith ₹7,999, plus taxes. Each paid card can be waived on enough spends.',
+ 'VET-01': 'The Vetta card gives 4 Reward Points per ₹100 at grocery and departmental stores, 2 per ₹100 on other retail spends, and 1 per ₹100 on insurance, utility and telecom.',
+ 'VET-02': 'Vetta gives 500 bonus points on ₹50,000 retail spends in a quarter and 1,000 more at ₹1 lakh, ₹1,000 of vouchers on ₹2.5 lakh spends in a year, and 1,000 bonus points for a purchase on your birthday.',
+ 'VET-03': 'Vetta gives 1 domestic airport lounge visit per quarter, which needs ₹50,000 spend in the quarter from 10 April 2026, 4 international lounge visits a year with Priority Pass, and 2 railway lounge visits per quarter.',
+ 'VET-04': 'Vetta also has air accident cover up to ₹50 lakh, a 3.49% cross-currency markup, a 1% fuel surcharge waiver up to ₹100 on ₹400 to ₹5,000 transactions, a global concierge and free add-on cards.',
+ 'VET-05': 'The Vetta annual fee is ₹2,999 plus taxes. The first year is waived on ₹40,000 retail spends within 90 days, and later years on ₹1,50,000 spends in the previous card year.',
+ 'ALT-01': 'The Altura card gives 2% cashback on groceries, departmental stores and utility bills, 1% on other retail spends, and an extra ₹50 on ₹10,000 of spends in a statement cycle.',
+ 'ALT-02': 'Altura gives 8 complimentary railway lounge visits a year. No airport lounge access is listed.',
+ 'ALT-03': 'Altura also has a 1% fuel surcharge waiver up to ₹100 on ₹400 to ₹5,000 transactions, free device protection, zero-fee EMI on purchases of ₹2,000 or more, and free add-on cards.',
+ 'ALT-04': 'The Altura annual fee is ₹199 plus GST. The first year is waived on ₹10,000 retail spends within 90 days, and later years on ₹40,000 spends in the previous card year.',
+ 'ALTP-01': 'The Altura Plus card gives 1.5% cashback on card-machine spends plus 1 Reward Point per ₹100 there, and 2X Reward Points on online spends.',
+ 'ALTP-02': 'Altura Plus gives 500 bonus Reward Points when retail spends reach ₹20,000 in a calendar month.',
+ 'ALTP-03': 'Altura Plus gives 8 complimentary IRCTC railway lounge visits for you and your family. No airport lounge access is listed.',
+ 'ALTP-04': 'Altura Plus also has a 1% fuel surcharge waiver up to ₹100 on ₹400 to ₹5,000 transactions, free device protection and lifetime free add-on cards.',
+ 'ALTP-05': 'The Altura Plus annual fee is ₹499 plus GST. The first year is waived on ₹20,000 retail spends within 90 days, and later years on ₹80,000 spends in the previous card year.',
+ 'ZEN-01': 'The Zenith card gives up to 5x Reward Points on dining, groceries and more, 1,000 bonus points on ₹50,000 spends in a statement cycle, and 2,500 bonus points for a purchase on your birthday.',
+ 'ZEN-02': 'Zenith gives 8 domestic airport lounge visits a year, 2 a quarter after ₹50,000 spends in the previous quarter, and 8 international visits a year with Priority Pass on request.',
+ 'ZEN-03': 'Zenith also has a 3.49% cross-currency markup, a 24x7 concierge, a 1% fuel surcharge waiver up to ₹100 on ₹400 to ₹5,000 transactions, and air accident cover and purchase protection.',
+ 'ZEN-04': 'The Zenith annual fee is ₹7,999 plus taxes. The first year is waived on ₹1,25,000 retail spends within 90 days, and later years on ₹5,00,000 spends in the previous card year.',
+ 'ZENP-01': 'Zenith+ is a metal card. The welcome benefit is a ₹5,000 brand voucher or 5,000 Reward Points, plus a complimentary Taj Epicure Preferred membership.',
+ 'ZENP-02': 'Zenith+ gives up to 2 Reward Points per ₹100 on dining, travel and international spends, plus monthly milestone benefits.',
+ 'ZENP-03': 'Zenith+ gives 16 domestic and 16 international airport lounge visits a year, 4 of each a quarter, and 4 airport meet-and-assist services a year.',
+ 'ZENP-04': 'Zenith+ has zero foreign markup, a 1% fuel surcharge waiver up to ₹1,000 a cycle on ₹400 to ₹5,000 transactions, up to 16 buy-one-get-one BookMyShow tickets a year, golf and a 24x7 concierge.',
+ 'ZENP-05': 'The Zenith+ joining and annual fee is ₹4,999 plus taxes, waived from the second year on ₹8 lakh net retail spends in the previous card year.',
+ 'ZENP-06': 'Zenith+ needs a monthly net income of ₹2.5 lakh, in addition to the common credit card rules.',
+ 'LIT-01': 'The LIT card is customisable: you choose features, pay only for those you use, and switch them on or off. Features start at ₹49 a quarter.',
+ 'LIT-02': 'The LIT card is lifetime free, with no joining or annual fee.',
+ 'LIT-03': 'On LIT, airport lounge access is a paid feature at ₹399, for up to 2 visits in 90 days.',
+ 'LIT-04': 'LIT features include a 1% fuel surcharge waiver for ₹49, extra 5% cashback on ₹10,000 or 2% on ₹15,000 as a ₹199 milestone feature, ZEE5 for ₹99, Amazon Prime for ₹299, and up to 10x Reward Points.',
+ 'LIT-05': 'LIT includes card liability cover up to ₹1.5 lakh and credit shield up to ₹1.5 lakh.',
 }
+# Spoken answers that bring together several facts cite every fact they use.
+COMPOSITE = {'CC-LIST': ['CC-03'], 'CC-LOUNGE': ['ZENP-03', 'ZEN-02', 'VET-03', 'LIT-03', 'ALT-02', 'ALTP-03'],
+             'CC-FEES': ['LIT-02', 'ALT-04', 'ALTP-05', 'VET-05', 'ZENP-05', 'ZEN-04']}
 
 def lookup(text, lang='en'):
     """Answer a product question from the knowledge base, or return None."""
-    text = text.casefold()
+    text = plain(text)
     read = ' (team KB, read ' + data()['read_on'] + ')'
     if has(text, 'rate', lang) and any(has(text, c, lang) for c in ('fd', 'rd', 'savings', 'deposit')) and not has(text, 'loan', lang):
         hit = _rate_answer(text, lang)
@@ -250,9 +354,12 @@ def lookup(text, lang='en'):
     ids = _topic_facts(text, lang)
     if not ids: return None
     spoken = pack(lang).get('spoken', {})
-    facts = [data()['facts'][i] for i in ids]
-    return dict(intent='kb', text=' '.join(spoken.get(i, SPOKEN[i]) for i in ids), facts=ids,
-                source='AU Bank · ' + facts[0]['section'] + ' · ' + ', '.join(ids) + read, url=facts[0]['url'])
+    cited = [f for i in ids for f in COMPOSITE.get(i, [i])]
+    facts = [data()['facts'][i] for i in cited]
+    if all(f['doc'] == data()['facts']['CC-03']['doc'] for f in facts):
+        read = ' (team KB, card pages read 13 December 2026)'  # see CC-03
+    return dict(intent='not_in_kb' if ids == ['CC-02'] else 'kb', text=' '.join(spoken.get(i, SPOKEN[i]) for i in ids), facts=cited,
+                source='AU Bank · ' + facts[0]['section'] + ' · ' + ', '.join(cited) + read, url=facts[0]['url'])
 
 
 # --- Routing for the call desk -------------------------------------------------
@@ -261,7 +368,8 @@ def lookup(text, lang='en'):
 # even for a caller who has an FD, while "my FD rate" or "next EMI" is personal.
 PERSONAL = re.compile(
     r"\b(?:my|mine|mera|meri|mere|apna|apni|apne)\b|मेरा|मेरी|मेरे|अपना|अपनी|अपने|\bemis?\b|instal|किस्त|ईएमआई"
-    r"|\bdue\b|transaction|statement|outstanding|maturity|matur|परिपक्व|\bbalance|बैलेंस|card status|block")
+    r"|\bdue\b|transaction|statement|outstanding|maturity|matur|परिपक्व|\bbalance|बैलेंस|card status|block"
+    r"|\bbill\b|बिल|\blimit\b|लिमिट|बकाया|kab (?:hai|tak)|कब (?:है|तक)")
 GENERAL_CUE = re.compile(r"for senior|senior citizen|general rate|which account|kaun sa|recommend|suggest"
                          r"|eligib|document|minimum balance|zero balance|न्यूनतम|वरिष्ठ|सीनियर")
 
@@ -300,8 +408,9 @@ PRODUCTS = {
     'zero': {'en': 'the AU Digital Savings Account or the BSBDA basic savings account',
              'hi': 'एयू डिजिटल सेविंग्स अकाउंट या बीएसबीडीए बेसिक बचत खाता',
              'mix': 'AU Digital Savings Account ya BSBDA basic savings account'},
-    'travel': {'en': 'the AU Royale Savings Account and its debit card', 'hi': 'एयू रॉयल बचत खाता और उसका डेबिट कार्ड',
-               'mix': 'AU Royale Savings Account aur uska debit card'},
+    'travel': {'en': 'the AU Royale Savings Account and its debit card, or for more lounge visits the AU Zenith+ credit card',
+               'hi': 'एयू रॉयल बचत खाता और उसका डेबिट कार्ड, या ज़्यादा लाउंज विज़िट के लिए एयू ज़ेनिथ+ क्रेडिट कार्ड',
+               'mix': 'AU Royale Savings Account aur uska debit card, ya zyada lounge visits ke liye AU Zenith+ credit card'},
     'senior_fd': {'en': 'an AU fixed deposit at the senior citizen rate', 'hi': 'वरिष्ठ नागरिक दर वाली एयू एफडी',
                   'mix': 'senior citizen rate wali AU FD'},
 }
@@ -318,9 +427,11 @@ def recommend(text, lang='en'):
     text = plain(text)
     if ZERO.search(text) and WANTS.search(text):
         kind, ids = 'zero', ['DIG-01', 'BSBDA-02']
-    elif TRAVEL.search(text) and not personal(text, lang):
-        kind, ids = 'travel', ['ROY-04']
-    elif BEST.search(text) and has(text, 'fd', lang) and has(text, 'senior', lang):
+    elif TRAVEL.search(text) and not personal(text, lang) and not has(text, 'cc', lang) \
+            and not any(has(text, c, lang) for c in CARDS):
+        kind, ids = 'travel', ['ROY-04', 'ZENP-03']
+    elif has(text, 'senior', lang) and (BEST.search(text) or WANTS.search(text)) and (has(text, 'fd', lang) or not personal(text, lang)) \
+            and not any(has(text, c, lang) for c in ('loan', 'cc', 'rd')) and not re.search(r'rate|byaa?j|ब्याज|दर', text):
         r = data()['rates']
         w = {**EN_RATES, **pack(lang).get('rates', {})}
         body = w['fd_top'].format(g=r['fd'][8]['general'], s=r['fd'][8]['senior'], eff=say_date(r['fd_effective'], lang))

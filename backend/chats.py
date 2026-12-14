@@ -172,13 +172,14 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             heard=judge_bank.take_offer(db,cid,text)
             result=judge_bank.handle(db,cid,owner,lang,heard,languages)
             misses=db.execute("SELECT misses FROM calls WHERE id=?",(cid,)).fetchone()[0]
-            if result.get('intent')=='clarify':
+            specific=result.pop('specific',False)
+            if result.get('intent')=='clarify' and not specific:
                 misses+=1
                 db.execute("UPDATE calls SET misses=? WHERE id=?",(misses,cid))
-            elif result.get('intent')!='unavailable':
+            elif result.get('intent') not in ('unavailable','clarify'):
                 misses=0
                 db.execute("UPDATE calls SET misses=0 WHERE id=?",(cid,))
-            result=judge_bank.follow_up(db,cid,result,lang,misses)
+            result=judge_bank.follow_up(db,cid,result,lang,0 if specific else misses)
         else:result=run(db,action,data)
         if judge and result.get("intent") in ("denied","fraud_warning","language") and not result.get("end"):
             db.execute("DELETE FROM bank_offer WHERE chat=?",(cid,))

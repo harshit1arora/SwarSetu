@@ -690,3 +690,4 @@ body.home .phone-choice:hover{color:var(--accent);background:color-mix(in srgb,c
 #pair-code{display:block;font-size:2rem;letter-spacing:.13em;font-variant-numeric:tabular-nums;margin:15px 0}
 #phone-feed{padding-left:20px;overflow-wrap:anywhere}
 @media(max-width:520px){body.home .hero-actions:has(#browser-talk)>*{width:100%;justify-content:center;box-sizing:border-box}}
+.demo-source{margin:.35rem 0 0;font-size:.78rem;opacity:.72;letter-spacing:.01em}

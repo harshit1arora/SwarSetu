@@ -30,7 +30,7 @@ from backend import judge_bank, storage  # noqa: E402
 JOURNEYS = {
     "Balance": {
         "en": [("What is my balance?", "clarify", ["Value ending 0022"]), ("Value", "balance", ["₹4,250.75"])],
-        "hi": [("मेरा बैलेंस कितना है?", "clarify", ["Value ending 0022"]), ("वैल्यू वाला", "balance", ["₹4,250.75"])],
+        "hi": [("मेरा बैलेंस कितना है?", "clarify", ["Value (अंतिम अंक 0022)"]), ("वैल्यू वाला", "balance", ["₹4,250.75"])],
         "mix": [("Mera balance kitna hai", "clarify", ["Value ending 0022"]), ("Value wala", "balance", ["₹4,250.75"])],
     },
     "FD and maturity": {

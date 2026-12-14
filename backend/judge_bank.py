@@ -344,12 +344,14 @@ def handle(db, cid, owner, lang, text, languages):
         # Hinglish replies stay in Roman script; without a Hinglish line, English is used.
         return h if lang == "hi" else (mx or en) if lang == "mix" else en
 
-    def clarify(en, h, mx=None):
-        if c["misses"] >= 2:
-            # A third clarification in a row: stop looping and hand the call to a person.
+    def clarify(en, h, mx=None, specific=False):
+        """specific=True: a targeted question (which account, temporary or permanent). It is not a failed
+        clarification, so it neither counts towards the transfer offer nor triggers a transfer."""
+        if c["misses"] >= 2 and not specific:
+            # A third failed clarification in a row: stop looping and hand the call to a person.
             return transfer("repeated clarifications")
         # Counting and the transfer offer after the second miss happen in chats.dispatch.
-        return reply("clarify", msg(en, h, mx))
+        return reply("clarify", msg(en, h, mx), specific=specific)
 
     unavailable = msg(
         "I don't have that detail in your records, so I won't guess. Is there something else I can check?",
@@ -468,7 +470,8 @@ def handle(db, cid, owner, lang, text, languages):
         return reply("greeting", languages[lang].get("greeting") or msg("How can I help?", "जी, बताइए मैं कैसे मदद कर सकती हूँ?"))
     dispute = re.search(r"dispute|unrecognised charge|unrecognized charge|unauthori[sz]ed (?:charge|payment|transaction)|विवाद",t)
     repeat_fail = c["misses"] >= 2
-    if dispute or re.search(r"operator|representative|human|agent|insaan|इंसान|प्रतिनिधि|real person|customer care|kisi se baat", t) or (
+    if dispute or re.search(r"operator|representative|human|agent|insaan|इंसान|प्रतिनिधि|real person|customer care|kisi se baat"
+                            r"|(?:talk|speak) (?:to|with) (?:a |an |some)(?:person|one|body)|किसी व्यक्ति|व्यक्ति से बात|kisi (?:person|vyakti)", t) or (
         repeat_fail and t.strip(" .?!।") in ("yes", "please do", "haan", "हाँ", "हां")
     ):
         return transfer("dispute" if dispute else "caller asked for a person" if not repeat_fail else "repeated clarifications")
@@ -583,7 +586,7 @@ def handle(db, cid, owner, lang, text, languages):
         ("fd", r"\bfd\b|fixed deposit|सावधि|एफडी"),
         ("credit", r"credit card|क्रेडिट"),
         ("card", r"^card status "),
-        ("transactions", r"transaction|payment|लेनदेन"),
+        ("transactions", r"transaction|payment|लेनदेन|लेन-देन|लेन देन"),
         ("balance", r"balance|बैलेंस|राशि"),
         ("summary", r"relationship|overview|सारांश"),
         ("card", r"card status|card active|कार्ड की स्थिति"),
@@ -655,7 +658,7 @@ def handle(db, cid, owner, lang, text, languages):
     if topic is None and hi and selected:
         return clarify("What would you like to check for that account: the balance or recent transactions?",
                        "उस खाते के बारे में क्या जानना है: बैलेंस या हाल के लेनदेन?",
-                       "Us account ke baare mein kya jaanna hai: balance ya recent transactions?")
+                       "Us account ke baare mein kya jaanna hai: balance ya recent transactions?", specific=True)
     if topic is None:
         topic = judge_router.route(t)
     if topic is None:
@@ -757,9 +760,10 @@ def handle(db, cid, owner, lang, text, languages):
         )
         if re.search(r"credit|क्रेडिट|unblock|do not|don.t|नहीं|mat block|how (do|can)|कैसे|kaise|what if", t):
             return clarify(
-                "Please clarify the debit-card change.",
-                "डेबिट कार्ड में कौन सा बदलाव चाहिए?",
-            )
+                "Which debit-card change do you want: block the card, or turn online, shop or ATM payments on or off?",
+                "डेबिट कार्ड में कौन सा बदलाव चाहिए: कार्ड ब्लॉक करना, या ऑनलाइन, दुकान या एटीएम भुगतान चालू या बंद करना?",
+                "Debit card mein kaun sa change chahiye: card block karna, ya online, shop ya ATM payments on ya off karna?",
+                specific=True)
         channels = [
             x
             for x in CHANNELS
@@ -772,13 +776,14 @@ def handle(db, cid, owner, lang, text, languages):
         ):
             context(account, "control", None)
             return clarify(
-                "Which single change should I prepare?", "कौन सा एक बदलाव करना है?"
-            )
+                "Which one change should I prepare first?", "पहले कौन सा एक बदलाव करना है?",
+                "Pehle kaun sa ek change karna hai?", specific=True)
         channel = channels[0] if channels else None
         if not channel and re.search(r"enable|disable",t):
             return clarify("Do you want to turn off online payments, shop payments or ATM withdrawals, or block the whole card?",
                            "आप ऑनलाइन भुगतान, दुकान पर भुगतान या एटीएम निकासी बंद करना चाहते हैं, या पूरा कार्ड ब्लॉक करना है?",
-                           "Aap online payments, shop payments ya ATM withdrawals band karna chahte hain, ya poora card block karna hai?")
+                           "Aap online payments, shop payments ya ATM withdrawals band karna chahte hain, ya poora card block karna hai?",
+                           specific=True)
         if channel and re.search(r"enable|disable", t):
             operation = channel + (" off" if "disable" in t else " on")
         elif re.search(r"temporary|temporarily|अस्थायी|अस्थाई|कुछ (?:समय|दिन) के लिए", t):
@@ -790,10 +795,12 @@ def handle(db, cid, owner, lang, text, languages):
             return clarify(
                 "Should the debit card block be temporary or permanent?",
                 "कार्ड अस्थायी या स्थायी रूप से ब्लॉक करना है?",
-            )
+                "Card ko temporary block karna hai ya permanent?", specific=True)
     if correction and topic == "control" and not selected and not re.search(r"other|doosr|dusre|दूसर|temporary|permanent|enable|disable|स्थायी", t):
         context(None, topic, operation)
-        return clarify("Which card should I use?", "कृपया कार्ड का खाता प्रकार या अंतिम चार अंक बताइए।")
+        return clarify("Which card should I use? Please say the account type or the card's last four digits.",
+                       "कृपया कार्ड का खाता प्रकार या अंतिम चार अंक बताइए।",
+                       "Kaun sa card? Account type ya card ke last four digits bataiye.", specific=True)
     if topic in ("card", "control"):
         acs = [a for a in acs if a[2]]
         if not acs or (selected and not any(a in acs for a in selected)):
@@ -807,7 +814,8 @@ def handle(db, cid, owner, lang, text, languages):
                 return reply("unavailable", msg("There is no other linked debit card. The earlier request was cancelled.", "दूसरा जुड़ा हुआ डेबिट कार्ड उपलब्ध नहीं है। पिछला अनुरोध रद्द हो गया है।"))
             if account is None or len(alternatives) != 1:
                 context(None, topic, operation)
-                return clarify("Which card? Please give its last four digits.", "कौन सा कार्ड? कृपया उसके अंतिम चार अंक बताइए।")
+                return clarify("Which card? Please give its last four digits.", "कौन सा कार्ड? कृपया उसके अंतिम चार अंक बताइए।",
+                               "Kaun sa card? Uske last four digits bataiye.", specific=True)
             selected = alternatives
     if selected and len(selected) == 1:
         account = selected[0][0]
@@ -823,11 +831,12 @@ def handle(db, cid, owner, lang, text, languages):
         account = acs[0][0]
     context(account, topic, operation if topic == "control" else None)
     if not account:
-        options = [f"{a[1]} ending {a[2] if topic in ('card', 'control') and a[2] else a[0][-4:]}" for a in acs]
+        options = [msg(f"{a[1]} ending {d}", f"{a[1]} (अंतिम अंक {d})", f"{a[1]} ending {d}")
+                   for a in acs for d in [a[2] if topic in ("card", "control") and a[2] else a[0][-4:]]]
         joined = (", ".join(options[:-1]) + msg(" or ", " या ", " ya ") + options[-1]) if len(options) > 1 else options[0]
         noun = msg("card", "कार्ड", "card") if topic in ("card", "control") else msg("account", "खाता", "account")
         return reply("clarify", msg(f"Which {noun} do you mean: {joined}?", f"कौन सा {noun}: {joined}?",
-                                    f"Kaun sa {noun}: {joined}?"))
+                                    f"Kaun sa {noun}: {joined}?"), specific=True)
     a = next((a for a in acs if a[0] == account), None)
     if not a:
         return reply("unavailable", unavailable)
