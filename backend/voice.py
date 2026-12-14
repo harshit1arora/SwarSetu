@@ -14,7 +14,7 @@ from contextlib import closing
 import requests
 from flask import Response, jsonify, request
 import server
-from backend import web_desk
+from backend import web_desk, vapi
 from backend import bolna, storage
 from backend.mobile_auth import within_limits
 
@@ -103,7 +103,7 @@ def install(app):
             return jsonify(error="Invalid origin"),403
         if action=="options":
             # Only SwarSetu's own inbound number. "" means the AI phone line is not live yet.
-            line=bolna.inbound_number()
+            line=bolna.inbound_number() or vapi.number()
             return jsonify(inbound=bool(line),aiNumber=line),200,{"Cache-Control":"no-store"}
         user=owner()
         if not user:

@@ -10,6 +10,7 @@
     <div class="hero-actions" data-reveal style="--d:2">
       <a class="btn-primary" id="browser-talk" href="/desk">Talk to SwarSetu</a>
       <button class="phone-choice" id="inbound" type="button">Call us directly</button>
+      <button type="button" class="phone-choice" id="scan-call" aria-haspopup="dialog">Scan to call</button>
     </div>
   </div>
   <div class="hero-visual" role="img" data-i18n-aria="heroAlt" aria-label="A phone handset sends letters from many Indian scripts into a debit card.">
@@ -172,6 +173,13 @@
     <a class="footer-up" href="#"><span data-i18n="footTop">Back to top</span><span aria-hidden="true">↑</span></a>
   </div>
 </footer>
+<dialog id="qr-call" aria-labelledby="qr-title">
+  <form method="dialog"><button class="phone-choice" aria-label="Close">×</button></form>
+  <h2 id="qr-title">Scan to call</h2>
+  <a href="/desk"><img width="222" height="222" alt="SwarSetu" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAXIAAAFyAQAAAADAX2ykAAACyUlEQVR4nO1bQY7bMAwkaQM52kAfsE+xf9AnFf1Z9JQ8oMDqGMABC5JyNuuisnLYVKo5WCS2NQfCkxElUosMzyDQU3QA5+dBO+NbOD8P2hnfwvl50M74Fs7Pg3bGt3D+Ed4PJvSAsz6IiA9Xirni+MtBx+RPLHgH4J8mcscQxpuo2ukQ1x1/Meig/Lg6dBKRz584KMZ+cTyloGKm4eh8nOGGAMMVmS/9Vun6498D7TL+e37HOMc0SeP87+PJgvLDcHR+n74HSbBRKhhjZ7eoJpZnXHH85PyS9xN0iTym/AsQRfd4Ev/ebPn8mV8Mcn4F/uWHJ8MVIbxdke9OfmU85Pyv2P/O+hHFplFXVR0npVdj+/636fwbRzHx0kv+XRAAdaZmCLrAilhr/OT8svfTMSKemM/DAsy8PJImr2+0+nsDq06JqjDxKq0VOYb1WboSXm3xk/NL9BWspStJvVKVPA9SlVztrBTXt2X/gggqhk0f71J61u2SwP3brr5ghpV7lfZjYBKR1dOub7t8NpuKiYP2EsTJAXWndEOY+Or1jZb1NUyXk83WpioMCyC+pdZg6jTUHH8J6KDz86BJWK5tQlZPd2nOVmP7/Nyuvixa2r3Wn1MS7tKAJGHXt+3+0RU5fP/Vp4ZRlFYDyCQNnRS2PP82fv5qBMAflxNDkIQbRq0/s3ha+kd6+8J4ykFPcA9e31Csz5bH0uS0fnh9o/XzkyCp9/HAVezXPdML4ykHPcE9MH9S82p9Ulv7Vs5a7kvnpfL4i0EH44PNyrZqtrWythbuB2IVVoT2+bk9ffvNPcuf9X8BpBM8yJoagHE61xg/Of+59xPWXMv8LqVJ8bQc4vgbfwfk/LrOT8KQOkZohyjjNzPxi+Ih539N/0iRdr3aMNr0DD3/Nvn7RP//7qb0IudnQfnhP+D8PGhnfAvn50E741s4P4/W389vmDOf5eeJTisAAAAASUVORK5CYII="></a>
+  <p id="qr-help">Scan with your camera, sign in and allow microphone access.</p>
+  <a class="btn-primary" id="qr-open" href="/desk">Talk to SwarSetu</a>
+</dialog>
 <dialog id="phone-sheet" aria-labelledby="phone-title">
   <h2 id="phone-title">Call us directly</h2>
   <p id="phone-notice" role="status"></p>

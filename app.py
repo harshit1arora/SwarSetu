@@ -9,7 +9,7 @@ from server import Handler, init, ROOT
 from backend import inbound
 from backend import mobile_auth
 from backend import registration
-from backend import bolna
+from backend import bolna, vapi
 from backend import cloud_speech, voice
 from backend import sample
 
@@ -22,6 +22,7 @@ voice.install(app)
 mobile_auth.install(app)
 registration.install(app)
 bolna.install(app)
+vapi.install(app)
 sample.install(app)
 cloud_speech.install(app)
 from backend import hindi_asr

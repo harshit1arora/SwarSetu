@@ -712,3 +712,11 @@ html body .site-footer .footer-directory h2 {font-size:.76rem!important;letter-s
 body.wallet-embedded main.narrow {width:100%;padding:6px;margin:0}
 .wallet-embedded main section {padding:12px}
 .demo-source{margin:.35rem 0 0;font-size:.78rem;opacity:.72;letter-spacing:.01em}
+
+body.home .hero-actions:has(#scan-call){flex-wrap:wrap}
+#qr-call{box-sizing:border-box;width:min(390px,92vw);max-height:92dvh;margin:auto;padding:24px;text-align:center;border:1px solid #a58d7955;border-radius:26px;background:var(--bg,Canvas);color:inherit;box-shadow:0 24px 96px #0004}
+#qr-call::backdrop{background:#10100fc2;backdrop-filter:blur(6px)}
+#qr-call h2{font-size:1.55rem;margin:0 38px 18px;line-height:1.25}
+#qr-call form button.phone-choice{position:absolute;right:10px;top:10px;padding:0;min-height:44px;width:44px;border:0;font-size:26px}
+#qr-call img{display:block;width:min(100%,246px);height:auto;margin:auto;border-radius:16px;image-rendering:pixelated}
+#qr-call p{line-height:1.5;margin:15px 0}
