@@ -1,8 +1,17 @@
 # Inbound calls through Bolna
 
-SwarSetu is **inbound only**. A caller rings SwarSetu's own Bolna number; there is no "request a call"
-button and the server never asks Bolna to dial anyone. Nothing below has been run against a live Bolna
-account yet: do the steps yourself, then work through the first-call checklist at the end.
+Telephone calls are inbound only. The separate browser desk can use Bolna without a phone number.
+
+The hosted **SwarSetu Inbound India** agent uses the **swarsetu-vercel** custom model at
+`https://swarsetu-nine.vercel.app/bolna/v1`. Keep it separate from the browser agent, which
+uses a short-lived desk reference. Never assign the browser agent to a telephone line.
+
+Run `python tools/check_inbound_ready.py` with `BOLNA_INBOUND_AGENT_ID`, `BOLNA_API_KEY` and
+`BOLNA_BRIDGE_SECRET` in the environment or ignored `.env.voice.local`. The check compares the
+assigned Indian number with the published website number. It places no calls. Complete the
+first-call checklist below to validate actual audio. Use only synthetic accounts and test MPINs.
+For a new Indian Plivo rental, complete Bolna Compliance Settings before searching for numbers.
+Publish the line only after assignment. Never substitute the caller's personal mobile.
 
 ## How a call works
 
@@ -50,7 +59,7 @@ custom-LLM bridge every reply is decided by SwarSetu's control layer, so there i
 | `BOLNA_INBOUND_NUMBER` | SwarSetu's own Bolna number in `+91…` form. The home page's **Call us directly** shows it; when unset the dialog says **AI phone line coming soon**. 1800 numbers are rejected: never put AU Bank's helpline here. |
 | `PUBLIC_ORIGIN`, `MSG91_AUTH_KEY`, `MSG91_LINK_TEMPLATE_ID` | Optional SMS-link route. Needs a DLT-approved MSG91 Flow template with a `link` variable. |
 
-No Bolna API key or agent ID is needed on the server: SwarSetu never calls Bolna.
+The inbound bridge uses BOLNA_BRIDGE_SECRET. Browser sessions separately require SWAR_WEB_VOICE=bolna, VOICE_TRIAL_ENABLED=1, BOLNA_API_KEY and BOLNA_WEB_AGENT_ID (or BOLNA_AGENT_ID).
 
 ## Bolna setup, step by step
 
