@@ -2,7 +2,7 @@
 
 **AUreka · UC3 · Multilingual Inbound Voice Agent**
 
-[Open the demo](https://swarsetu-nine.vercel.app/) · [Call desk](https://swarsetu-nine.vercel.app/desk) · [Judge guide](judge/DEMO.md) · [Rehearsal results](judge/rehearsal-results.md)
+[Open the demo](https://swarsetu-nine.vercel.app/) · [Call desk](https://swarsetu-nine.vercel.app/desk) · [Judge guide](judge/DEMO.md) · [Rehearsal results](judge/rehearsal-results.md) · [Held-out benchmark](judge/benchmark.md)
 
 SwarSetu answers banking questions, handles follow-ups and simulates card services. Demo banking records are synthetic. No demo action affects an AU Bank account.
 
@@ -136,9 +136,13 @@ Open http://127.0.0.1:8805/account, choose **Register** and use one of these syn
 
 After registering CIF83526008, ask *"Mere Value account mein kitna balance hai?"*. The answer is ₹1,07,559.07.
 
+**Try a sample customer.** Judges can skip registration: on stand-in data, the **Try a sample customer** section under the log-in form signs in one of these three customers with one click. There is no SMS, the sample MPIN (246813) is used for wallet approvals, card settings reset at each sample login, and logins are rate-limited. It is not offered in fixture or organizer mode, and `SWARSETU_SAMPLE_CUSTOMERS=0` turns it off. See [judge/DEMO.md](judge/DEMO.md).
+
 ## Knowledge base answers and recommendations
 
 General questions (rates, eligibility, documents, minimum balance, fees, "for senior citizens", "home loan rate") go to the team knowledge base in [data/kb](data/kb), never to the caller's own records. "Senior citizen FD rate" is general; "my FD rate" or "next EMI" is personal. Every KB reply carries its source and fact IDs, for example `AU Bank · Home loans · HL-08`. When a value is not in the KB the agent says so and offers a transfer instead of guessing. Answers work in English, Hindi and Hinglish (and the other KB languages).
+
+Credit-card questions (all 32 KB5 card facts: fees, lounges, rewards, eligibility for Zenith+, Zenith, Altura Plus, Altura, Vetta and LIT), account-opening documents and the FD premature-withdrawal penalty are answered in English, Hindi and Hinglish. The home page's FD example now shows the real KB4 rate with its source.
 
 Needs-based questions such as "zero balance account", "I travel a lot / lounge" or "best FD for seniors" get a suggestion built only from KB facts, with the source and the line *Final terms depend on your profile*.
 
@@ -146,7 +150,9 @@ Needs-based questions such as "zero balance account", "I travel a lot / lounge" 
 
 - **Inbound calls (Bolna).** A Bolna agent on SwarSetu's own number calls `/bolna/*`. Caller ID picks the registered customer, then the caller verifies with a keypad MPIN or a one-time SMS link before any personal data. Unverified callers get general KB help only. Setup steps: [judge/INBOUND.md](judge/INBOUND.md). The home page shows **Call us directly** only when `BOLNA_INBOUND_NUMBER` is set.
 - **Corrections and card controls.** "Turn off ATM, no wait, turn ON online payments" acts only on the corrected request. "Online payments/shopping", "card machine" and "cash withdrawal" map to ECOM, POS and ATM without starting a block. "Thanks / that's all" closes with a short summary of the call.
-- **Human transfer.** On request, frustration, a third clarification in a row or an unsupported topic, the call goes to a named team (Cards, Loans, Deposits, Disputes, General) with a context summary in the operator inbox.
+- **Natural replies.** Amounts and dates are spoken as people say them (₹1,07,559.07, 18 January 2027), never as raw field names. Hinglish replies stay in Roman script. Every turn ends with an answer, an action, a specific question or a transfer, and an answer offers one next step or "Anything else?". "Usse kitna milega" after an FD gives the maturity amount, labelled as an estimate when the start date is unknown.
+- **Confirmation before card changes.** A card block or ECOM/POS/ATM change is read back first ("Just to confirm… say yes or no"). A yes only sends it to the wallet, where the MPIN approves it.
+- **Human transfer.** On request, frustration, a dispute, two failed clarifications (after which a transfer is offered) or an unsupported topic, the call goes to a named team (Cards, Loans, Deposits, Disputes, General) with a context summary in the operator inbox.
 - **Friction report.** The operator page shows top unresolved questions, most repeated clarifications, transfers by team and reason, and average turns per journey, built from the audit log only (digits masked, spoken secrets withheld).
 
 ## Optional configuration
@@ -170,14 +176,16 @@ See [judge/INBOUND.md](judge/INBOUND.md) for the phone line and [judge/VOICE-TRI
 
 Run **python -m unittest tests.test_voice_providers** for mocked provider and phone-bridge checks. Verify a real call separately with the checklist in [judge/INBOUND.md](judge/INBOUND.md).
 
-Run the regression suite with **python -m unittest discover -s tests -t .** (tests that need the ONNX model fail until you run `python setup_model.py`). The 21 call-journey checks are `python -m unittest tests.test_call_journeys`, and `python tools/journey_bench.py` prints the journeys × languages table. For private rehearsal cases install PyMuPDF and set SWARSETU_STANDIN_XLSX and SWARSETU_REHEARSAL_KB to the workbook and knowledge ZIP paths. Private files live in the git-ignored `private/` folder (stand-in workbook in `private/standin/`, KB PDFs and source notes in `private/kb/`). Rebuild the team KB with `python tools/kb/make_kb.py` and `python tools/kb/build_facts.py`. The [results and reproduction steps](judge/rehearsal-results.md) describe the local test environment.
+Run the regression suite with **python -m unittest discover -s tests -t .** (tests that need the ONNX model fail until you run `python setup_model.py`). The 24 call-journey checks are `python -m unittest tests.test_call_journeys`, and `python tools/journey_bench.py` prints the journeys × languages table. For private rehearsal cases install PyMuPDF and set SWARSETU_STANDIN_XLSX and SWARSETU_REHEARSAL_KB to the workbook and knowledge ZIP paths. Private files live in the git-ignored `private/` folder (stand-in workbook in `private/standin/`, KB PDFs and source notes in `private/kb/`). Rebuild the team KB with `python tools/kb/make_kb.py` and `python tools/kb/build_facts.py`. The [results and reproduction steps](judge/rehearsal-results.md) describe the local test environment. With SWARSETU_STANDIN_XLSX set, `tests.test_standin_all_customers` re-checks every banking journey for all 100 stand-in customers against the workbook, and `tests.test_sample_customers` covers the sample logins.
 
 | Local measurement | Baseline | First revised run | Retest after tuning |
 | --- | ---: | ---: | ---: |
 | Correct outcomes across 13 languages, five prompts each | 29/65 | 62/65 | 65/65 |
 | English product reference or clarification | 1/28 | 27/28 | 28/28 |
 
-Retests reused prompts. These checks include safe refusals and cover selected fields and references. They cannot establish general accuracy, speech quality or zero hallucinations.
+Retests reused the same prompts. For an independent check, see the [held-out benchmark](judge/benchmark.md). It has 40 questions written by a separate agent from only the brief, the KB PDFs and the stand-in workbook, frozen before running, and scored **20/40 automatically (19/40 after manual review)**. Rerun it with `python tools/heldout_bench.py`.
+
+These checks include safe refusals and cover selected fields and references. They cannot establish general accuracy, speech quality or zero hallucinations.
 
 With 100 concurrent authenticated callers on local PostgreSQL, failed balance requests fell from 28 to 0 and p95 fell from 10.55 s to 2.34 s. The 500 ms target remains open. This measured HTTP turns only. Live phone audio, external models and hosted infrastructure require separate testing.
 
