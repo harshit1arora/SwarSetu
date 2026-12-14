@@ -68,6 +68,19 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             db.execute('INSERT INTO phone_pairs(chat,digest,expires) VALUES(?,?,?)',
                        (result['call'],hashlib.sha256(code.encode()).hexdigest(),time.time()+300))
             result.update(phoneNumber=number,phoneCode=code)
+        if isinstance(data.get("resume"),str) and judge_bank.mode() in judge_bank.DATA_MODES:
+            # A new call may inherit a recent read topic, never a wallet, approval or operation.
+            prior=db.execute("""SELECT b.topic,b.account FROM chats h
+                JOIN bank_context b ON b.chat=h.id JOIN calls c ON c.id=h.id
+                JOIN bank_pair p ON p.owner=h.owner
+                LEFT JOIN bank_account a ON a.id=b.account AND a.customer=p.customer
+                WHERE h.id=? AND h.owner=? AND h.created>? AND c.state<>'pending'
+                AND b.topic IN ('balance','transactions','fd','loan','credit')
+                AND (b.account IS NULL OR a.id IS NOT NULL)""",
+                (data["resume"],owner,time.time()-900)).fetchone()
+            if prior:
+                db.execute("INSERT INTO bank_context VALUES(?,?,?,NULL)",(result["call"],prior[1],prior[0]))
+                result["resumed"]=prior[0]
         result['greeting']=greeting
         return result
     if action=='login':
@@ -170,7 +183,7 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         elif judge and meaning.invented(text.casefold()):
             from backend import kb
             result=dict(intent="unavailable",text=kb.NOT_IN_KB.get(lang,languages[lang]["agentHelp"]))
-        elif conversation.fraud(text):
+        elif conversation.fraud(text) or (re.search(r"kyc|केवाईसी",normalized) and re.search(r"\b(?:otp|cvv|mpin|pin)\b",normalized)):
             result=dict(intent='fraud_warning',text=conversation.COPY[lang][1])
         elif conversation.farewell(text):
             result=dict(intent="close",text=conversation.FAREWELL[lang],end=True)

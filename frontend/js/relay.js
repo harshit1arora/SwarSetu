@@ -1,4 +1,4 @@
-// Only after both parties opt in. No external ICE services or audio storage.
+// Only after both parties opt in. Optional short-lived TURN credentials.
 window.startRelay = function(send, operator, invite, finish) {
   const pc=new RTCPeerConnection({iceServers:[]});
   const audio=new Audio();
@@ -23,6 +23,9 @@ window.startRelay = function(send, operator, invite, finish) {
     if(['disconnected','failed','closed'].includes(pc.connectionState))done();
   };
   async function setup(){
+    const {iceServers}=await send({signal:'ice'});
+    if(closed)return;
+    if(iceServers?.length)pc.setConfiguration({iceServers});
     stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true}});
     if(closed){stream.getTracks().forEach(t=>t.stop());return;}
     stream.getTracks().forEach(track=>pc.addTrack(track,stream));

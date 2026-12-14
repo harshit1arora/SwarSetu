@@ -48,6 +48,7 @@ def schema(db):
     CREATE TABLE IF NOT EXISTS bank_detail(customer TEXT,topic TEXT,value TEXT,PRIMARY KEY(customer,topic));
     CREATE TABLE IF NOT EXISTS bank_tx(id TEXT PRIMARY KEY,account TEXT,day TEXT,description TEXT,direction TEXT,amount TEXT);
     CREATE TABLE IF NOT EXISTS bank_tx_source(id TEXT PRIMARY KEY,location TEXT);
+    CREATE INDEX IF NOT EXISTS bank_accounts_by_customer ON bank_account(customer,id);
     CREATE INDEX IF NOT EXISTS bank_tx_account ON bank_tx(account,day,id);
     CREATE TABLE IF NOT EXISTS bank_card(account TEXT PRIMARY KEY,block TEXT,ecommerce INTEGER,pos INTEGER,atm INTEGER,revision INTEGER);
     CREATE TABLE IF NOT EXISTS bank_article(topic TEXT PRIMARY KEY,source TEXT,version TEXT,body TEXT);
@@ -461,6 +462,13 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
     if slots.FORECAST.search(t):
         context(None, None)
         return reply("clarify", languages[lang]["agentHelp"])
+    if meaning.NEGATIVE.search(t) and (bank_language.channel(t,lang) or previous=="control"):
+        context(None,None)
+        db.execute("UPDATE calls SET state='cancelled' WHERE id=? AND state='pending'",(cid,))
+        return reply("cancelled", languages[lang]["ui"]["same"])
+    if meaning.STAFF.search(t) and re.search(r"\b(?:cards?|loans?|deposits?)\b",t) and not meaning.NEGATIVE.search(t):
+        context(None,None)
+        return transfer("requested")
     closing = CLOSING.fullmatch(t.strip())
     if closing:
         if c["state"]=="pending" and lang not in ("en", "hi", "mix"):
@@ -553,10 +561,22 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
                 return reply("clarify",languages[lang]["agentHelp"],specific=True)
             t=revised
     channel_hint = bank_language.channel(t,lang)
-    if channel_hint and re.search("क्या.*बंद है|चल नहीं रहा",t) and not meaning.direction(t):
+    if channel_hint and re.search("क्या.*बंद है|चल नहीं रहा|ચાલુ છે|चालू आहे का",t) and not meaning.direction(t):
         t="card status "+channel_hint+" "+" ".join(re.findall(r"\d{4}",t))
         if channel_hint=="ecommerce":
             t+=" online payments"
+    # Explicit joint shutdown is a plan, never a bulk wallet operation.
+    if (lang in ("en","hi","mix") and meaning.direction(t)=="disable"
+            and re.search(r"\b(?:atm (?:aur|and|और) pos|pos (?:aur|and|और) atm)\b",t)
+            and re.search(r"\b(?:both|dono)\b|दोनों",t)
+            and not re.search(r"e-?com|online|block|lost|stolen|credit|enable|चालू|activate|except|unless",t)):
+        first=handle(db,cid,owner,lang,re.sub(r"\bpos\b","",t),languages)
+        if first.get("intent")=="confirm":
+            first["nextSetting"]="pos off"
+            first["text"]=msg("ATM and POS off require separate approvals. ATM first. ",
+                              "ATM और POS बंद करने के लिए अलग मंज़ूरी चाहिए। पहले ATM। ",
+                              "ATM aur POS off karne ke liye alag approvals chahiye. Pehle ATM. ")+first["text"]
+        return first
     if channel_hint and meaning.direction(t) and len(set(re.findall(r"\b(?:pos|atm|ecommerce|e-commerce|ecom)\b",t)))>1:
         context(None,None)
         db.execute("UPDATE calls SET state='cancelled' WHERE id=? AND state='pending'",(cid,))
@@ -578,21 +598,24 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
     t = meaning.account_question(t)
     if re.search(r"relationship summary|summary of everything|overall summary|सभी खातों का सारांश",t) and not channel_hint:
         t="relationship summary"
-    slot = meaning.payment(t,previous) or slots.resolve(t, lang, previous)
+    simple_balance = re.fullmatch(r"(?:my )?(?:"+meaning.PRODUCT+r" )?balance[?.! ]*",t)
+    detail = "balance" if simple_balance else meaning.detail(t,previous)
+    slot = detail or meaning.payment(t,previous) or slots.resolve(t, lang, previous)
     if slot == "clarify":
         context(None, None)
         return reply("clarify", languages[lang]["agentHelp"])
-    answer = None if slot else grounding.lookup(db,t,lang)
+    explicit_setting = channel_hint and meaning.direction(t) in ("enable","disable")
+    answer = None if slot or explicit_setting else grounding.lookup(db,t,lang)
     if answer:
         context(None,None)
         return answer
     # General product questions and needs-based suggestions come from the team KB,
     # never from the caller's own records ("senior FD rate" is not "my FD").
-    answer = kb.route(text, lang)
+    answer = None if detail or explicit_setting else kb.route(text, lang)
     if answer:
         context(None,None)
         return reply(answer["intent"], answer["text"], source=answer["source"], url=answer["url"])
-    articles = db.execute("SELECT topic,source,version,body FROM bank_article WHERE topic NOT LIKE 'fact:%'")
+    articles = () if simple_balance or explicit_setting else db.execute("SELECT topic,source,version,body FROM bank_article WHERE topic NOT LIKE 'fact:%'")
     for article in articles:
         topic_key = article[0]
         if topic_key == "rate:monthly-payout-13-month":
@@ -666,7 +689,7 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
             topic = label
             break
     if slot and topic != "control":
-        topic = {"schedule": "loan", "emi": "loan", "balance": "balance"}.get(slot, "fd")
+        topic = {"schedule": "loan", "emi": "loan", "balance": "balance", "credit":"credit"}.get(slot, "fd")
     follow = bool(
         re.search(
             r"baaki|बाकी|remaining|maturity|matur|due|latest|last one|आखिरी|पहला|दूसरा|first|second|doosr|dusre",
@@ -773,15 +796,23 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
         if not row:
             return reply("unavailable", unavailable)
         v = json.loads(row[0])
+        def checked(message):
+            if not message or not meaning.verified_figures(message,v):
+                event(db,cid,"guardrail","Unverified financial figure")
+                return reply("unavailable",unavailable)
+            return reply(topic,message)
+
+        if topic=="credit" and lang in meaning.CREDIT_LABELS:
+            parts=[label+" "+(str(v[key]) if key=="due" else rupees(v[key]))
+                   for label,key in zip(meaning.CREDIT_LABELS[lang],("outstanding","limit","due"))
+                   if v.get(key) is not None]
+            return checked(". ".join(parts)) if parts else reply("unavailable",unavailable)
         spoken = describe(topic, v, t, slot, lang)
         if spoken:
-            if not meaning.verified_figures(spoken,v):
-                event(db,cid,"guardrail","Unverified financial figure")
-                return reply("unavailable", unavailable)
-            return reply(topic, spoken)
+            return checked(spoken)
         if slot in ("emi", "deposit", "maturity", "rate"):
             phrase = slots.render(slot, v, lang)
-            return reply(topic, phrase) if phrase else reply("unavailable", unavailable)
+            return checked(phrase) if phrase else reply("unavailable", unavailable)
         fields = GROUPS[topic]
         if topic == "loan" and (slot == "schedule" or re.search(r"due|next|kab|कब|baaki|बाकी|remaining", t)):
             fields = ("due", "remaining")
@@ -791,7 +822,7 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
             if lang=="mix":
                 return reply(topic, f"आपकी next EMI {v['due']} को due है। अभी {v['remaining']} किस्तें बाकी हैं।")
             due,left=bank_language.WORDS[lang][4:6]
-            return reply(topic, f"{due} {v['due']}. {left} {v['remaining']}.")
+            return checked(f"{due} {v['due']}. {left} {v['remaining']}.")
         if hi and fields == ("due", "remaining") and all(v[k] is not None for k in fields):
             return reply(topic, f"आपकी अगली किस्त {v['due']} को है। अभी {v['remaining']} किस्तें बाकी हैं।")
         names = {
@@ -954,14 +985,19 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
         if not merchant and previous=="transactions" and selected and not re.search(r"transaction|payment",raw):
             last = db.execute("SELECT body FROM messages WHERE chat=? AND role='caller' ORDER BY seq DESC LIMIT 1",(cid,)).fetchone()
             merchant = re.search(pattern,last[0].lower()) if last else None
-        if merchant and not re.match(r"(?:my|last|this|the|account|today|yesterday)\b",merchant[1]):
+        if merchant and not re.fullmatch(meaning.PRODUCT,merchant[1].strip()) and not re.match(r"(?:my|last|this|the|account|today|yesterday)\b",merchant[1]):
             term = merchant[1].strip(" .").casefold()
             rows = [r for r in rows if term in r[1].casefold()]
         if not rows:
             return reply("unavailable", unavailable)
         if re.search(r"latest|last one|आखिरी", t):
             rows = rows[:1]
-        return reply(topic, spoken_transactions(rows, a, account, lang), source=", ".join(r[4] for r in rows if r[4]))
+        spoken=spoken_transactions(rows,a,account,lang)
+        # Require every ledger amount, with multiplicity and in ledger order.
+        if re.findall(r"₹[\d,]+(?:\.\d+)?",spoken)!=[rupees(r[3]) for r in rows]:
+            event(db,cid,"guardrail","Ledger amount mismatch")
+            return reply("unavailable",unavailable)
+        return reply(topic, spoken, source=", ".join(r[4] for r in rows if r[4]))
     state = db.execute("SELECT * FROM bank_card WHERE account=?", (account,)).fetchone()
     if not state:
         return reply("unavailable", unavailable)

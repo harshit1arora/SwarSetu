@@ -133,15 +133,23 @@ def api(db, path, a):
                          JOIN calls c ON c.id=cases.call_id LEFT JOIN case_routing r ON r.ref=cases.ref
                          ORDER BY created DESC,cases.ref""")
         cases=[dict(row) for row in rows]
+        # Batch traces in two queries regardless of the number of cases.
+        by_ref={c["ref"]:[] for c in cases}
+        for row in db.execute("""SELECT c.ref,e.event,e.detail,e.created,e.ms FROM bank_event e
+                                JOIN cases c ON c.call_id=e.chat ORDER BY e.seq"""):
+            entry=dict(row)
+            by_ref.setdefault(entry.pop("ref"),[]).append(entry)
         for case in cases:
-            events=db.execute("""SELECT e.event,e.detail,e.created,e.ms FROM bank_event e JOIN cases c ON c.call_id=e.chat WHERE c.ref=? ORDER BY e.seq""",(case['ref'],))
-            case['events']=[dict(e) for e in events]
+            case['events']=by_ref[case["ref"]]
             case['clarifications']=sum(e['event']=='clarify' for e in case['events'])
-        recent=db.execute('''SELECT chat,MAX(created) AS latest FROM bank_event GROUP BY chat ORDER BY latest DESC LIMIT 25''').fetchall()
-        interactions=[]
-        for row in recent:
-            trace=[dict(e) for e in db.execute("SELECT event,detail,created,ms FROM bank_event WHERE chat=? ORDER BY seq",(row['chat'],))]
-            interactions.append(dict(id=hashlib.sha256(row['chat'].encode()).hexdigest()[:16],events=trace))
+        recent={}
+        for row in db.execute("""SELECT e.chat,e.event,e.detail,e.created,e.ms FROM bank_event e JOIN
+                (SELECT chat,MAX(created) AS latest FROM bank_event GROUP BY chat ORDER BY latest DESC,chat LIMIT 25) r
+                ON e.chat=r.chat ORDER BY r.latest DESC,e.chat,e.seq"""):
+            entry=dict(row)
+            recent.setdefault(entry.pop("chat"),[]).append(entry)
+        interactions=[dict(id=hashlib.sha256(chat.encode()).hexdigest()[:16],events=trace)
+                      for chat,trace in recent.items()]
         repeated=sum(sum(e['event']=='clarify' for e in item['events'])>=2 for item in interactions)
         return dict(cases=cases,interactions=interactions,repeatedClarifications=repeated,friction=friction.report(db))
     if path == 'start':

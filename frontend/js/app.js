@@ -53,6 +53,7 @@ function callDesk() {
   const current=()=>select.value==='auto'?detected:select.value;
   const pack=()=>SWAR_LANGUAGES[current()];
   const locale=()=>pack().locale;
+  let nextCard, nextButton;
   let closing=false, phase='idle', micEpoch=0, statusEpoch=0, statusApplied=0, lastStatus, inlineCard;
   const ui=()=>pack().ui;
   let restartTimer, micUnavailable=false, speechRetries=0, cloudPauseUntil=0;
@@ -144,7 +145,7 @@ function callDesk() {
     line('Assistant',text);
     lastReply = {text, language:locale(),code:current()};
     el('replay').disabled = false;
-    play(text, locale(), 1.25, current(),endedAt);
+    play(text, locale(), Number(pace.value), current(),endedAt);
   }
   let context, source, pending, generation=0;
   let interruptMonitor;
@@ -288,10 +289,18 @@ function callDesk() {
     }
     CloudVoice.ready().then(c=>{
       if(id!==generation)return;
-      if(!c.enabled||rate===0.78){fallback();return;}
+      if(!c.enabled||rate<1){fallback();return;}
       CloudVoice.speak(c,text,language,started,fallback,()=>completeAudio(id));
     }).catch(fallback);
   }
+  const pace=document.createElement('select');
+  pace.setAttribute('aria-label','Voice speed');
+  pace.style.cssText='width:auto;min-height:44px;margin-inline:8px';
+  for(const speed of ['1.25','0.91','0.78'])pace.add(new Option(speed+'×',speed));
+  pace.value=localStorage.getItem('voiceSpeed')||'1.25';
+  if(!pace.value)pace.value='1.25';
+  pace.onchange=()=>localStorage.setItem('voiceSpeed',pace.value);
+  el('replay').after(pace);
   el('replay').onclick=()=>{if(lastReply)play(lastReply.text,lastReply.language,0.78,lastReply.code);};
   el('sample').disabled=false;
   el('testmic').disabled=false;
@@ -380,6 +389,14 @@ function callDesk() {
       if (s.state === 'succeeded') {
         const digits = s.last4.split('').join(' ');
         const receipt = s.receipt.split('').join(' ');
+        if(nextCard && s.last4===nextCard && s.operation==='atm off'){
+          const command=phrase('Switch off POS on card '+nextCard,nextCard+' कार्ड पर POS बंद करो',nextCard+' card par POS off kar do');
+          nextButton=document.createElement('button');
+          nextButton.type='button';nextButton.textContent=command;
+          nextButton.onclick=()=>{if(!busy)turn(command);};
+          el('log').append(nextButton);
+          nextCard=null;
+        }
         if(s.operation){say(s.operationLabel+' · •••• '+s.last4+' · '+ui().receipt+' '+s.receipt);return;}
         say(pack().confirmed?.replace('{digits}',digits).replace('{receipt}',receipt) || phrase(
           'Your card ending in '+digits+' is now blocked. Your receipt number is '+receipt+'. Would you like help getting a replacement?',
@@ -393,10 +410,21 @@ function callDesk() {
       }
     }
   }
-  async function startCall(){
+  const resumeKey='swarsetu-read-topic';
+  const recover=document.createElement('button');
+  recover.type='button';
+  recover.textContent='↻ '+({
+    en:'Resume topic',hi:'पिछली बात जारी रखें',mix:'Pichli baat jaari rakhein',
+    gu:'વાત ચાલુ રાખો',mr:'पुढे सुरू ठेवा',ta:'தொடரவும்',te:'కొనసాగించండి',
+    kn:'ಮುಂದುವರಿಸಿ',ml:'തുടരുക',bn:'চালিয়ে যান',pa:'ਜਾਰੀ ਰੱਖੋ',as:'অব্যাহত ৰাখক',or:'ଜାରି ରଖନ୍ତୁ'
+  }[current()]||'Resume topic');
+  recover.hidden=!sessionStorage.getItem(resumeKey);
+  recover.onclick=()=>startCall(sessionStorage.getItem(resumeKey));
+  el('start').after(recover);
+  async function startCall(resume){
     try{
       if(call||phase==='waiting')return;
-      cancelMic();stopAudio();micUnavailable=false;speechRetries=0;prepareAudio();CloudVoice.ready().catch(()=>{});setPhase('waiting');const requested=select.value;if(requested==='auto')detected='en';const s=await api('start',{lang:requested,auto:requested==='auto'});call=s.call;
+      cancelMic();stopAudio();micUnavailable=false;speechRetries=0;prepareAudio();CloudVoice.ready().catch(()=>{});setPhase('waiting');const requested=select.value;if(requested==='auto')detected='en';const s=await api('start',{resume,lang:requested,auto:requested==='auto'});call=s.call;recover.hidden=true;sessionStorage.setItem(resumeKey,call);
 
       document.querySelector('a.link').href='/bank#'+encodeURIComponent(call);
       el('audit-events').replaceChildren();el('audit-info').textContent='Connecting…';
@@ -429,6 +457,9 @@ function callDesk() {
         detected=r.lang;  // The server detected the caller's language; speak and listen in it.
         localize();
       }
+      nextButton?.remove();
+      if(r.nextSetting==='pos off'&&r.proposal?.operation==='atm off')nextCard=r.proposal.last4;
+      else if(r.intent!=='approval')nextCard=null;
       awaitingAgent=awaitingAgent||!!r.case;
       if(r.end===true){
         // The final playback owns the call until its completion callback.
@@ -537,7 +568,7 @@ function callDesk() {
     const id=call;if(!id)return;
     el('wallet-close')?.click();
     audioDesk?.stop();
-    call=null;clearInterval(timer);cancelMic();stopAudio();busy=false;
+    nextCard=null;nextButton?.remove();sessionStorage.removeItem(resumeKey);call=null;clearInterval(timer);cancelMic();stopAudio();busy=false;
     controls(false);lastStatus=null;inlineCard?.remove();inlineCard=null;
     el('state').textContent=ui().ready;el('hint').textContent='';
     document.querySelector('a.link').href='/bank';

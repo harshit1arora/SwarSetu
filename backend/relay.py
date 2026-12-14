@@ -1,4 +1,5 @@
 """Ephemeral SDP exchange for a claimed, authenticated audio handoff. No audio is stored."""
+import base64, hashlib, hmac, os
 import re
 import secrets
 import time
@@ -29,6 +30,15 @@ def signal(db, cid, data, operator):
         return dict(stage=case[0], token=row[0], sdp=row[2] if operator else row[1])
     if case[0] != "Claimed":
         raise ValueError("Claim the case first.")
+    if action=="ice":
+        secret=os.environ.get("COTURN_SECRET","")
+        urls=[u.strip() for u in os.environ.get("TURN_URLS","").split(",") if re.fullmatch(
+            r"turns?:[a-zA-Z0-9.-]+(?::[0-9]{1,5})?(?:[?]transport=(?:tcp|udp))?",u.strip())]
+        if not urls or len(secret)<32:
+            return {"iceServers":[]}
+        username=f"{int(now)+900}:{secrets.token_hex(10)}"
+        mac=hmac.new(secret.encode(),username.encode(),hashlib.sha1).digest()
+        return {"iceServers":[dict(urls=urls,username=username,credential=base64.b64encode(mac).decode())]}
     token = data.get("token")
     if action == "leave" and row and token == row[0]:
         db.execute("DELETE FROM live_relay WHERE chat=? AND token=?", (cid,token))

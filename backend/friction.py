@@ -27,7 +27,7 @@ def report(db, limit=8):
     unresolved, prompts, teams, reasons = Counter(), Counter(), Counter(), Counter()
     calls = defaultdict(list)
     misses = Counter()  # failed clarifications per call
-    for chat, event, detail in db.execute("SELECT chat,event,detail FROM bank_event ORDER BY seq"):
+    for chat, event, detail in db.execute("SELECT chat,event,detail FROM bank_event WHERE event IN ('unresolved','clarify','transfer','decision') ORDER BY seq"):
         detail = detail or ""
         if event == "unresolved":
             question = normalise(detail.partition(" · ")[2])

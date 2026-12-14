@@ -35,7 +35,7 @@ def fraud(text):
     q=normalize(text)
     return bool(re.search(r"anydesk|teamviewer|remote access|screen shar|share (?:my |your )?screen|स्क्रीन शेयर|स्क्रीन साझा|scan.*qr.*receive|collect request.*refund|upi pin.*(?:refund|receive)|refund.*upi pin",q)
         or (re.search(r"o[. -]?t[. -]?p|ओटीपी|ઓટીપી|ওটিপি|ఓటీపీ|ಒಟಿಪಿ|ਓਟੀਪੀ|ഒടിപി|ஓடிபி|ଓଟିପି|password|पासवर्ड|kyc|केवाईसी|mpin|cvv",q)
-            and re.search(r"courier|link|https?://|scam|fraud|share|asked me|asking for|maang|मांग|माँग|लिंक|લિંક|இணைப்பு|లింక|ಲಿಂಕ್|ലിങ്ക|লিংক|ਲਿੰਕ|ଲିଙ୍କ",q)))
+            and re.search(r"whatsapp|caller|stranger|requesting|asked for|maang|पूछ|પૂછ|विचारत|கேட்க|అడిగ|ಕೇಳಿ|ചോദി|চাইছে|ਪੁੱਛ|খুজি|ମାଗୁ|courier|link|https?://|scam|fraud|share|asked me|asking for|maang|मांग|माँग|लिंक|લિંક|இணைப்பு|లింక|ಲಿಂಕ್|ലിങ്ക|লিংক|ਲਿੰਕ|ଲିଙ୍କ",q)))
 
 
 def recap(decisions,lang,languages):

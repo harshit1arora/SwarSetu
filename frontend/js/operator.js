@@ -68,6 +68,13 @@ async function load(action='inbox',values={}){
     tile.append(label,count);panel.append(tile);
   }
   get('cases').append(panel);
+  const timed=data.interactions.flatMap(i=>i.events).filter(e=>e.ms>0 && !['approve','end','decline','retry'].includes(e.event));
+  if(timed.length){
+    const ms=timed.map(e=>e.ms).sort((a,b)=>a-b);
+    const stats=document.createElement('p');
+    stats.textContent='Recent backend events · '+ms.length+' timed · p95 '+Math.round(ms[Math.ceil(ms.length*.95)-1])+' ms · '+timed.filter(e=>e.event==='fraud_warning').length+' fraud warnings · excludes network and audio';
+    get('cases').append(stats);
+  }
   if(data.friction)get('cases').append(frictionReport(data.friction));
   const calls=document.createElement('details'),heading=document.createElement('summary');
   heading.textContent='Recent interaction records';calls.append(heading);
