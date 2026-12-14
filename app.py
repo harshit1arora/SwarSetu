@@ -56,4 +56,7 @@ def serve(path):
         handler.do_POST()
     else:
         handler.do_GET()
+    if path=="bank":
+        handler.send_header("Content-Security-Policy","frame-ancestors 'self'")
+        handler.send_header("X-Frame-Options","SAMEORIGIN")
     return Response(handler.wfile.getvalue(), status=handler.status, headers=handler.out_headers)

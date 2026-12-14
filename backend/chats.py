@@ -147,7 +147,8 @@ def dispatch(db,action,data,owner,run,languages,login=None):
                 db.execute("UPDATE calls SET misses=0 WHERE id=?",(cid,))
         else:result=run(db,action,data)
         if (result.get("intent") in ("denied","fraud_warning") or slots.unsupported(normalized)) and judge:
-            db.execute("DELETE FROM bank_context WHERE chat=? AND topic IN ('loan','fd','balance')",(cid,))
+            db.execute("UPDATE calls SET state='cancelled' WHERE id=? AND state='pending'",(cid,))
+            db.execute("DELETE FROM bank_context WHERE chat=? AND topic IN ('loan','fd','balance','block_credit','block_debit')",(cid,))
     elif judge and action=='approve':result=judge_bank.approve(db,cid,data)
     elif judge and action=='retry':
         old=judge_bank.request_row(db,cid,data.get('op'))
@@ -165,6 +166,10 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             result['bound']=bool(step_up.registered(db,owner))
             result['sharedDemo']=owner.lower()=='swarsetu123'
     if action=="status" and data.get("trace") is True:
+        if data.get("webDesk") is True:
+            result["messages"]=[dict(role=r[0],body=r[1],seq=r[2]) for r in db.execute(
+                "SELECT role,body,seq FROM messages WHERE chat=? AND seq>? ORDER BY seq LIMIT 100",
+                (cid,int(data.get("after",0))))]
         result["decisions"]=policy.snapshot(db,cid,owner)
         result["otpPolicy"]=policy.needs_otp(db,cid)
     if action=='turn' and judge:

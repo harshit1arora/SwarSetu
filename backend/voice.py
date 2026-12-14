@@ -12,6 +12,7 @@ from contextlib import closing
 import requests
 from flask import Response, jsonify, request
 import server
+from backend import web_desk
 from backend import conversation, chats, step_up, storage, rehearsal_profile
 from backend.mobile_auth import limit, within_limits
 
@@ -25,8 +26,43 @@ def enabled():
             and len(os.getenv("SWARSETU_PHONE_KEY",""))>=32)
 
 
+def web_call():
+    return (enabled() and os.getenv("SWAR_WEB_VOICE") == "bolna"
+            and bool(os.getenv("BOLNA_API_KEY") and os.getenv("BOLNA_AGENT_ID")))
+
+
+def web_session(user):
+    if not web_call():
+        return jsonify(error="Web calling unavailable"), 503
+    if not within_limits(("web-call:"+user, 3, 600), ("web-call-total", 30, 86400)):
+        return jsonify(error="Call limit reached"), 429
+    payload={"agent_id": os.getenv("BOLNA_WEB_AGENT_ID") or os.environ["BOLNA_AGENT_ID"]}
+    if web_desk.enabled():
+        data=request.get_json(silent=True)
+        if not isinstance(data,dict) or not isinstance(data.get("call"),str):
+            return jsonify(error="Start a desk call first"),400
+        try:
+            payload["user_data"]=web_desk.register(user,data["call"])
+        except ValueError:
+            return jsonify(error="Unknown desk"),404
+    try:
+        result = requests.post("https://api.bolna.ai/web-call/freeswitch-session",
+            headers={"Authorization": "Bearer "+os.environ["BOLNA_API_KEY"]},
+            json=payload, timeout=(3, 7),
+            allow_redirects=False)
+        if result.status_code == 200:
+            data = result.json()
+            fields = ("run_id","agent_id","sip_username","sip_password","sip_domain",
+                      "wss_url","sip_register","expires_in","ice_servers")
+            if isinstance(data, dict) and all(data.get(k) for k in ("sip_username","sip_password","wss_url","sip_domain")):
+                return jsonify({k:data[k] for k in fields if k in data}), 200, {"Cache-Control":"no-store"}
+    except (requests.RequestException, ValueError):
+        pass
+    return jsonify(error="Could not connect to Bolna"), 502
+
+
 def sarvam():
-    return enabled() and bool(os.getenv("SARVAM_API_KEY"))
+    return os.getenv("SWAR_WEB_VOICE") != "bolna" and enabled() and bool(os.getenv("SARVAM_API_KEY"))
 
 
 _inbound_cache=None
@@ -498,6 +534,12 @@ def install(app):
         user=owner()
         if not user:
             return jsonify(error="Sign in first."),401
+        if action=="web-config":
+            return jsonify(bolna=web_call()), 200, {"Cache-Control":"no-store"}
+        if action=="web-session":
+            if request.headers.get("Origin") != origin or not request.is_json:
+                return jsonify(error="Invalid request"), 403
+            return web_session(user)
         if action=="resume":
             return jsonify(open_callback(user)),200,{"Cache-Control":"no-store"}
         if action in ("recognize","speak"):
@@ -538,6 +580,8 @@ def install(app):
 
     @app.get("/bolna/v1/models")
     def models():
+        if web_desk.authorized():
+            return jsonify(object="list",data=[dict(id=os.environ["SWAR_LOCAL_MODEL"],object="model",owned_by="swarsetu")])
         if not ready() or not secrets.compare_digest(request.headers.get("Authorization",""),"Bearer "+os.environ["BOLNA_BRIDGE_SECRET"]):
             return jsonify(error="Unauthorized"),401
         return jsonify(object="list",data=[dict(id=model_id,object="model",owned_by="swarsetu")])
@@ -545,7 +589,8 @@ def install(app):
     @app.post("/bolna/v1/chat/completions")
     def completion():
         token=os.getenv("BOLNA_BRIDGE_SECRET","")
-        if not ready() or not secrets.compare_digest(request.headers.get("Authorization",""),"Bearer "+token):
+        local=web_desk.authorized()
+        if not local and (not ready() or not secrets.compare_digest(request.headers.get("Authorization",""),"Bearer "+token)):
             return jsonify(error="Unauthorized"),401
         request.max_content_length=65536
         data=request.get_json(silent=True)
@@ -553,8 +598,10 @@ def install(app):
             return jsonify(error="Invalid messages"),400
         if not limit("bolna-bridge",120,600):
             return jsonify(error="Please retry later"),429
-        text=phone_turn(data["messages"])
-        meta=dict(id="chatcmpl-"+secrets.token_hex(8),created=int(time.time()),model=model_id)
+        if not all(isinstance(x,dict) for x in data["messages"]):
+            return jsonify(error="Invalid turn"),400
+        text=web_desk.reply(data["messages"]) if local else phone_turn(data["messages"])
+        meta=dict(id="chatcmpl-"+secrets.token_hex(8),created=int(time.time()),model=os.environ["SWAR_LOCAL_MODEL"] if local else model_id)
         msg=dict(role="assistant",content=text)
         if not data.get("stream"):
             return jsonify(**meta,object="chat.completion",choices=[dict(index=0,message=msg,finish_reason="stop")])

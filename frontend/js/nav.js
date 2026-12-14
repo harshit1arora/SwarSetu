@@ -151,7 +151,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div><h2>Resources</h2><a href="https://www.au.bank.in/">AU Bank website ↗</a><a href="https://github.com/harshit1arora/AUreka-2026---AU-Bank">Project repository ↗</a></div>
       </nav>
 
-      <div class="footer-credit"><span>Independent banking demo</span><a href="#">Back to top ↑</a></div>
+      <div class="footer-credit"><span>Multilingual financial assistant</span><a href="#">Back to top ↑</a></div>
     </div>`;
   document.body.append(footer);
 });

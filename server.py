@@ -457,11 +457,11 @@ class Handler(BaseHTTPRequestHandler):
         files = {f"/{url}": f"frontend/pages/{page}.html" for url,page in pages.items()}
         if customers.enabled():
             files["/account"]="frontend/pages/customer.html"
-        scripts = ("profile", "customer", "account", "app", "cloud-voice", "explore", "hindi-capture", "history",
+        scripts = ("bolna", "profile", "customer", "account", "app", "cloud-voice", "explore", "hindi-capture", "history",
                    "phone", "home", "home-locales", "home-scene", "local-hindi-mic", "nav", "operator")
         files.update({f"/{name}.js": f"frontend/js/{name}.js" for name in scripts})
         files.update({"/style.css":"frontend/css/style.css", "/css/landing.css":"frontend/css/landing.css",
-                      "/speech-sdk.js":"public/speech-sdk.js", "/three.module.min.js":"public/three.module.min.js"})
+                      "/bolna-web-call.min.js":"public/bolna-web-call.min.js", "/speech-sdk.js":"public/speech-sdk.js", "/three.module.min.js":"public/three.module.min.js"})
         for image in ("au-bank.png","swarsetu.svg","banking.jpg"):
             files["/"+image] = "frontend/images/"+image
         files.update({'/fonts/'+font.name:'public/fonts/'+font.name for font in (ROOT/'public'/'fonts').glob('*.woff2')})

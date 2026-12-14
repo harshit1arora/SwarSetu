@@ -39,8 +39,9 @@ test('Groq emits rolling previews but sends one complete turn after silence',()=
   const frames=(n,v)=>{for(let i=0;i<n;i++)if(!c.process([[new Float32Array(128).fill(v)]]))break};
   frames(300,.12);frames(125,0);frames(100,.11);
   assert.equal(events.filter(e=>e.preview).length,1);
-  assert.equal(events.filter(e=>e.buffer).length,0);
-  frames(200,0);assert.equal(events.filter(e=>e.buffer).length,1);
+  assert.equal(events.filter(e=>e.pcm).length,0);
+  frames(200,0);assert.equal(events.filter(e=>e.pcm).length,1);
+  assert(events.at(-1).pcm.length>0);assert(events.at(-1).quietMs>=1500);
 });
 test('sustained speech interrupts playback, a brief spike does not, tracks released',async()=>{
   let tick,level=0,interruptions=0,stops=0;

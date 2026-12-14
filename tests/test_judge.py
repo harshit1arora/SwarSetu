@@ -42,6 +42,45 @@ class JudgeJourney(unittest.TestCase):
 
     api = test_flow.Workflow.api
 
+    def test_web_call_corrections(self):
+        from backend import web_desk
+        cid=self.api("start",lang="hi")["call"]
+        ref=web_desk.register("sandbox-tester",cid)["swar_ref"]
+        messages=[dict(role="system",content="SWAR_REF="+ref)]
+        def speak(q):
+            messages.append(dict(role="user",content=q))
+            return web_desk.reply(messages)
+        self.assertIn("1 4 1 2",speak("मेरा क्रेडिट कार्ड ब्लॉक कर दो"))
+        speak("कुछ समय के लिए")
+        first=self.api("status",call=cid)
+        self.assertEqual(first["target"],"1412")
+        speak("डेबिट कार्ड")
+        self.assertEqual(self.api("status",call=cid)["state"],"cancelled")
+        speak("4102")
+        second=self.api("status",call=cid)
+        self.assertEqual(second["target"],"4102")
+        self.assertNotEqual(first["op"],second["op"])
+        session=self.api("wallet-open",call=cid)["session"]
+        with self.assertRaises(HTTPError):
+            self.api("approve",session=session,op=first["op"],card="1412")
+        speak("नहीं 9999")
+        self.assertEqual(self.api("status",call=cid)["state"],"cancelled")
+        self.api("end",call=cid)
+        self.assertIn("ended",speak("balance"))
+
+    def test_card_dialog_languages(self):
+        cases=['en|Please block my credit card|No, debit card 4102 instead|temporary','hi|मेरा क्रेडिट कार्ड ब्लॉक कर दीजिए|नहीं डेबिट कार्ड ४१०२|अस्थायी','mix|Credit card block kar do|Nahi debit card 4102 wala|temporary','gu|મારું ક્રેડિટ કાર્ડ બ્લોક કરો|ડેબિટ કાર્ડ 4102|કામચલાઉ','mr|माझे क्रेडिट कार्ड ब्लॉक करा|डेबिट कार्ड 4102|तात्पुरते','ta|கிரெடிட் கார்டை பிளாக் செய்யவும்|டெபிட் கார்டு 4102|தற்காலிகம்','te|క్రెడిట్ కార్డు బ్లాక్ చేయండి|డెబిట్ కార్డు 4102|తాత్కాలికం','kn|ಕ್ರೆಡಿಟ್ ಕಾರ್ಡ್ ಬ್ಲಾಕ್ ಮಾಡಿ|ಡೆಬಿಟ್ ಕಾರ್ಡ್ 4102|ತಾತ್ಕಾಲಿಕ','ml|ക്രെഡിറ്റ് കാർഡ് ബ്ലോക്ക് ചെയ്യൂ|ഡെബിറ്റ് കാർഡ് 4102|താൽക്കാലികം','bn|ক্রেডিট কার্ড ব্লক করুন|ডেবিট কার্ড 4102|সাময়িক','pa|ਕ੍ਰੈਡਿਟ ਕਾਰਡ ਬਲੌਕ ਕਰੋ|ਡੈਬਿਟ ਕਾਰਡ 4102|ਆਰਜ਼ੀ','as|ক্ৰেডিট কাৰ্ড ব্লক কৰক|ডেবিট কাৰ্ড 4102|অস্থায়ী','or|କ୍ରେଡିଟ୍ କାର୍ଡ ବ୍ଲକ କରନ୍ତୁ|ଡେବିଟ୍ କାର୍ଡ 4102|ଅସ୍ଥାୟୀ']
+        for group in cases:
+            lang,*questions=group.split("|")
+            with self.subTest(lang=lang):
+                cid=self.api("start",lang=lang)["call"]
+                replies=[self.api("turn",lang=lang,call=cid,text=q) for q in questions]
+                self.assertIn("1412",replies[0]["text"])
+                self.assertEqual(replies[-1]["intent"],"approval")
+                status=self.api("status",call=cid)
+                self.assertEqual((status["target"],status["state"]),("4102","pending"))
+                self.api("end",call=cid)
+
     def test_language_and_recap(self):
         from backend.conversation import COPY
         cid=self.api("start",lang="en")["call"]
@@ -174,7 +213,7 @@ class JudgeJourney(unittest.TestCase):
                 self.api("approve", session=session, op=final["op"], card="4102")
             with closing(storage.connect(server.DB)) as db:
                 states = dict(db.execute("SELECT a.card,c.block FROM bank_account a JOIN bank_card c ON a.id=c.account WHERE a.customer='0001'"))
-                self.assertEqual(states, {"4101":"active", "4102":"active" if cancel else "temporary"})
+                self.assertEqual(states, {"1412":"active", "4101":"active", "4102":"active" if cancel else "temporary"})
                 self.assertEqual(db.execute("SELECT count(*) FROM audit").fetchone()[0], int(not cancel))
 
     def test_each_card_channel_changes_only_the_selected_account(self):
@@ -308,8 +347,7 @@ class JudgeJourney(unittest.TestCase):
             self.api("approve", session=wallet["session"], card="4102", op=second["op"])
             with closing(storage.connect(server.DB)) as db:
                 rows = db.execute("SELECT a.card,c.block FROM bank_card c JOIN bank_account a ON a.id=c.account WHERE a.customer='0001' ORDER BY a.card").fetchall()
-                self.assertEqual(rows[1][1], "temporary")
-                self.assertNotEqual(rows[0][1], "temporary")
+                self.assertEqual(dict(rows), {"1412":"active","4101":"active","4102":"temporary"})
             nxt = dial(dest(corrected), SpeechResult="human representative")
             self.assertIn("CASE-", "".join(nxt.itertext()))
             self.assertEqual(len(self.api("inbox", key=self.key)["cases"]), 1)

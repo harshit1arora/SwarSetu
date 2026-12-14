@@ -4,6 +4,7 @@
   "customers": [
     {
       "id": "0001",
+      "demo_credit_last4": "1412",
       "accounts": [
         {
           "id": "0000010011",

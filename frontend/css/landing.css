@@ -680,3 +680,24 @@ body.home .phone-choice:hover{color:var(--accent);background:color-mix(in srgb,c
 #pair-code{display:block;font-size:2rem;letter-spacing:.13em;font-variant-numeric:tabular-nums;margin:15px 0}
 #phone-feed{padding-left:20px;overflow-wrap:anywhere}
 @media(max-width:520px){body.home .hero-actions:has(#browser-talk)>*{width:100%;justify-content:center;box-sizing:border-box}}
+body.workspace main.desk {margin-top:0;padding-top:12px}
+body.workspace .desk .intro {min-height:0;padding:clamp(18px,2.6vw,38px)}
+.desk-title {display:flex;align-items:center;gap:clamp(10px,1.5vw,20px)}
+.desk-title .desk-back {margin:0;flex:none;color:#fff;border-color:#ffffff65;background:#ffffff12}
+body.workspace .desk-title h1 {margin:0;letter-spacing:-.04em}
+body.workspace .desk .intro .desk-title h1 {font-size:clamp(26px,4vw,52px);max-width:none}
+body.workspace .desk .intro p {font-size:1rem;margin:8px 0 0;max-width:58ch}
+html body .site-footer .footer-directory h2 {font-size:.76rem!important;letter-spacing:.05em;line-height:1.4}
+#bolna-box:not([hidden]) {display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:14px 0}
+#voice-route {font-size:.82rem;flex:1 1 160px;line-height:1.5}
+#live-call:not([hidden]) {display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;background:#191e22;color:#fff;border-radius:20px;margin:12px 0}
+#live-call .levels {min-width:0;font-size:.85rem}
+.levels>div {height:48px;display:flex;align-items:center;gap:2px}
+.levels i {height:100%;flex:1;border-radius:4px;background:#fb994e;transform:scaleY(.08);transition:transform 45ms linear}
+#agent-level i {background:#8be5c9}
+#live-call #bolna-mute {grid-column:1/-1;justify-self:start;min-height:40px;padding:6px 18px;background:#343940;color:white}
+@media(max-width:560px){.desk-title .desk-back{width:40px;height:40px}.levels>div{gap:1px}#bolna-open{width:100%}}
+#wallet-panel iframe {display:block;width:100%;height:clamp(350px,62vh,580px);border:none;border-radius:18px;margin:10px 0}
+.wallet-embedded :is(.site-footer,.intro,#site-nav) {display:none!important}
+body.wallet-embedded main.narrow {width:100%;padding:6px;margin:0}
+.wallet-embedded main section {padding:12px}

@@ -121,6 +121,14 @@ def load(db, data, digest):
                         *[None if f is None else int(f) for f in flags],
                     ),
                 )
+        # A fixture-only credit instrument has no savings balance or account access.
+        if mode()=="fixture" and c.get("demo_credit_last4"):
+            suffix=c["demo_credit_last4"]
+            if not re.fullmatch("[0-9]{4}",suffix) or suffix in cards or not c.get("credit"):
+                raise ValueError("Invalid fixture credit instrument")
+            key="credit:"+customer
+            db.execute("INSERT INTO bank_account VALUES(?,?,?,NULL,?)",(key,customer,"Credit",suffix))
+            db.execute("INSERT INTO bank_card VALUES(?, 'active', NULL,NULL,NULL,0)",(key,))
         for group, fields in GROUPS.items():
             if c.get(group) is None:
                 continue
@@ -334,6 +342,10 @@ def handle(db, cid, owner, lang, text, languages):
         db.execute("UPDATE calls SET state='cancelled' WHERE id=? AND state='pending'",(cid,))
         context(None,None)
         return reply("cancelled",languages[lang]["ui"]["same"])
+    from backend import card_dialog
+    prepared=card_dialog.route(db,cid,owner,lang,t,account,previous,operation,context,languages[lang])
+    if prepared:
+        return prepared
     slot = slots.resolve(t, lang, previous)
     if slot == "clarify":
         context(None, None)
@@ -409,7 +421,7 @@ def handle(db, cid, owner, lang, text, languages):
         )
     )
     acs = db.execute(
-        "SELECT id,kind,card FROM bank_account WHERE customer=? ORDER BY id",
+        "SELECT id,kind,card FROM bank_account WHERE customer=? AND kind<>'Credit' ORDER BY id",
         (customer,),
     ).fetchall()
     selected = [
@@ -466,7 +478,7 @@ def handle(db, cid, owner, lang, text, languages):
         context(None,None)
         return reply("unavailable",unavailable)
     if topic == "balance" and re.search(r"total|across all|combined|कुल|सभी खात",t):
-        values = [r[0] for r in db.execute("SELECT balance FROM bank_account WHERE customer=?", (customer,))]
+        values = [r[0] for r in db.execute("SELECT balance FROM bank_account WHERE customer=? AND kind<>'Credit'", (customer,))]
         if not values or None in values:
             return reply("unavailable", unavailable)
         total = sum(Decimal(value) for value in values)
@@ -789,10 +801,14 @@ def approve(db, cid, data):
 
 
 def details(db, cid, result):
+    if result.get("state") not in ("pending","succeeded","expired","declined"):
+        if "cards" in result:
+            result["cards"]=[]
+        return result
     req = request_row(db, cid, result.get("op"))
     if req:
         result.update(
-            operation=req["operation"], target=req["card"], eligibleLast4=[req["card"]]
+            cardKind="Credit" if req["account"].startswith("credit:") else "Debit", operation=req["operation"], target=req["card"], eligibleLast4=[req["card"]]
         )
         result["operationLabel"] = operation_label(
             req["operation"], result.get("lang", "en")

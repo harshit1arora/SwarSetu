@@ -39,6 +39,28 @@ class Trial(unittest.TestCase):
     def post(self,action,**data):
         return self.client.post("/api/voice/"+action,json=data)
 
+    @patch.dict(os.environ, SWAR_WEB_VOICE="bolna")
+    def test_web_session(self):
+        self.assertFalse(voice.sarvam())
+        self.assertTrue(self.post("web-config").json["bolna"])
+        self.assertEqual(self.post("web-session").status_code,403)
+        self.provider.assert_not_called()
+        def mint():
+            return self.client.post("/api/voice/web-session",headers={"Origin":"http://localhost"},json={"agent_id":"other"})
+        self.provider.return_value.status_code=200
+        self.provider.return_value.json.return_value=dict(sip_username="u",sip_password="p",wss_url="wss://example.org",sip_domain="example.org",private="hidden")
+        result=mint()
+        self.assertEqual(result.status_code,200)
+        self.assertNotIn("private",result.json)
+        self.assertEqual(result.headers["Cache-Control"],"no-store")
+        self.assertEqual(self.provider.call_args.kwargs["json"],{"agent_id":"agent"})
+        self.provider.return_value.status_code=401
+        self.assertEqual(mint().status_code,502)
+        with patch.object(voice,"within_limits",return_value=False):
+            self.assertEqual(mint().status_code,429)
+        self.client.delete_cookie("sw_session")
+        self.assertEqual(mint().status_code,401)
+
     def ask(self,*words,stream=False):
         return self.client.post("/bolna/v1/chat/completions",
             headers={"Authorization":"Bearer "+"x"*40},
