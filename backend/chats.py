@@ -10,6 +10,8 @@ def create_tables(db):
     judge_bank.schema(db)
     step_up.schema(db)
     language.schema(db)
+    db.executescript("""CREATE TABLE IF NOT EXISTS sample_baseline(account TEXT PRIMARY KEY, block TEXT,
+        ecommerce INTEGER, pos INTEGER, atm INTEGER)""")
     db.executescript("""
         CREATE TABLE IF NOT EXISTS phone_pairs(chat TEXT PRIMARY KEY, digest TEXT UNIQUE, expires REAL,
             sid TEXT UNIQUE, next_step TEXT, last_step TEXT, response TEXT);

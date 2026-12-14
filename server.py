@@ -521,7 +521,7 @@ class Handler(BaseHTTPRequestHandler):
         files = {f"/{url}": f"frontend/pages/{page}.html" for url,page in pages.items()}
         if customers.enabled():
             files["/account"]="frontend/pages/customer.html"
-        scripts = ("profile", "customer", "account", "app", "cloud-voice", "explore", "hindi-capture", "history",
+        scripts = ("profile", "customer", "account", "app", "sample", "cloud-voice", "explore", "hindi-capture", "history",
                    "phone", "home", "home-locales", "home-scene", "local-hindi-mic", "nav", "operator")
         files.update({f"/{name}.js": f"frontend/js/{name}.js" for name in scripts})
         files.update({"/style.css":"frontend/css/style.css", "/css/landing.css":"frontend/css/landing.css",

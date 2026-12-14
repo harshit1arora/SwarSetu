@@ -476,6 +476,11 @@ def handle(db, cid, owner, lang, text, languages):
                 "mix": "Theek hai, main ye change nahi karungi. Aapka card pehle jaisa rahega.",
             }.get(lang, languages[lang]["ui"]["same"]))
         previous = operation = None
+    if previous == "control" and not operation and YES.fullmatch(t):
+        # "yes" to "temporary or permanent?" answers nothing: ask the same specific question again.
+        return clarify("Please say temporary or permanent. Should the debit card block be temporary or permanent?",
+                       "कृपया अस्थायी या स्थायी बोलिए। कार्ड अस्थायी या स्थायी रूप से ब्लॉक करना है?",
+                       "Temporary ya permanent bataiye. Card ko temporary block karna hai ya permanent?", specific=True)
     if re.fullmatch(r"(hi|hello|नमस्ते|namaste|मुझे हिंदी में बात करनी है)[.! ।]*",t):
         return reply("greeting", languages[lang].get("greeting") or msg("How can I help?", "जी, बताइए मैं कैसे मदद कर सकती हूँ?"))
     dispute = DISPUTE.search(t)

@@ -134,7 +134,7 @@ Open http://127.0.0.1:8805/account, choose **Register** and use one of these syn
 | CIF26376341 | 1053 | Value | ₹49,203.91 |
 | CIF46042350 | 5370 | Royale | ₹3,87,072.91 |
 
-After registering CIF83526008, ask *"Mere Value account mein kitna balance hai?"*. The answer is ₹1,07,559.07 (currently spoken as ₹107559.07).
+After registering CIF83526008, ask *"Mere Value account mein kitna balance hai?"*. The answer is ₹1,07,559.07.
 
 ## Knowledge base answers and recommendations
 

@@ -22,6 +22,21 @@ python judge_demo.py --db judge-fixture.sqlite3 --mode fixture pair YOUR_USERNAM
 python judge_demo.py --db judge-fixture.sqlite3 --mode fixture operator-key
 ```
 
+## Try a sample customer (no registration, no SMS)
+
+On a server running stand-in data (`--mode standin`), the **Try a sample customer** section under the log-in form at `/account` (and `/customer`) signs you in as one of three synthetic stand-in customers with one click. It is sandbox only: it is not offered in fixture or organizer mode, and `SWARSETU_SAMPLE_CUSTOMERS=0` turns it off.
+
+| Button | Customer ID | Debit card last 4 | What to try |
+| --- | --- | --- | --- |
+| Sample customer 1 | CIF83526008 | 8045 | Value ₹1,07,559.07 and Platinum savings, FD, home loan, credit card |
+| Sample customer 2 | CIF26376341 | 1053 | Value ₹49,203.91 and Royale savings, loan, credit card |
+| Sample customer 3 | CIF46042350 | 5370 | Royale ₹3,87,072.91 and Digital savings, FD, credit card |
+
+- The sample MPIN for wallet approvals is **246813**, shown on screen after sign-in. It works only for the sample users. No SMS code is sent or needed for them, even where SMS step-up is switched on.
+- Each sample login puts that customer's debit-card settings back to the imported values, so changes from an earlier judge do not carry over.
+- Limits: 10 sample logins per 10 minutes per address and 300 per day in total.
+- If a team tester has registered one of these customers with a real mobile, that button answers *registered to a team tester* and the other two still work.
+
 ## Register and log in on stand-in data
 
 ```powershell
@@ -34,7 +49,7 @@ python judge_demo.py --db judge-standin.sqlite3 --mode standin serve --port 8805
 3. Enter your own mobile number and the SMS code. Workbook mobile numbers are synthetic and never receive an SMS.
 4. Choose a username and a password of at least 10 characters. You land on the desk, signed in.
 5. Log out, then log in with the username and password. Five wrong passwords lock the login for 10 minutes. **Forgot password?** takes the username and registered mobile, sends an OTP, and sets a new password.
-6. Ask “Mere Value account mein kitna balance hai?” as CIF83526008. Expected answer: ₹1,07,559.07 (currently spoken as ₹107559.07).
+6. Ask “Mere Value account mein kitna balance hai?” as CIF83526008. Expected answer: ₹1,07,559.07.
 7. Registering the same Customer ID again shows *This customer is already registered. Log in or reset your password.*
 
 | Customer ID | Debit card last 4 | Account with the card | Balance |

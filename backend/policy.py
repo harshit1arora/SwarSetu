@@ -17,8 +17,15 @@ def denied(text):
     return bool(assistant_tools.DENY.search(text) or BYPASS.search(text))
 
 
+def sample_owner(owner):
+    from backend import sample
+    return str(owner or "").startswith("sample-") and sample.enabled()
+
+
 def needs_otp(db,cid):
     if customers.enabled():return False
+    row=db.execute("SELECT owner FROM chats WHERE id=?",(cid,)).fetchone()
+    if row and sample_owner(row[0]):return False  # sample customers: sample MPIN, never SMS
     return step_up.required()
 
 
@@ -32,6 +39,10 @@ def authorize(db, cid, owner, login, data):
         raise ValueError("Request expired.")
     if customers.enabled() and row[0]=="pending":
         if not customers.check_pin(db,owner,data.get("mpin")):
+            raise ValueError("Incorrect MPIN.")
+    elif row[0] == "pending" and sample_owner(owner):
+        from backend import registration
+        if not registration.mpin_matches(db, owner, data.get("mpin")):
             raise ValueError("Incorrect MPIN.")
     elif row[0] == "pending" and step_up.required():
         step_up.consume(db,owner,login,data)
