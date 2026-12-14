@@ -94,10 +94,6 @@ def init():
           started REAL, verified REAL, expires REAL NOT NULL, via TEXT NOT NULL DEFAULT 'customer');
         CREATE TABLE IF NOT EXISTS mpins(owner TEXT PRIMARY KEY, salt BLOB NOT NULL, digest BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS case_routing(ref TEXT PRIMARY KEY, team TEXT NOT NULL, summary TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS bolna_calls(call_hash TEXT PRIMARY KEY, candidate TEXT, lang TEXT NOT NULL,
-          chat TEXT, verified REAL, link_hash TEXT, link_expires REAL, expires REAL NOT NULL);
-        CREATE TABLE IF NOT EXISTS bolna_turns(call_hash TEXT PRIMARY KEY, turns INTEGER NOT NULL DEFAULT 0,
-          last_hash TEXT, reply TEXT, ended INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS registered_phones(number_hash TEXT PRIMARY KEY, owner TEXT UNIQUE NOT NULL);
         CREATE TABLE IF NOT EXISTS password_resets(token TEXT PRIMARY KEY, owner TEXT NOT NULL, phone TEXT NOT NULL,
           started REAL, expires REAL NOT NULL);
@@ -521,11 +517,11 @@ class Handler(BaseHTTPRequestHandler):
         files = {f"/{url}": f"frontend/pages/{page}.html" for url,page in pages.items()}
         if customers.enabled():
             files["/account"]="frontend/pages/customer.html"
-        scripts = ("bolna", "profile", "customer", "account", "app", "sample", "cloud-voice", "explore", "hindi-capture", "history",
+        scripts = ("voice-meter", "profile", "customer", "account", "app", "sample", "cloud-voice", "explore", "hindi-capture", "history",
                    "phone", "home", "home-locales", "home-scene", "local-hindi-mic", "nav", "operator")
         files.update({f"/{name}.js": f"frontend/js/{name}.js" for name in scripts})
         files.update({"/style.css":"frontend/css/style.css", "/css/landing.css":"frontend/css/landing.css",
-                      "/bolna-web-call.min.js":"public/bolna-web-call.min.js", "/speech-sdk.js":"public/speech-sdk.js", "/three.module.min.js":"public/three.module.min.js"})
+                      "/speech-sdk.js":"public/speech-sdk.js", "/three.module.min.js":"public/three.module.min.js"})
         for image in ("au-bank.png","swarsetu.svg","banking.jpg"):
             files["/"+image] = "frontend/images/"+image
         files.update({'/fonts/'+font.name:'public/fonts/'+font.name for font in (ROOT/'public'/'fonts').glob('*.woff2')})

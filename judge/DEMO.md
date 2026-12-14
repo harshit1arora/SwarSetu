@@ -100,21 +100,11 @@ python judge_demo.py --db judge-organizer.sqlite3 --mode organizer import-data -
 
 Compare the displayed counts to 100 customers and 1,742 transaction rows and independently inspect the customer row and transaction ledger used in the demonstration. The importer rejects ambiguous numeric identifiers, orphan transactions and incompatible card mappings. Monetary and date reconciliation against the organizer workbook remains pending.
 
-## Live acceptance session
-
-Before dial-in, privately enroll consenting test mobiles and bind the corresponding signed-in synthetic accounts using the pairing command above. For browser-assisted authorization use the same bound account on the desk, select the language and enter its short-lived pairing code on the dialled call. For standalone OTP/MPIN use an enrolled phone and the configured verification provider. Configure the number to POST incoming voice to PUBLIC_ORIGIN/phone/incoming and terminal call events to PUBLIC_ORIGIN/phone/status. Disable recordings and exclude keypad payloads from any proxy or provider diagnostics shared with judges.
-
-1. Use a fresh, private test database and independently inspect the source rows and document sections first. Enter the expected answer and masked reference before each attempt. Select fresh eligible cards or reset using a new isolated database between destructive fixture scenarios.
-2. Run `python tools/live_call_score.py init ../live-acceptance.csv`. Assign at least three pseudonymous speakers across both languages. Reserve unseen wording or fresh speakers for reruns. The sheet allocates six scenarios per language and one English smoke call. Ask for a task (e.g. find out when payment is due and how many remain) and let the speaker choose their words.
-3. Call the configured number. Choose language; authenticate on keypad privately. For a corrected request, check the final four digits and operation, approve separately, then independently read both card states. Include one interruption, one correction within an utterance, ordinary background noise and a cancellation. Compare the case and context in /operator. Case creation or claim demonstrates inbox delivery. Record a human connection only with independent bridge evidence.
-4. Append each failed attempt and fresh rerun with unique aliases. Fill actual outcome, completion, clarification count, failure and masked source. Record first_audible_ms only from observed end of caller speech to first audible reply, omitting keypad entry. Leave unmeasured values empty. Run `python tools/live_call_score.py report ../live-acceptance.csv`. Keep the ledger outside Git.
-5. Lead the five-minute walkthrough above with the strongest consented Hindi or Hinglish carrier attempt once available. Until then, demonstrate the signed fixture correction explicitly as a replay.
-
-For organizer import, the existing command now prints workbook and mapping SHA-256 digests, linked/unlinked transaction and duplicate counts before database insertion. Preserve the private console report and capture validation errors separately. Compare totals and independently derive the answer key by inspecting the originals. Include source sheet/row or document page, qualifications, category, tenure and effective date. Review the two rate variants, unsupported question, FD maturity, corrected account and zero/missing cells before treating this as organizer evidence.
+See the [browser acceptance checklist](INBOUND.md).
 
 ## Stand-in rehearsal from the original XLSX
 
-Start from reviewed Git revision `1ce5c4f58d6e8468d5462054e440b5ce039237c8`. Use a dedicated local database. Extract only the XLSX from the supplied loader archive to a private directory outside the checkout. The mapping in `judge/standin_mapping.json` describes the supplied columns. Both phone and desk dispatch use the same database and pairing. The archived Python loader and patch are unnecessary.
+Start from reviewed Git revision `1ce5c4f58d6e8468d5462054e440b5ce039237c8`. Use a dedicated local database. Extract only the XLSX from the supplied loader archive to a private directory outside the checkout. The mapping in `judge/standin_mapping.json` describes the supplied columns. Mobile and desktop sessions use the same database and pairing. The archived Python loader and patch are unnecessary.
 
 ```powershell
 $env:SWARSETU_STANDIN_XLSX = (Resolve-Path ../private-standin/standin.xlsx).Path
@@ -124,7 +114,7 @@ python -m unittest discover
 python judge_demo.py --db ../private-standin/accept-standin.sqlite3 --mode standin serve --port 8807
 ```
 
-Create a local login at /account. In a second terminal use `python judge_demo.py --db ../private-standin/accept-standin.sqlite3 --mode standin pair USERNAME CIF_FROM_ROW_2` as the local administrator. Read the CIF privately. An unpaired session cannot retrieve the loan. For standalone dial-in, enroll the consenting test mobile while signed in to this same rehearsal account so its mobile identity belongs to the paired owner. Enter OTP and MPIN on the phone keypad only.
+Create a local login at /account. In a second terminal use `python judge_demo.py --db ../private-standin/accept-standin.sqlite3 --mode standin pair USERNAME CIF_FROM_ROW_2` as the local administrator. Read the CIF privately. An unpaired session cannot retrieve the loan.
 
 Prepare a private six-call ledger with `python tools/live_call_score.py init ../private-standin/live-six.csv --standin`; report using `python tools/live_call_score.py report ../private-standin/live-six.csv`. Each row has space for what was actually heard, masked before/after states and receipt count. The first two tasks use row 2. The four corrected-card tasks need a separately supplied rehearsal customer with two linked cards. Use pristine snapshots for each attempt. Ask the speakers to use their own phrasing. Count a dial or call setup failure as an attempt, and leave the timing blank unless audible output is measured. The authorised HTTPS rehearsal service must have the dedicated stand-in database, the same pairings and the incoming and status callbacks described above.
 

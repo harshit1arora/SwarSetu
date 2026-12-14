@@ -15,16 +15,12 @@ from backend import judge_bank, speak, storage
 from tests.test_customer_registration import ALICE, MPIN, PASSWORD, RegistrationBase
 
 FIXTURE = json.loads((Path(__file__).resolve().parents[1] / "judge" / "fixture.json").read_text(encoding="utf8"))
-SECRET = "b" * 40
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 
 
 class CallJourneys(RegistrationBase):
     def setUp(self):
         super().setUp()
-        env = patch.dict(os.environ, BOLNA_BRIDGE_SECRET=SECRET, BOLNA_INBOUND_NUMBER="")
-        env.start()
-        self.addCleanup(env.stop)
         with self.db() as db, db:
             storage.begin_write(db)
             # A team member's real number stands in for customer 0001's synthetic Customer_Master number.
@@ -57,18 +53,6 @@ class CallJourneys(RegistrationBase):
         result = self.post("/api/turn", client, call=call, text=text, **extra)
         self.assertEqual(result.status_code, 200, result.json)
         return result.json
-
-    def phone(self, call_id, caller, text):
-        """One caller turn through the Bolna custom-LLM bridge, sending the whole history like Bolna does."""
-        history = self.__dict__.setdefault("histories", {}).setdefault(call_id, [])
-        history.append(dict(role="user", content=text))
-        system = dict(role="system", content=f"Prompt. SWAR_CALL={call_id} SWAR_FROM={caller}")
-        response = self.client.post("/bolna/v1/chat/completions", json=dict(messages=[system] + history),
-                                    base_url="http://127.0.0.1:5000", headers={"Authorization": "Bearer " + SECRET})
-        self.assertEqual(response.status_code, 200, response.json)
-        reply = response.json["choices"][0]["message"]["content"]
-        history.append(dict(role="assistant", content=reply))
-        return reply
 
     def grant(self, client, fields):
         self.msg91_answers(ALICE)
@@ -132,50 +116,23 @@ class CallJourneys(RegistrationBase):
         self.assertEqual(ok.json["name"], "alice")
         self.call(client)
 
-    # --- 4 inbound call in Hindi ------------------------------------------------------
-    def test_04_hindi_inbound_call_replies_in_hindi(self):
-        self.customer()
-        unknown = self.phone("call-x", "+919811122233", "मेरा बैलेंस कितना है?")
-        self.assertIn("रजिस्टर", unknown)
-        self.assertNotIn("4,250", unknown)
-        early = self.phone("call-1", ALICE, "मेरा बैलेंस कितना है?")
-        self.assertIn("एम-पिन", early)          # caller ID matched: asked for the keypad MPIN
-        self.assertIn("हिंदी", early)            # language detected and confirmed once
-        self.assertNotIn("4,250", early)
-        self.assertIn("मेल नहीं", self.phone("call-1", ALICE, "dtmf_number: 111222"))
-        verified = self.phone("call-1", ALICE, "dtmf_number: " + MPIN)
-        self.assertIn("पहचान", verified)
-        self.assertNotIn(MPIN, verified)
-        reply = self.phone("call-1", ALICE, "मेरे वैल्यू खाते का बैलेंस कितना है?")
+    def test_04_signed_in_hindi_browser_call(self):
+        client = self.customer()
+        call = self.call(client, "hi")
+        reply = self.say(client, call, "मेरे वैल्यू खाते का बैलेंस कितना है?", "hi")["text"]
         self.assertIn("4,250.75", reply)
-        self.assertTrue(DEVANAGARI.search(reply))
-        switched = self.phone("call-1", ALICE, "When is my next EMI?")
-        self.assertIn("January 2027", switched)  # switched to English mid-call without asking
-        self.assertFalse(DEVANAGARI.search(switched))
-        # Bolna retrying the same request gets the same answer and nothing runs twice.
-        history = self.histories["call-1"][:-1]
-        system = dict(role="system", content=f"SWAR_CALL=call-1 SWAR_FROM={ALICE}")
-        retry = self.client.post("/bolna/v1/chat/completions", json=dict(messages=[system] + history),
-                                 base_url="http://127.0.0.1:5000", headers={"Authorization": "Bearer " + SECRET})
-        self.assertEqual(retry.json["choices"][0]["message"]["content"], switched)
-        with self.db() as db:
-            trail = json.dumps([[str(v) for v in r] for r in db.execute("SELECT * FROM bank_event")]
-                               + [[str(v) for v in r] for r in db.execute("SELECT * FROM messages")])
-        self.assertNotIn(MPIN, trail)
-        self.assertNotIn("111222", trail)
+        self.assertRegex(reply, DEVANAGARI)
+        switched = self.say(client, call, "When is my next EMI?", "en")["text"]
+        self.assertIn("January 2027", switched)
+        self.assertNotRegex(switched, DEVANAGARI)
 
-    def test_04b_phone_card_control_needs_yes_then_wallet(self):
-        self.customer()
-        self.phone("call-2", ALICE, "Turn off ATM on my digital card")
-        self.phone("call-2", ALICE, "dtmf_number: " + MPIN)
-        ask = self.phone("call-2", ALICE, "Turn off ATM on my digital card")
-        self.assertIn("yes", ask.lower())
-        self.assertEqual(self.card_state()["atm"], 1)
-        sent = self.phone("call-2", ALICE, "yes")
-        self.assertIn("wallet", sent.lower())
-        self.assertEqual(self.card_state()["atm"], 1)  # still unchanged until the wallet approval
+    def test_04b_browser_card_control_needs_wallet(self):
+        client = self.customer()
+        call = self.call(client)
+        self.say(client, call, "Turn off ATM on my digital card")
+        self.assertEqual(self.say(client, call, "yes")["intent"], "approval")
+        self.assertEqual(self.post("/api/status",client,call=call).json["state"],"pending")
 
-    # --- 5, 6, 18 knowledge base ------------------------------------------------------
     def test_05_senior_fd_rate_comes_from_kb_not_own_fd(self):
         client = self.customer()
         call = self.call(client)
@@ -406,17 +363,8 @@ class CallJourneys(RegistrationBase):
         self.assertTrue(report["journeys"][0]["averageTurns"] >= 1)
         self.assertEqual(self.post("/api/friction", key="wrong").status_code, 400)
 
-    def test_inbound_bridge_requires_secret_and_hides_unset_number(self):
-        self.assertEqual(self.client.post("/bolna/v1/chat/completions", json=dict(messages=[]), base_url="http://127.0.0.1:5000",
-                                          headers={"Authorization": "Bearer nope"}).status_code, 401)
-        # The old function-call webhook is gone: the chat-completions bridge is the only phone path.
-        self.assertNotEqual(self.client.post("/bolna/session", json=dict(call_id="x"), base_url="http://127.0.0.1:5000",
-                                             headers={"Authorization": "Bearer " + SECRET}).status_code, 200)
-        self.assertEqual(self.client.post("/api/voice/options", json={}).json["aiNumber"], "")
-        with patch.dict(os.environ, BOLNA_INBOUND_NUMBER="+918000012345"):
-            self.assertEqual(self.client.post("/api/voice/options", json={}).json["aiNumber"], "+918000012345")
-        kb = self.phone("g1", "+919811122233", "What is the FD rate for senior citizens?")
-        self.assertIn("%", kb)
-        personal = self.phone("g1", "+919811122233", "What is my balance?")
-        self.assertIn("register", personal)
-        self.assertIn("register", self.phone("g1", "+919811122233", "dtmf_number: " + MPIN))
+    def test_signed_out_cannot_read_an_active_call(self):
+        call = self.call(self.customer())
+        for path in ("status", "turn", "wallet-open"):
+            result = self.post("/api/"+path, self.app.test_client(), call=call, text="my balance")
+            self.assertIn(result.status_code, (401,403,404))

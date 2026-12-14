@@ -17,7 +17,6 @@ function countdown(until) {
 function callDesk() {
   let lastReply, operation;
   const audioDesk=window.DeskAudio;
-  let bridged=false, displayed=0;
   let call, timer, recognition, lastState, busy=false;
   const speech = window.speechSynthesis;
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -34,12 +33,10 @@ function callDesk() {
   const ui=()=>pack().ui;
   let restartTimer, micUnavailable=false, speechRetries=0, cloudPauseUntil=0;
   function renderPrimary() {
-    el('voice-wave').hidden=!call||bridged;
+    el('voice-wave').hidden=!call;
     el('voice-wave').dataset.phase=phase;
     for(const button of el('suggest-list').children)button.disabled=!call||busy||phase==='waiting';
     el('start').hidden=Boolean(call);
-    if(window.BolnaWebCall)el('bolna-box').hidden=Boolean(call)||!audioDesk?.useBolna();
-    if(audioDesk)el('bolna-open').disabled=phase==='waiting';
     el('start').disabled=phase==='waiting';
     el('start').textContent=pack().start;
     el('voice-status').textContent=call?({listen:ui().listen,speaking:ui().speaking,waiting:ui().processing})[phase]||'':'';
@@ -121,7 +118,6 @@ function callDesk() {
   }
   function say(text,endedAt) {
     line('Assistant',text);
-    if(bridged)return;
     lastReply = {text, language:locale(),code:current()};
     el('replay').disabled = false;
     play(text, locale(), 1.25, current(),endedAt);
@@ -351,16 +347,8 @@ function callDesk() {
   }
   async function refresh(){
     const id=call, epoch=++statusEpoch;if(!id)return;
-    const s=await api('status',{call:id,trace:true,webDesk:bridged,after:displayed});if(id!==call||epoch<statusApplied)return;
+    const s=await api('status',{call:id,trace:true});if(id!==call||epoch<statusApplied)return;
     statusApplied=epoch;dashboard(s);
-    if(bridged&&s.lang&&select.value!==s.lang&&SWAR_LANGUAGES[s.lang]){
-      select.value=s.lang;localize();
-    }
-    for(const m of s.messages||[]){
-      if(m.seq<=displayed)continue;
-      displayed=m.seq;
-      if(m.role!=='receipt')line(m.role==='caller'?'Caller':'Assistant',m.body);
-    }
     lastStatus=s;renderStatus(s);
     if(s.state!==lastState) {
       lastState=s.state;
@@ -380,40 +368,17 @@ function callDesk() {
       }
     }
   }
-  async function startCall(useBridge=false){
+  async function startCall(){
     try{
       if(call||phase==='waiting')return;
       cancelMic();stopAudio();micUnavailable=false;speechRetries=0;prepareAudio();CloudVoice.ready().catch(()=>{});setPhase('waiting');const requested=select.value;if(requested==='auto')detected='en';const s=await api('start',{lang:requested,auto:requested==='auto'});call=s.call;
-      const dial=el('dial-info');
-      dial.hidden=true;
 
       document.querySelector('a.link').href='/bank#'+encodeURIComponent(call);
       el('audit-events').replaceChildren();el('audit-info').textContent='Connecting…';
       el('log').replaceChildren();inlineCard=null;lastStatus=null;lastState='idle';
-      bridged=useBridge===true;
-      displayed=0;
       controls(true);
-      select.disabled=bridged;
-      el('words').disabled=el('send').disabled=bridged;
-      el('suggest-list').inert=bridged;
-      if(audioDesk){el('mic-name').textContent=ui().you;audioDesk.begin(bridged);}
-      if(bridged){
-        const id=call;
-        setPhase('waiting');
-        let syncing=false;
-        const sync=async()=>{
-          if(syncing||call!==id)return;
-          syncing=true;
-          try{await refresh();}catch{el('hint').textContent=ui().again;}finally{syncing=false;}
-        };
-        timer=setInterval(sync,550);sync();
-        await audioDesk.connect(id,p=>{if(id===call&&phase!==p)setPhase(p);},async failed=>{
-          if(call!==id)return;
-          await el('end').onclick();
-          if(failed)el('hint').textContent=ui().again;
-        });
-        return;
-      }
+      el('mic-name').textContent=ui().you;
+      audioDesk?.begin();
       if(requested===select.value)say(s.greeting);else scheduleListening();
       el('hint').textContent='';
       let polling=false;
@@ -449,7 +414,6 @@ function callDesk() {
   }
   el('turn').onsubmit=e=>{e.preventDefault();if(busy)return;turn(el('words').value);el('words').value='';};
   el('start').onclick=()=>startCall();
-  if(audioDesk)el('bolna-open').onclick=()=>startCall(audioDesk.useBolna());
   el('testmic').onclick=()=>listen(true);
   async function listen(test) {
     if(recognition||phase==='waiting'||busy||(!test&&!call))return;
@@ -534,7 +498,7 @@ function callDesk() {
   el('end').onclick=async()=>{
     const id=call;if(!id)return;
     el('wallet-close')?.click();
-    audioDesk?.stop();bridged=false;select.disabled=false;el('suggest-list').inert=false;
+    audioDesk?.stop();
     call=null;clearInterval(timer);cancelMic();stopAudio();busy=false;
     controls(false);lastStatus=null;inlineCard?.remove();inlineCard=null;
     el('state').textContent=ui().ready;el('hint').textContent='';

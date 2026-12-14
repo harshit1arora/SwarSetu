@@ -14,16 +14,9 @@ The server links each session to its CIF. It reads savings, loan, deposit, card 
 
 ## Choose how to talk
 
-SwarSetu is **inbound only**: you talk to it in the browser or ring its own phone line. It never calls you.
+Open [the voice desk](https://swarsetu-nine.vercel.app/desk) or choose **Scan to call** on the [landing page](https://swarsetu-nine.vercel.app/). Sign in, choose a language and press **Start call**. Allow microphone access or type instead.
 
-| Landing page option | How it works |
-| --- | --- |
-| [Talk to SwarSetu](https://swarsetu-nine.vercel.app/desk) | Sign in, press **Start call** and allow microphone access. The language is detected from your first words (English, Hindi, Hinglish and 10 more); the picker is only an override. Speak hands-free, replay a reply or type instead. |
-| [Call us directly](https://swarsetu-nine.vercel.app/?phone=inbound) | Shows SwarSetu's own Bolna number when `BOLNA_INBOUND_NUMBER` is set, otherwise **AI phone line coming soon**. Registered callers are recognised by caller ID and type their MPIN on the keypad before any account details. AU Bank's helpline is never shown as SwarSetu. |
-
-Use fictional details during rehearsal calls, which may be recorded. Never say a PIN, password, CVV or SMS code.
-
-**Browser languages** — English, Hindi, Hinglish, Gujarati, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Punjabi, Assamese and Odia.
+These are customer-initiated web sessions. There is no dial-in number or callback. Speech services may have usage limits. See the [browser checklist](judge/INBOUND.md).
 
 ## Run locally
 
@@ -54,14 +47,9 @@ For an EMI demonstration, load a judge dataset first. Ask “मेरी अग
 ~~~mermaid
 flowchart TD
     Home[SwarSetu landing page] --> Web[Browser voice desk or text]
-    Home --> Dial[Call us directly: SwarSetu's Bolna number]
+    Home --> QR[Scan on mobile] --> Web
     Web --> Desk[Flask call desk on Vercel]
     Web <-->|Speech turns| Speech[Sarvam via Flask or browser fallback]
-    Dial --> Bolna[Bolna inbound agent]
-    Bolna <-->|Phone audio, STT and voice| Caller[Caller's phone]
-    Bolna -->|Every turn: custom LLM /bolna/v1/chat/completions| Bridge[SwarSetu phone bridge]
-    Bridge -->|Caller ID hash, keypad MPIN| Identity[Registered customer]
-    Bridge --> Desk
     Desk --> Router[Language, intent and account routing]
     Router --> KB[Team knowledge base with source IDs]
     Router --> DB[(Hosted PostgreSQL or local SQLite)]
@@ -69,17 +57,6 @@ flowchart TD
     Pending --> Wallet[Wallet approval with MPIN]
     Wallet --> DB
 ~~~
-
-### What happens on a phone call
-
-1. The caller rings SwarSetu's Bolna number. Bolna transcribes each turn and sends it to **/bolna/v1/chat/completions** (an OpenAI-compatible "custom LLM", bearer `BOLNA_BRIDGE_SECRET`) with `SWAR_CALL={call_sid} SWAR_FROM={from_number}` in the prompt. SwarSetu writes every reply; Bolna's own LLM is not used.
-2. The caller's number is hashed and matched to a registered mobile. That only selects whose MPIN to ask for. Before any personal data the caller types the 6-digit MPIN on the keypad and presses # (Bolna sends `dtmf_number: …`). Unknown callers get KB answers only.
-3. Verified turns run through the same call desk as the browser. Card changes are read back, need a spoken yes, and then wallet approval with the MPIN.
-4. The language is detected from the first words, confirmed once and switched automatically if the caller changes language.
-
-Full setup and the first-call checklist: [judge/INBOUND.md](judge/INBOUND.md).
-
-**Protected actions.** Customer mode checks the owner, selected card, expiry, MPIN and explicit wallet approval. A spoken confirmation alone cannot authorize a protected wallet change.
 
 ## Data modes
 
@@ -148,7 +125,6 @@ Needs-based questions such as "zero balance account", "I travel a lot / lounge" 
 
 ## Inbound calls, transfers and the friction report
 
-- **Inbound calls (Bolna).** A Bolna agent on SwarSetu's own number calls `/bolna/*`. Caller ID picks the registered customer, then the caller verifies with a keypad MPIN or a one-time SMS link before any personal data. Unverified callers get general KB help only. Setup steps: [judge/INBOUND.md](judge/INBOUND.md). The home page shows **Call us directly** only when `BOLNA_INBOUND_NUMBER` is set.
 - **Corrections and card controls.** "Turn off ATM, no wait, turn ON online payments" acts only on the corrected request. "Online payments/shopping", "card machine" and "cash withdrawal" map to ECOM, POS and ATM without starting a block. "Thanks / that's all" closes with a short summary of the call.
 - **Natural replies.** Amounts and dates are spoken as people say them (₹1,07,559.07, 18 January 2027), never as raw field names. Hinglish replies stay in Roman script. Every turn ends with an answer, an action, a specific question or a transfer, and an answer offers one next step or "Anything else?". "Usse kitna milega" after an FD gives the maturity amount, labelled as an estimate when the start date is unknown.
 - **Confirmation before card changes.** A card block or ECOM/POS/ATM change is read back first ("Just to confirm… say yes or no"). A yes only sends it to the wallet, where the MPIN approves it.
@@ -166,9 +142,6 @@ Set environment variables on the server. Use [.env.example](.env.example) as a s
 | Model-assisted routing | GROQ_API_KEY and optionally GROQ_MODEL, or OPENAI_API_KEY |
 | Groq speech recognition | GROQ_API_KEY and SWARSETU_GROQ_SPEECH=1 |
 | Azure speech | AZURE_SPEECH_KEY and AZURE_SPEECH_REGION |
-| Sarvam speech and FAQ classification | Set SARVAM_API_KEY on the server. Configure phone speech separately in Bolna. |
-| Bolna inbound phone line | BOLNA_BRIDGE_SECRET (32+ characters), BOLNA_INBOUND_NUMBER, DATABASE_URL on Vercel, optional MSG91_LINK_TEMPLATE_ID for the SMS-link route. No Bolna API key: SwarSetu never dials out. See [judge/INBOUND.md](judge/INBOUND.md). |
-| Legacy Twilio adapter | Optional and separate from Bolna: point Twilio at /phone/incoming and /phone/status over HTTPS. Card changes there also need a spoken yes. |
 
 See [judge/INBOUND.md](judge/INBOUND.md) for the phone line and [judge/VOICE-TRIAL.md](judge/VOICE-TRIAL.md) for browser speech. Keep credentials out of Git and browser code.
 
@@ -213,10 +186,8 @@ Use a personal test account. On the landing page, open the profile menu and veri
 
 Select the card in the wallet. Enter the registered mobile number and use the SMS widget within three minutes or before request expiry, whichever comes first. Never dictate a code. Check the masked digits before approving. The shared demo account cannot approve on the hosted site. The legacy telephone adapter cannot authorize a protected change without a wallet grant.
 
-### Inbound AI line and performance checks
+### Browser performance checks
 
-- Assign an owned inbound-capable number (Twilio or Plivo, for keypad input) to the Bolna agent that uses the SwarSetu custom model. Set BOLNA_INBOUND_NUMBER in E.164 format only after the first-call checklist passes. The number is public. Never use the bank support number here.
 - Run **node tests/voice_endpoint.cjs** for synthetic pause tests. Groq/Sarvam capture can start transcription after 360 ms of silence. Resuming speech discards provisional text. Only a completed recording can dispatch a banking turn. The shorter endpoint applies to selected read questions. Other turns retain the longer pause.
 - For real browser calls using this capture path, inspect **performance.getEntriesByName('swarsetu.voice.response')** in DevTools. Durations run from estimated end of speech to playback scheduling or the voice start event. They exclude speaker hardware delay. No transcript or account data is attached. The 1.5 second target is unverified.
-- **python tools/check_live_bridge.py** explicitly targets production using BOLNA_BRIDGE_SECRET from the environment. It sends six simultaneous general-help requests with no call ID, so no customer data is touched and nothing is dialled. Compare cold and warm runs separately. HTTP durations exclude telephony, transcription and synthesis.
 - See [local multilingual evaluation](evaluation/p0_results.md) for the workbook checks.

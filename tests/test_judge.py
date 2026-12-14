@@ -44,14 +44,10 @@ class JudgeJourney(unittest.TestCase):
     api = test_flow.Workflow.api
 
     def test_web_call_corrections(self):
-        from backend import web_desk
         cid=self.api("start",lang="hi")["call"]
-        ref=web_desk.register("sandbox-tester",cid)["swar_ref"]
-        messages=[dict(role="system",content="SWAR_REF="+ref)]
         def speak(q):
-            messages.append(dict(role="user",content=q))
-            return web_desk.reply(messages)
-        self.assertIn("1 4 1 2",speak("मेरा क्रेडिट कार्ड ब्लॉक कर दो"))
+            return self.api("turn",call=cid,lang="hi",text=q)["text"]
+        self.assertIn("1412",speak("मेरा क्रेडिट कार्ड ब्लॉक कर दो"))
         speak("कुछ समय के लिए")
         speak("हाँ")
         first=self.api("status",call=cid)
@@ -69,7 +65,8 @@ class JudgeJourney(unittest.TestCase):
         speak("नहीं 9999")
         self.assertEqual(self.api("status",call=cid)["state"],"cancelled")
         self.api("end",call=cid)
-        self.assertIn("ended",speak("balance"))
+        with self.assertRaises(HTTPError):
+            speak("balance")
 
     def test_card_dialog_languages(self):
         cases=['en|Please block my credit card|No, debit card 4102 instead|temporary','hi|मेरा क्रेडिट कार्ड ब्लॉक कर दीजिए|नहीं डेबिट कार्ड ४१०२|अस्थायी','mix|Credit card block kar do|Nahi debit card 4102 wala|temporary','gu|મારું ક્રેડિટ કાર્ડ બ્લોક કરો|ડેબિટ કાર્ડ 4102|કામચલાઉ','mr|माझे क्रेडिट कार्ड ब्लॉक करा|डेबिट कार्ड 4102|तात्पुरते','ta|கிரெடிட் கார்டை பிளாக் செய்யவும்|டெபிட் கார்டு 4102|தற்காலிகம்','te|క్రెడిట్ కార్డు బ్లాక్ చేయండి|డెబిట్ కార్డు 4102|తాత్కాలికం','kn|ಕ್ರೆಡಿಟ್ ಕಾರ್ಡ್ ಬ್ಲಾಕ್ ಮಾಡಿ|ಡೆಬಿಟ್ ಕಾರ್ಡ್ 4102|ತಾತ್ಕಾಲಿಕ','ml|ക്രെഡിറ്റ് കാർഡ് ബ്ലോക്ക് ചെയ്യൂ|ഡെബിറ്റ് കാർഡ് 4102|താൽക്കാലികം','bn|ক্রেডিট কার্ড ব্লক করুন|ডেবিট কার্ড 4102|সাময়িক','pa|ਕ੍ਰੈਡਿਟ ਕਾਰਡ ਬਲੌਕ ਕਰੋ|ਡੈਬਿਟ ਕਾਰਡ 4102|ਆਰਜ਼ੀ','as|ক্ৰেডিট কাৰ্ড ব্লক কৰক|ডেবিট কাৰ্ড 4102|অস্থায়ী','or|କ୍ରେଡିଟ୍ କାର୍ଡ ବ୍ଲକ କରନ୍ତୁ|ଡେବିଟ୍ କାର୍ଡ 4102|ଅସ୍ଥାୟୀ']

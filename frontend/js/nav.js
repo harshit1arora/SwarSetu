@@ -249,16 +249,6 @@ async function installPhoneVerification(profile) {
     (sent?otp:phone).focus();
   }
   trigger.onclick=()=>{profile.open=false;form.reset();dialog.showModal();step(false);};
-  const requestedPhone=new URLSearchParams(location.search).get('verifyPhone');
-  const resumePhone=['inbound'].includes(requestedPhone);
-  function continuePhone(){
-    history.replaceState(null,'',location.pathname);
-    document.getElementById(requestedPhone)?.click();
-  }
-  if(resumePhone){
-    if(state.bound)setTimeout(continuePhone,0);
-    else trigger.click();
-  }
   reset.onclick=()=>step(false);
   close.onclick=()=>dialog.close();
   dialog.onclose=()=>form.reset();
@@ -276,11 +266,10 @@ async function installPhoneVerification(profile) {
         const proof=await smsWidget(result,number);
         const verified=await api('verify',{phone:number,proof});
         label(verified.suffix);
-        if(resumePhone){continuePhone();return;}
         profile.open=true;
         trigger.focus();
       }else if(sending)step(true);
-      else {label(result.suffix);dialog.close();if(resumePhone)continuePhone();else{profile.open=true;trigger.focus();}}
+      else {label(result.suffix);dialog.close();profile.open=true;trigger.focus();}
     }catch(error){
       if(!dialog.open){profile.open=true;profile.querySelector('[role=status]').textContent=error.message;}
       else status.textContent=error.message;

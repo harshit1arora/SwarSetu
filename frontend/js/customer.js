@@ -30,8 +30,7 @@
   $('use-otp').onclick=()=>mode(false,!sms);
   mode(params.get('mode')==='signup',params.get('mode')==='otp');
   function enter(){
-    const phone=params.get('phone');
-    location.replace(['inbound'].includes(phone)?'/?verifyPhone='+phone:'/desk');
+    location.replace('/desk');
   }
   function lock(value){
     busy=value;

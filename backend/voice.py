@@ -1,7 +1,4 @@
-"""Browser speech through Sarvam (server-side key) and the public phone-line options.
-
-SwarSetu is inbound only: callers ring SwarSetu's Bolna number (see backend/bolna.py). There is no
-"request a call" or outbound dialling, and only browser sessions need a Bolna API key and agent ID."""
+"""Authenticated browser speech recognition and playback."""
 import base64
 import io
 import json
@@ -14,8 +11,7 @@ from contextlib import closing
 import requests
 from flask import Response, jsonify, request
 import server
-from backend import web_desk, vapi
-from backend import bolna, storage
+from backend import storage
 from backend.mobile_auth import within_limits
 
 
@@ -29,7 +25,6 @@ def enabled():
 
 
 def sarvam():
-    # The optional Bolna transport must not disable speech on the normal browser desk.
     return enabled() and bool(os.getenv("SARVAM_API_KEY"))
 
 
@@ -104,19 +99,9 @@ def install(app):
         origin=("https://"+request.host) if os.getenv("VERCEL") else request.host_url.rstrip("/")
         if request.headers.get("Origin") not in (None,origin):
             return jsonify(error="Invalid origin"),403
-        if action=="options":
-            # Only SwarSetu's own inbound number. "" means the AI phone line is not live yet.
-            line=bolna.inbound_number() or vapi.number()
-            return jsonify(inbound=bool(line),aiNumber=line),200,{"Cache-Control":"no-store"}
         user=owner()
         if not user:
             return jsonify(error="Sign in first."),401
-        if action=="web-config":
-            return jsonify(bolna=enabled() and web_desk.configured()), 200, {"Cache-Control":"no-store"}
-        if action=="web-session":
-            if request.headers.get("Origin") != origin or not request.is_json:
-                return jsonify(error="Invalid request"), 403
-            return web_desk.session(user, within_limits) if enabled() else (jsonify(error="Web calling unavailable"),503)
         if action in ("recognize","speak"):
             return speech(action,user)
         return jsonify(error="Unknown voice action"),400

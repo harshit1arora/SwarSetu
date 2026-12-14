@@ -1,6 +1,5 @@
 function afterLogin(){
-  const mode=new URLSearchParams(location.search).get('phone');
-  return ['inbound'].includes(mode)?'/?verifyPhone='+mode:'/desk';
+  return '/desk';
 }
 const accountForm=document.querySelector('#account-form');
 const smsToggle=document.getElementById('sms-toggle');

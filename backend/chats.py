@@ -66,7 +66,7 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         judge_bank.event(db,result['call'],'authentication','verified session')
         policy.log(db,result["call"],"session","Identity","Signed in",judge_bank.mode())
         record(db,result['call'],'assistant',greeting)
-        number=os.getenv('TWILIO_PHONE_NUMBER')
+        number=None if os.getenv('VERCEL') else os.getenv('TWILIO_PHONE_NUMBER')
         if number and not os.getenv('TWILIO_VERIFY_SERVICE_SID') and os.getenv('TWILIO_AUTH_TOKEN') and data.get('lang','en') in ('en','hi','mix'):
             code=f'{secrets.randbelow(10**10):010d}'
             db.execute('INSERT INTO phone_pairs(chat,digest,expires) VALUES(?,?,?)',
@@ -210,10 +210,6 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             result['bound']=bool(step_up.registered(db,owner))
             result['sharedDemo']=owner.lower()=='swarsetu123'
     if action=="status" and data.get("trace") is True:
-        if data.get("webDesk") is True:
-            result["messages"]=[dict(role=r[0],body=r[1],seq=r[2]) for r in db.execute(
-                "SELECT role,body,seq FROM messages WHERE chat=? AND seq>? ORDER BY seq LIMIT 100",
-                (cid,int(data.get("after",0))))]
         result["decisions"]=policy.snapshot(db,cid,owner)
         result["otpPolicy"]=policy.needs_otp(db,cid)
     if action=='turn' and judge:
