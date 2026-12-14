@@ -15,6 +15,7 @@ JOURNEYS = {
     "approval": "Card control", "summary": "Relationship summary", "kb": "Product information",
     "rates": "Product information", "knowledge": "Product information", "recommendation": "Recommendation",
     "handoff": "Human transfer", "denied": "Refused request", "refused": "Refused request",
+    "confirm": "Card control", "block_info": "Product information", "not_in_kb": "Product information", "close": "Closed without a request",
 }
 
 
@@ -25,6 +26,7 @@ def normalise(question):
 def report(db, limit=8):
     unresolved, prompts, teams, reasons = Counter(), Counter(), Counter(), Counter()
     calls = defaultdict(list)
+    misses = Counter()  # failed clarifications per call
     for chat, event, detail in db.execute("SELECT chat,event,detail FROM bank_event ORDER BY seq"):
         detail = detail or ""
         if event == "unresolved":
@@ -33,6 +35,7 @@ def report(db, limit=8):
                 unresolved[question] += 1
         elif event == "clarify" and detail.startswith("asked · "):
             prompts[detail[len("asked · "):]] += 1
+            misses[chat] += 1
         elif event == "transfer":
             team, _, reason = detail.partition(" · ")
             teams[team] += 1
@@ -49,7 +52,10 @@ def report(db, limit=8):
         # A journey is named after the first turn that reached an answer, an action or a transfer.
         main = next((JOURNEYS[i] for i in intents if i in JOURNEYS), "Unresolved")
         journeys[main].append(len(intents))
+    repeated = sum(1 for n in misses.values() if n >= 2)
     return dict(
+        repeatedClarifications=dict(calls=repeated, of=len(calls),
+                                    share=round(100 * repeated / len(calls)) if calls else 0),
         unresolved=[dict(question=q, count=n) for q, n in unresolved.most_common(limit)],
         clarifications=[dict(prompt=p, count=n) for p, n in prompts.most_common(limit)],
         transfers=[dict(team=t, count=n) for t, n in teams.most_common()],

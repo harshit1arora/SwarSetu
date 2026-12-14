@@ -257,6 +257,15 @@ TOPIC_TEAM = {"control": "Cards", "card": "Cards", "credit": "Cards", "loan": "L
               "balance": "Deposits", "transactions": "Deposits", "summary": "Deposits"}
 FRUSTRATION = re.compile(r"useless|not helping|frustrat|fed up|annoy|angry|nonsense|waste of time|you don.?t understand"
                          r"|bakwas|bekaa?r|pagal|samajh nahi aa raha|परेशान|बेकार|गुस्सा|बकवास|समझ नहीं")
+# A disputed or unrecognised transaction goes straight to the Disputes team, in any wording.
+DISPUTE = re.compile(
+    r"dispute|chargeback|(?:charge|payment|transaction|debit|deduction)s? (?:that )?i (?:do not|don.?t|didn.?t|did not) (?:recogni[sz]e|make|do|authori[sz]e)"
+    r"|(?:do not|don.?t|didn.?t|did not) (?:recogni[sz]e|make|authori[sz]e) (?:this|that|the|a) (?:charge|payment|transaction|debit)"
+    r"|unrecogni[sz]ed|unauthori[sz]ed (?:charge|payment|transaction|debit)|unknown (?:charge|transaction|debit)"
+    r"|wrong(?:ly)? (?:charged|debited|deducted)|fraud(?:ulent)? (?:charge|transaction|payment|debit)"
+    r"|galat (?:charge|transaction|payment|debit|paisa kata|kat)|maine (?:ye|yeh|woh) (?:transaction|payment) nahi"
+    r"|paise? (?:galat )?kat gaye?.{0,20}(?:pata nahi|maine nahi)|विवाद|आपत्ति|गलत (?:लेनदेन|कटौती|चार्ज)"
+    r"|मैंने (?:यह|ये) (?:लेनदेन|भुगतान) नहीं|अनजान (?:लेनदेन|चार्ज)")
 CLOSING = re.compile(
     r"(?:(?:ok(?:ay)?|theek hai|ठीक है|bas|बस|no|nahi|नहीं|ji|जी)[,. ]*)?"
     r"(?:(?:thanks|thank you|thank u|thx|धन्यवाद|शुक्रिया|shukriya|dhanyavaad|dhanyawad|that'?s all|that is all|that'?s it"
@@ -313,13 +322,18 @@ def call_summary(db, cid, lang):
 
 
 def team_for(db, cid, previous, text):
-    recent = " ".join(r[0] for r in db.execute(
-        "SELECT body FROM messages WHERE chat=? AND role='caller' ORDER BY seq DESC LIMIT 3", (cid,)))
-    for words in (text, recent):
-        for team, pattern in TEAM_WORDS:
-            if re.search(pattern, words.casefold()):
-                return team
-    return TOPIC_TEAM.get(previous, "General")
+    """The team for a transfer: what the caller says now, then the current topic, then the latest earlier message."""
+    def match(words):
+        return next((team for team, pattern in TEAM_WORDS if re.search(pattern, words.casefold())), None)
+    if match(text):
+        return match(text)
+    if previous in TOPIC_TEAM:
+        return TOPIC_TEAM[previous]
+    for (body,) in db.execute("SELECT body FROM messages WHERE chat=? AND role='caller' ORDER BY seq DESC LIMIT 3", (cid,)):
+        team = match(body)
+        if team:
+            return team
+    return "General"
 
 
 def handle(db, cid, owner, lang, text, languages):
@@ -383,22 +397,18 @@ def handle(db, cid, owner, lang, text, languages):
             if recent:
                 previous = recent[0].split(" · ")[0]
         team = "Disputes" if dispute else team_for(db, cid, previous, t)
-        issue = (
-            (
-                "Cards"
-                if previous in ("control", "card")
-                else "Lending"
-                if previous == "loan"
-                else "Customer service"
-            )
-            + " · "
-            + (previous or "unspecified")
-        )
-        if dispute:
-            issue = "Transaction dispute review"
-        clarifications = db.execute("SELECT count(*) FROM bank_event WHERE chat=? AND event='clarify'", (cid,)).fetchone()[0]
+        issue = "Transaction dispute review" if dispute else f"{team} · {previous or 'general enquiry'}"
+        # Failed clarifications so far (specific questions such as "which account?" are not counted).
+        clarifications = db.execute("SELECT count(*) FROM bank_event WHERE chat=? AND event='unresolved' AND detail LIKE 'clarify%'",
+                                    (cid,)).fetchone()[0]
+        asked = text
+        if text in (TRANSFER_REPLAY,) or YES.fullmatch(text.casefold().strip()):
+            # The caller said yes to a transfer offer: show what they had actually asked.
+            last = db.execute("""SELECT body FROM messages WHERE chat=? AND role='caller' AND body<>'[sensitive utterance withheld]'
+                ORDER BY seq DESC LIMIT 4""", (cid,)).fetchall()
+            asked = next((r[0] for r in last if not YES.fullmatch(r[0].casefold().strip()) and not NO.fullmatch(r[0].casefold().strip())), text)
         summary = (f"Team {team}. Reason: {reason}. Language: {lang}. So far: {call_summary(db, cid, 'en')}. "
-                   f"Clarifications: {clarifications + c['misses']}. Last request: {redact(text, 120)}")
+                   f"Failed clarifications: {clarifications}. Caller's request: {redact(asked, 120)}")
         db.execute(
             "INSERT INTO cases(ref,call_id,language,issue,created) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING",
             (case, cid, lang, issue, time.time()),
@@ -468,7 +478,7 @@ def handle(db, cid, owner, lang, text, languages):
         previous = operation = None
     if re.fullmatch(r"(hi|hello|नमस्ते|namaste|मुझे हिंदी में बात करनी है)[.! ।]*",t):
         return reply("greeting", languages[lang].get("greeting") or msg("How can I help?", "जी, बताइए मैं कैसे मदद कर सकती हूँ?"))
-    dispute = re.search(r"dispute|unrecognised charge|unrecognized charge|unauthori[sz]ed (?:charge|payment|transaction)|विवाद",t)
+    dispute = DISPUTE.search(t)
     repeat_fail = c["misses"] >= 2
     if dispute or re.search(r"operator|representative|human|agent|insaan|इंसान|प्रतिनिधि|real person|customer care|kisi se baat"
                             r"|(?:talk|speak) (?:to|with) (?:a |an |some)(?:person|one|body)|किसी व्यक्ति|व्यक्ति से बात|kisi (?:person|vyakti)", t) or (
@@ -1134,6 +1144,7 @@ OFFERS = {
            ("Would you like an estimate of how much you'll get at maturity?", "क्या मैं बताऊँ कि परिपक्वता पर लगभग कितना मिलेगा?",
             "Kya main bataun ki maturity par lagbhag kitna milega?")),
 }
+TRANSFER_REPLAY = "I want to talk to a human representative"
 ANYTHING = ("Anything else I can help with?", "और कुछ मदद करूँ?", "Aur kuch help karoon?")
 TRANSFER_OFFER = ("Would you like me to connect you to a person from our team?",
                   "क्या मैं आपको हमारी टीम के किसी व्यक्ति से जोड़ दूँ?",
@@ -1164,11 +1175,11 @@ def follow_up(db, cid, result, lang, misses):
     intent = result.get("intent")
     if intent == "clarify" and misses >= 2:
         db.execute("INSERT INTO bank_offer VALUES(?,?,?) ON CONFLICT(chat) DO UPDATE SET kind=excluded.kind,replay=excluded.replay",
-                   (cid, "transfer", "I want to talk to a human representative"))
+                   (cid, "transfer", TRANSFER_REPLAY))
         return dict(result, text=result["text"] + " " + TRANSFER_OFFER[column])
     if intent == "not_in_kb" or re.search(r"connect you|team se jod|टीम से जोड़", result.get("text", "")):
         db.execute("INSERT INTO bank_offer VALUES(?,?,?) ON CONFLICT(chat) DO UPDATE SET kind=excluded.kind,replay=excluded.replay",
-                   (cid, "transfer", "I want to talk to a human representative"))
+                   (cid, "transfer", TRANSFER_REPLAY))
         return result
     if intent not in ANSWERS:
         return result

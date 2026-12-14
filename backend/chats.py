@@ -121,6 +121,7 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             registration.verify_in(db,owner,data.get("mpin"))
             policy.log(db,cid,"mpin","Protected","MPIN verified")
     start=time.perf_counter()
+    specific=False  # a targeted question such as "which account?" is not an unresolved need
     judge=judge_bank.mode() in judge_bank.DATA_MODES
     if action=='turn':
         if not db.execute("SELECT 1 FROM calls WHERE id=? AND live=1",(cid,)).fetchone():
@@ -237,7 +238,7 @@ def dispatch(db,action,data,owner,run,languages,login=None):
                        {"end":"Call ended","retry":"Review renewed","decline":"Declined"}[action])
         name=result.get('intent') or ('handoff' if result.get('case') else action)
         detail=result.get('source') or result.get('operation') or result.get('case') or ''
-        if action=='turn' and name in UNRESOLVED:
+        if action=='turn' and name in UNRESOLVED and not specific:
             # Friction report inputs: the question (digits masked, secrets already withheld) and the prompt given.
             judge_bank.event(db,cid,'unresolved',name+' · '+judge_bank.redact(data.get('text','')))
             if name=='clarify' and not detail:

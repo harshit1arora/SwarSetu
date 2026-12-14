@@ -107,7 +107,8 @@ class StandinJourneys(unittest.TestCase):
         self.assertGreaterEqual(item["clarifications"], 2)
         self.assertTrue(any(e["event"]=="authentication" and e["detail"]=="verified session" for e in item["events"]))
         self.assertTrue(any(e["event"]=="bank lookup" and "Customer_Master!2" in e["detail"] for e in item["events"]))
-        self.assertIn("Customer service", item["issue"])
+        self.assertEqual(item["team"], "Deposits")  # the FD was the topic in hand
+        self.assertIn("Deposits", item["issue"])
         app = Flask(__name__)
         inbound.install(app)
         client = app.test_client()

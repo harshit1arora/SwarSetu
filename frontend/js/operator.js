@@ -11,6 +11,8 @@ function frictionReport(f){
   // Built server-side from the audit log only: masked questions, prompts, teams and turn counts.
   const box=document.createElement('details'),heading=document.createElement('summary');
   heading.textContent='Friction report';box.append(heading);box.open=true;
+  const r=f.repeatedClarifications;
+  if(r){const line=document.createElement('p');line.textContent='Calls with 2+ failed clarifications: '+r.calls+' of '+r.of+' ('+r.share+'%)';box.append(line);}
   const sections=[
     ['Top unresolved questions',f.unresolved,x=>x.question+' · '+x.count],
     ['Most repeated clarifications',f.clarifications,x=>x.prompt+' · '+x.count],

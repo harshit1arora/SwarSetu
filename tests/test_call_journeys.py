@@ -391,7 +391,7 @@ class CallJourneys(RegistrationBase):
     def test_friction_report_from_audit_log(self):
         client = self.customer()
         call = self.call(client)
-        for text in ("What is my balance?", "What is the processing fee for a two wheeler loan?",
+        for text in ("What is my balance?", "purple elephant", "the thing from before", "What is the processing fee for a two wheeler loan?",
                      "What is the processing fee for a two wheeler loan?", "I want to talk to a human"):
             self.say(client, call, text)
         with self.db() as db:
@@ -400,6 +400,8 @@ class CallJourneys(RegistrationBase):
         self.assertEqual(report["unresolved"][0]["count"], 2)
         self.assertIn("two wheeler", report["unresolved"][0]["question"])
         self.assertTrue(report["clarifications"])
+        self.assertNotIn("Which account", json.dumps(report))  # a specific question is not a failed clarification
+        self.assertEqual(report["repeatedClarifications"]["calls"], 1)
         self.assertEqual(report["transfers"][0]["team"], "Loans")
         self.assertTrue(report["journeys"][0]["averageTurns"] >= 1)
         self.assertEqual(self.post("/api/friction", key="wrong").status_code, 400)

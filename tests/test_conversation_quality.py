@@ -83,3 +83,34 @@ class ConversationQuality(unittest.TestCase):
                 if lang == "mix":
                     self.assertIsNone(DEVANAGARI.search(out["text"]), (text, out["text"]))
         self.assertIn("₹4,250.75", self.turn(self.api("start", lang="en")["call"], "Value balance")["text"])
+
+    def test_transfers_reach_the_right_team_with_a_summary(self):
+        cases = [
+            ("en", [], "I want to talk to someone about my credit card bill", "Cards"),
+            ("en", ["When does my FD mature?"], "connect me to a human", "Deposits"),
+            ("en", ["When is my next EMI?"], "I want to talk to a person", "Loans"),
+            ("en", [], "agent please", "General"),
+            ("mix", [], "mujhe kisi insaan se baat karni hai, mera ATM card kaam nahi kar raha", "Cards"),
+            ("en", [], "There is a charge I do not recognise on my account", "Disputes"),
+            ("hi", [], "मुझे एक लेनदेन पर आपत्ति दर्ज करनी है", "Disputes"),
+            ("mix", ["Value balance"], "maine ye transaction nahi kiya, galat paisa kata hai", "Disputes"),
+        ]
+        for lang, before, request, team in cases:
+            cid = self.api("start", lang=lang)["call"]
+            for text in before:
+                self.turn(cid, text)
+            out = self.turn(cid, request)
+            self.assertEqual((out["intent"], out.get("team")), ("handoff", team), request)
+            item = next(c for c in self.api("inbox", key=self.key)["cases"] if c["ref"] == out["case"])
+            self.assertEqual(item["team"], team)
+            self.assertIn(f"Team {team}.", item["summary"])
+            self.assertIn("So far:", item["summary"])
+            self.assertNotRegex(item["summary"], r"\d{4}")  # digits in the caller's words are masked
+
+    def test_yes_to_a_transfer_offer_records_the_real_question(self):
+        cid = self.api("start", lang="en")["call"]
+        self.turn(cid, "What is the processing fee for a two wheeler loan?")
+        out = self.turn(cid, "yes")
+        item = next(c for c in self.api("inbox", key=self.key)["cases"] if c["ref"] == out["case"])
+        self.assertEqual(item["team"], "Loans")
+        self.assertIn("two wheeler", item["summary"])
