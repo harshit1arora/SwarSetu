@@ -113,6 +113,29 @@ def remember(db,proof):
         raise ValueError("Code already used.")
 
 
+def verify_account_time(started, proof):
+    """Only after MSG91 has redeemed the one-use JWT for the exact phone."""
+    try:
+        header, payload, signature = proof.split(".")
+        claims = json.loads(base64.urlsafe_b64decode(payload + "==="))
+        if not header or not signature or not isinstance(claims, dict):
+            raise ValueError
+        now = time.time()
+        # MSG91 verifies validity and reuse. Its API does not guarantee iat.
+        for key in ("iat", "exp"):
+            if key not in claims:
+                continue
+            stamp = float(claims[key])
+            if stamp >= 1e12:
+                stamp /= 1000
+            if key == "iat" and not int(started) - 15 <= stamp <= now + 15:
+                raise ValueError
+            if key == "exp" and not stamp > now:
+                raise ValueError
+    except (ValueError, TypeError, OverflowError):
+        raise ValueError("Request a fresh verification code.") from None
+
+
 def verify_freshness(started,proof):
     # Only parse claims after MSG91 has validated this exact token and phone.
     try:

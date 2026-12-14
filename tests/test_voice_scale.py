@@ -20,6 +20,16 @@ class VoiceScale(unittest.TestCase):
             with patch.object(mobile_auth.time, "time", return_value=110):
                 self.assertTrue(mobile_auth.limit("trial", 3, 10))
 
+    def test_refused_audio_does_not_exhaust_other_users(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(server,"DB",Path(d)/"demo.db"), patch.dict(os.environ,DATABASE_URL="",VERCEL="",SWAR_CUSTOMER_MODE=""):
+            server.init()
+            def reserve(user):
+                return mobile_auth.within_limits((user,1,60),("shared",2,60))
+            self.assertTrue(reserve("first"))
+            self.assertFalse(reserve("first"))
+            self.assertTrue(reserve("second"))
+            self.assertFalse(reserve("third"))
+
     def test_bootstrap_skips_only_matching_deployment(self):
         db = MagicMock(spec=storage.Postgres)
         with patch.dict(os.environ, VERCEL_DEPLOYMENT_ID="deploy-a"), patch.object(storage, "connect", return_value=db), patch.object(server.chats, "create_tables") as schema, patch.object(server.customers, "seed"):

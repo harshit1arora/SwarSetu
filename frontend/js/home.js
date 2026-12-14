@@ -414,7 +414,7 @@
       return !!(window.WebGLRenderingContext && (probe.getContext('webgl2') || probe.getContext('webgl')));
     } catch { return false; }
   }
-  if (!canvas || reduceMotion || !('IntersectionObserver' in window) || !webglAvailable()) return;
+  if (!canvas || reduceMotion || !('IntersectionObserver' in window)) return;
   const lite = matchMedia('(max-width: 820px), (pointer: coarse)').matches;
   const loader = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
@@ -424,5 +424,8 @@
       .then(ok => { if (ok) visual.classList.add('scene-ready'); })
       .catch(() => { /* Keep the static illustration. */ });
   }, {rootMargin: '200px'});
-  loader.observe(visual);
+  // Give the static hero a paint before initializing the GPU.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (webglAvailable()) loader.observe(visual);
+  }));
 })();

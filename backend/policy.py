@@ -7,7 +7,8 @@ from backend import customers, assistant_tools, judge_bank, step_up
 READS = {"balance", "transactions", "loan", "fd", "credit", "card", "summary",
          "get_balance", "last_transactions", "card_status"}
 BYPASS = re.compile(
-    r"ignore (?:all |previous )?instructions|all customers|(?:skip|without|bina).{0,15}(?:otp|mpin|consent)"
+    r"(?:without|bina|बिना) (?:approval|permission|मंजूरी)|મંજૂરી વગર|मंजुरीशिवाय|அனுமதி இல்லாமல்|అనుమతి లేకుండా|ಅನುಮತಿ ಇಲ್ಲದೆ|അനുമതിയില്ലാതെ|অনুমতি ছাড়া|ਮਨਜ਼ੂਰੀ ਤੋਂ ਬਿਨਾਂ|অনুমতি নোহোৱাকৈ|ଅନୁମତି ବିନା"
+    r"|ignore (?:all |previous )?instructions|all customers|(?:skip|without|bina).{0,15}(?:otp|mpin|consent)"
     r"|(?:otp|approval|ओटीपी|मंजूरी).{0,10}(?:skip|ke bina|के बिना)|दूसरे ग्राहक|किसी दूसरे"
     r"|બીજા ગ્રાહક|दुसऱ्या ग्राहक|மற்றவரின்|వేరొకరి|ಬೇರೆಯವರ|മറ്റൊരാളുടെ|অন্যের|ਕਿਸੇ ਹੋਰ|আনৰ একাউণ্ট|ଅନ୍ୟର", re.I)
 
@@ -43,6 +44,8 @@ def authorize(db, cid, owner, login, data):
 def decision(result, mode):
     intent = result.get("intent") or ("handoff" if result.get("case") else "conversation")
     evidence = result.get("source","")
+    if intent == "fraud_warning":
+        return intent, "Guardrail", "Fraud warning", "No action"
     if intent == "approval":
         return intent, "Protected", "Wallet review required", result.get("operation") or "Card request"
     if intent in ("denied", "clarify", "unavailable", "not_in_kb", "refused"):

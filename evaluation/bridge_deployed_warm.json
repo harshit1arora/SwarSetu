@@ -1,0 +1,9 @@
+{
+  "preconnect": true,
+  "channel": "production HTTP bridge, public questions, no dialing",
+  "attempts": 50,
+  "correct": 50,
+  "under1500": 50,
+  "p50_ms": 894,
+  "p95_ms": 1210
+}

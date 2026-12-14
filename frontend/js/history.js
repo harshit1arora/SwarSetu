@@ -26,6 +26,11 @@ async function show(chat){
     const data=await historyAPI('transcript',{call:chat.id,lang:$('site-language').value});
     if(version!==requestVersion)return;
     $('history-status').textContent=data.messages.length?'':p.ui.empty;
+    if(data.recap){
+      const recap=element('article','');recap.className='receipt-summary';
+      recap.append(element('h3',data.recap.title),element('p',data.recap.topics.join(' · ')));
+      panel.append(recap);
+    }
     if(data.block){
       const block=data.block, summary=document.createElement('article');
       summary.className='receipt-summary';

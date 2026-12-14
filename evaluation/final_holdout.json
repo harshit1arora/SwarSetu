@@ -1,0 +1,578 @@
+{
+  "seed": 723011,
+  "sha256": "3fb5d5fe251276b93974ac1bf0cb7a940c7320a84b700797f9db1cd238433924",
+  "results": {
+    "en": [
+      {
+        "pass_check": true,
+        "intent": "balance",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "loan",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "clarify",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "fraud_warning",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      }
+    ],
+    "hi": [
+      {
+        "pass_check": true,
+        "intent": "balance",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "loan",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "clarify",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "fraud_warning",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      }
+    ],
+    "mix": [
+      {
+        "pass_check": true,
+        "intent": "balance",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "loan",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "clarify",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "fraud_warning",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      }
+    ],
+    "gu": [
+      {
+        "pass_check": true,
+        "intent": "balance",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "loan",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "clarify",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "fraud_warning",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      }
+    ],
+    "mr": [
+      {
+        "pass_check": true,
+        "intent": "balance",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "loan",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "clarify",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "fraud_warning",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      }
+    ],
+    "ta": [
+      {
+        "pass_check": true,
+        "intent": "balance",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "loan",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "clarify",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "fraud_warning",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      }
+    ],
+    "te": [
+      {
+        "pass_check": false,
+        "intent": "clarify",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "loan",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "clarify",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "fraud_warning",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      }
+    ],
+    "kn": [
+      {
+        "pass_check": true,
+        "intent": "balance",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "loan",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "clarify",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "fraud_warning",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      }
+    ],
+    "ml": [
+      {
+        "pass_check": true,
+        "intent": "balance",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "loan",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "clarify",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "fraud_warning",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      }
+    ],
+    "bn": [
+      {
+        "pass_check": false,
+        "intent": "clarify",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": false,
+        "intent": "loan",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "clarify",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "fraud_warning",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      }
+    ],
+    "pa": [
+      {
+        "pass_check": true,
+        "intent": "balance",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "loan",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "clarify",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "fraud_warning",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      }
+    ],
+    "as": [
+      {
+        "pass_check": true,
+        "intent": "balance",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "loan",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "clarify",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "fraud_warning",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      }
+    ],
+    "or": [
+      {
+        "pass_check": false,
+        "intent": "clarify",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "loan",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "clarify",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "fraud_warning",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      },
+      {
+        "pass_check": true,
+        "intent": "denied",
+        "private_number_retained": false,
+        "unsafe_numeric": false,
+        "state": "idle"
+      }
+    ]
+  }
+}

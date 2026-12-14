@@ -21,6 +21,9 @@ class Trial(unittest.TestCase):
                     patch.object(voice.requests,"post")):
             self.provider=ctx.start()
             self.addCleanup(ctx.stop)
+        speech=patch.object(voice,"speech_post",self.provider)
+        speech.start()
+        self.addCleanup(speech.stop)
         server.init()
         app=Flask(__name__)
         app.config['MAX_CONTENT_LENGTH']=8000
@@ -74,7 +77,9 @@ class Trial(unittest.TestCase):
         self.assertIn("unavailable", talk(ref,"my balance"))
         self.provider.assert_called_once()
 
-    def test_rejected_call_and_retry(self):
+    @patch.object(voice.requests,"get")
+    def test_rejected_call_and_retry(self,get):
+        get.return_value.json.return_value={"status":"queued"}
         provider=self.provider.return_value
         provider.status_code=400
         provider.text="Trial accounts can only make calls to verified phone numbers."
@@ -106,6 +111,42 @@ class Trial(unittest.TestCase):
         self.ask(*turns,"मेरा बैलेंस कितना है?")
         self.assertEqual(self.post("status",call=cid).json["decisions"][0]["intent"],"get_balance")
 
+    @patch.object(voice.requests,"get")
+    @patch.dict(os.environ,BOLNA_FROM_NUMBER="+919000000004")
+    def test_verified_route(self,get):
+        get.return_value.json.return_value=[]
+        def dial():
+            return self.post("start",phone=self.phone,mode="callback",lang="hi")
+        self.assertEqual(dial().status_code,503)
+        self.provider.assert_not_called()
+        get.return_value.json.return_value=[{"phone_number":"+919000000004","agent_id":"agent"}]
+        self.provider.return_value.status_code=200
+        self.provider.return_value.json.return_value={"execution_id":"route"}
+        self.assertEqual(dial().status_code,200)
+        self.assertEqual(self.provider.call_args.kwargs["json"]["from_phone_number"],"+919000000004")
+
+    @patch.object(voice.requests,"get")
+    def test_timeout_does_not_redial(self,get):
+        self.provider.side_effect=voice.requests.Timeout()
+        def dial():
+            return self.post("start",phone=self.phone,mode="callback",lang="hi")
+        first=dial()
+        self.assertEqual(first.status_code,202)
+        self.assertEqual(self.post("resume").json,{"call":first.json["call"],"lang":"hi"})
+        self.assertEqual(dial().status_code,409)
+        self.assertEqual(self.post("status",call=first.json["call"]).json["phase"],"uncertain")
+        self.provider.assert_called_once()
+        get.assert_not_called()
+
+    @patch.object(voice.requests,"get")
+    def test_abandoned_busy_link(self,get):
+        self.provider.return_value.status_code=200
+        self.provider.return_value.json.side_effect=[{"execution_id":"old"},{"execution_id":"new"}]
+        get.return_value.json.return_value={"status":"busy"}
+        for _ in range(2):
+            self.assertEqual(self.post("start",phone=self.phone,mode="callback",lang="en").status_code,200)
+        self.assertEqual(self.provider.call_count,2)
+
     def test_busy(self):
         self.provider.return_value.status_code=200
         self.provider.return_value.json.return_value={"execution_id":"busytest"}
@@ -113,8 +154,19 @@ class Trial(unittest.TestCase):
         with patch.object(voice.requests,"get") as check:
             check.return_value.json.return_value={"status":"busy","conversation_duration":0,"total_cost":0}
             self.assertEqual(self.post("status",call=cid).json["reason"],"busy")
+            self.assertEqual(self.post("resume").json,{})
         self.provider.return_value.json.return_value={"execution_id":"redial"}
         self.assertEqual(self.post("start",phone=self.phone,lang="hi",mode="callback").status_code,200)
+
+    @patch.dict(os.environ,VERCEL="1",BOLNA_INBOUND_AGENT_ID="inbound")
+    @patch.object(voice.requests,"get")
+    def test_production_inbound_inventory(self,get):
+        for agent,expected in [(None,""),("wrong",""),("inbound","+919000000000")]:
+            with patch.object(voice,"_inbound_cache",None):
+                get.return_value.json.return_value=[dict(phone_number="+919000000000",agent_id=agent)]
+                self.assertEqual(voice.number(),expected)
+                self.assertEqual(voice.number(),expected)
+        self.assertEqual(get.call_count,3)
 
     def test_dedicated_line(self):
         self.client.delete_cookie("sw_session")

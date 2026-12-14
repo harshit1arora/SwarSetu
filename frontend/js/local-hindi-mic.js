@@ -38,10 +38,11 @@ const LocalHindiMic=(()=>{
             if(stopped||finalizing||current!==candidate||!result?.text)return;
             const q=result.text.trim();
             // Shorten the silence window only for complete, read-only questions.
-            if(/(?:balance|emi|instalments?|बैलेंस|किस्त|ईएमआई)/iu.test(q)
-              && /(?:what|when|how|कब|कितन|kab|kitn)/iu.test(q)
-              && /(?:\?|है[।]?|हैं[।]?|hai|hain|due|left|balance)$/iu.test(q)
-              && !/(?:card|block|cancel|pay|transfer|कार्ड|ब्लॉक|रोक|भेज|\d)/iu.test(q)){
+            const read=/(?:balance|emi|instalments?|बैलेंस|किस्त|ईएमआई|शिल्लक|બેલેન્સ|இருப்பு|బ్యాలెన్స్|ಬ್ಯಾಲೆನ್ಸ್|ബാലൻസ്|ব্যালেন্স|বেলেঞ্চ|ਬੈਲੇਂਸ|ବାଲାନ୍ସ)/iu;
+            const question=/(?:what|when|how|कब|कितन|kab|kitn|कधी|किती|કેટલ|ક્યારે|எவ்வளவு|எப்போது|ఎంత|ఎప్పుడు|ಎಷ್ಟು|ಯಾವಾಗ|എത്ര|എപ്പോൾ|কত|কবে|কিমান|কেতিয়া|ਕਿੰਨ|ਕਦੋਂ|କେତେ|କେବେ)/iu;
+            const sensitive=/(?:card|block|cancel|pay|transfer|otp|pin|cvv|कार्ड|ब्लॉक|रोक|भेज|કાર્ડ|கார்டு|కార్డు|ಕಾರ್ಡ್|കാർഡ്|কার্ড|ਕਾਰਡ|କାର୍ଡ|\p{N})/iu;
+            if(read.test(q)&&question.test(q)&&!sensitive.test(q)
+              && /(?:\?|है[।]?|हैं[।]?|hai|hain|due|left|balance)$/iu.test(q)){
               node.port.postMessage({fast:data.sequence});
             }
             return;

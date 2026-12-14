@@ -57,6 +57,11 @@
         notice('The SwarSetu AI line is currently unavailable. Request a callback or use the browser.');
         return;
       }
+      if(mode==='callback'&&options.callback){
+        const existing=await api('resume');
+        if(!dialog.open||mode!==which)return;
+        if(existing.call){await attach(existing);return;}
+      }
       if(lang()==='as'){notice('Assamese voice is available on the browser call desk.');return;}
       form.hidden=!options[mode];
       notice(form.hidden?'This phone line is not connected yet. Browser calls are available.':
@@ -94,20 +99,18 @@
         ? (callLanguage==='hi'?'कॉल का अनुरोध स्वीकार हो गया है। फ़ोन आने पर उठाएँ। सीधे अपना सवाल पूछें।':
           'Callback accepted. Answer your phone when it rings. Ask your question directly. No spoken code is needed.')
         : 'When prompted, read only this 8-digit call link. It expires in 3 minutes.';
-      notice(({waiting,
+      if(s.phase==='waiting'&&s.provider==='ringing'){
+        notice(callLanguage==='hi'?'नेटवर्क कॉल मिला रहा है।':'The carrier reports ringing.');
+      }else notice(({waiting,dialing:'Waiting for the phone provider. Please do not submit another request.',
+        uncertain:callLanguage==='hi'?'कॉल की पुष्टि नहीं हुई। कृपया रुकें, दोबारा कॉल न करें।':'Delivery is unconfirmed. Wait for this attempt to finish before requesting another call.',
         review:'Confirm only if you just read the link on your own call.',
         active:'Linked. Ask your question by phone. End the call on your phone when finished.'})[s.phase]);
     }catch(e){notice(e.message);}
     if(call===id)timer=setTimeout(()=>refresh(),2200);
   }
   $('link-confirm').onclick=()=>{clearTimeout(timer);refresh('confirm');};
-  form.onsubmit=async e=>{
-    e.preventDefault();if(pending)return;
-    pending=true;$('phone-submit').disabled=true;notice('Preparing your call…');
-    try{
-      callLanguage=$('phone-lang').value;
-      const result=await api('start',{mode,lang:callLanguage,phone:form.elements.phone.value.trim()});
-      call=result.call;form.hidden=$('phone-browser').hidden=true;
+  async function attach(result){
+      call=result.call;callLanguage=result.lang||callLanguage;form.hidden=$('phone-browser').hidden=true;
       $('phone-live').hidden=false;$('phone-close').textContent='Disconnect link';
       $('review-phone').href='/bank#'+encodeURIComponent(call);
       $('review-phone').hidden=$('link-confirm').hidden=true;
@@ -115,6 +118,14 @@
       $('dial-number').href='tel:'+result.number;$('dial-number').textContent=result.number;
       $('pair-code').textContent=result.linkCode||'';$('pair-code').hidden=!result.linkCode;
       $('phone-feed').replaceChildren();await refresh();
+  }
+  form.onsubmit=async e=>{
+    e.preventDefault();if(pending)return;
+    pending=true;$('phone-submit').disabled=true;notice('Preparing your call…');
+    try{
+      callLanguage=$('phone-lang').value;
+      const result=await api('start',{mode,lang:callLanguage,phone:form.elements.phone.value.trim()});
+      await attach(result);
     }catch(e){notice(e.message);}finally{pending=false;$('phone-submit').disabled=false;}
   };
   async function close(){
@@ -128,7 +139,7 @@
   }
   $('phone-close').onclick=close;
   dialog.oncancel=e=>{e.preventDefault();close();};
-  window.addEventListener('pagehide',()=>{if(call)fetch('/api/voice/end',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({call}),keepalive:true});});
+  window.addEventListener('pagehide',()=>{if(call&&mode==='inbound')fetch('/api/voice/end',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({call}),keepalive:true});});
   for(const which of ['callback','inbound'])$(which).onclick=()=>open(which);
   const requested=new URLSearchParams(location.search).get('phone');
   if(['callback','inbound'].includes(requested))open(requested);

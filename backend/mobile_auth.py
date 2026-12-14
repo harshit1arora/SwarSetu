@@ -15,18 +15,35 @@ import server
 from backend import storage, step_up, policy
 
 def limit(key,maximum,seconds):
-    digest=hashlib.sha256(key.encode()).hexdigest()
+    return within_limits((key,maximum,seconds))
+
+
+def within_limits(*budgets):
+    """Reserve per-user and shared quotas in one transaction and one upsert."""
     now=time.time()
+    caps={}
+    params=[]
+    for key,maximum,seconds in budgets:
+        digest=hashlib.sha256(key.encode()).hexdigest()
+        caps[digest]=maximum
+        params.extend((digest,now+seconds))
+    values=",".join(["(?,1,?)"]*len(budgets))
     with closing(storage.connect(server.DB)) as db,db:
-        # Atomic per-bucket updates avoid a global advisory lock on each audio request.
-        hits = db.execute("""INSERT INTO limits(bucket,hits,expires) VALUES(?,1,?)
+        rows=db.execute(f"""INSERT INTO limits(bucket,hits,expires) VALUES {values}
             ON CONFLICT(bucket) DO UPDATE SET
               hits=CASE WHEN limits.expires<=? THEN 1 ELSE limits.hits+1 END,
               expires=CASE WHEN limits.expires<=? THEN excluded.expires ELSE limits.expires END
-            RETURNING hits""",(digest,now+seconds,now,now)).fetchone()[0]
-        if hits == 1:
+            RETURNING bucket,hits""",(*params,now,now)).fetchall()
+        if any(row[1]==1 for row in rows):
             db.execute("DELETE FROM limits WHERE expires<=?", (now,))
-        return hits <= maximum
+        if any(row[1]>caps[row[0]] for row in rows):
+            # Refused requests should not consume another caller's shared quota.
+            if len(rows)>1:
+                for row in rows:
+                    if row[1]<=caps[row[0]]:
+                        db.execute("UPDATE limits SET hits=hits-1 WHERE bucket=?",(row[0],))
+            return False
+        return True
 
 def configured():
     if os.getenv("SMS_PROVIDER") == "msg91":

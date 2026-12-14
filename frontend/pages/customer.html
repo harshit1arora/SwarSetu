@@ -1,7 +1,12 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><link rel="icon" href="/swarsetu.svg" type="image/svg+xml"><title>Account · SwarSetu</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/css/landing.css"></head>
-<body class="workspace auth-page"><script src="/languages.js"></script><script src="/nav.js"></script>
-<main class="account-layout"><div class="account-photo"><img class="account-cover" src="/banking.jpg" alt="" width="1200" height="801" fetchpriority="high"><div><h1 id="account-tagline">Voice banking in your language.</h1></div></div>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><link rel="icon" href="/swarsetu.svg" type="image/svg+xml"><title>Account · SwarSetu</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/css/landing.css"><style>
+.auth-page #account-form #use-otp{display:flex;justify-content:center;align-items:center;width:100%;min-height:44px;padding:8px 12px;border:1px solid currentColor;border-radius:28px;background:transparent;color:#99400e;font-weight:650;font-size:1rem;line-height:1.3;white-space:normal}
+.auth-page #account-form #use-otp:hover{background:#df762522}
+.auth-page #account-form #use-otp[hidden]{display:none}
+[data-theme=dark] .auth-page #account-form #use-otp{color:#ffad77}
+</style></head>
+<body class="workspace auth-page"><script defer src="/nav.js"></script>
+<main class="account-layout"><div class="account-photo"><img class="account-cover" src="/banking.jpg?v=2" alt="" width="1024" height="1024" fetchpriority="high"><div><h1 id="account-tagline">Voice banking in your language.</h1></div></div>
 <div class="account-panel"><div class="account-inner">
 <div class="switcher" aria-label="Account options"><button id="signin" type="button" aria-pressed="true">Sign in</button><button id="signup" type="button" aria-pressed="false">Sign up</button></div>
 <h2 id="account-title">Welcome back</h2>
@@ -14,7 +19,7 @@
 
 </fieldset>
 <label id="pin-label"><span>MPIN</span><input type="password" name="mpin" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,6}" required placeholder="4–6 digits" maxlength="6"></label>
+<button type="button" id="use-otp">Forgot MPIN? Log in with OTP</button>
 <button class="submit-account" id="submit-account">Sign in</button>
-<button type="button" class="light" id="use-otp">Log in with OTP</button>
 <p id="account-message" role="alert"></p></form></div></div></main>
-<script src="/customer.js"></script></body></html>
+<script defer src="/customer.js"></script></body></html>

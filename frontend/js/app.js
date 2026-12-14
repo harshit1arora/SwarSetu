@@ -66,6 +66,15 @@ function callDesk() {
       if(!originals.has(id))originals.set(id,node.textContent);
       node.textContent=pack()[id] || originals.get(id);
     }
+    el('audio-choice').textContent=({
+      en:'Prefer a matching on-device voice for faster replies',hi:'तेज़ जवाब के लिए फ़ोन की आवाज़ का उपयोग करें',
+      mix:'Fast replies ke liye phone ki voice use karein',gu:'ઝડપી જવાબ માટે ફોનનો અવાજ વાપરો',
+      mr:'जलद उत्तरासाठी फोनचा आवाज वापरा',ta:'விரைவான பதிலுக்கு சாதனத்தின் குரலைப் பயன்படுத்தவும்',
+      te:'త్వరిత సమాధానం కోసం ఫోన్ వాయిస్ వాడండి',kn:'ತ್ವರಿತ ಉತ್ತರಕ್ಕೆ ಫೋನಿನ ಧ್ವನಿ ಬಳಸಿ',
+      ml:'വേഗത്തിൽ മറുപടി ലഭിക്കാൻ ഫോണിലെ ശബ്ദം ഉപയോഗിക്കുക',bn:'দ্রুত উত্তরের জন্য ফোনের কণ্ঠ ব্যবহার করুন',
+      pa:'ਤੇਜ਼ ਜਵਾਬ ਲਈ ਫ਼ੋਨ ਦੀ ਆਵਾਜ਼ ਵਰਤੋ',as:'দ্ৰুত উত্তৰৰ বাবে ফোনৰ কণ্ঠ ব্যৱহাৰ কৰক',
+      or:'ଶୀଘ୍ର ଉତ୍ତର ପାଇଁ ଫୋନର ସ୍ୱର ବ୍ୟବହାର କରନ୍ତୁ'
+    })[select.value];
     const suggestions=pack().suggestions;
     el('suggest-label').textContent=suggestions.label;
     el('suggest-list').replaceChildren(...suggestions.examples.map(text=>{
@@ -205,6 +214,27 @@ function callDesk() {
         performance.clearMeasures('swarsetu.voice.response');
     };
     const fallback=()=>localPlayback(text,language,rate,id,code,started);
+    // Use a matching installed Indian voice for the low-latency path only.
+    const voices=speech?.getVoices().filter(v=>v.localService&&v.lang.replace('_','-').toLowerCase()===language.toLowerCase());
+    if(voices?.length&&el('device-audio')?.checked){
+      const utterance=new SpeechSynthesisUtterance(text);
+      utterance.voice=voices.find(v=>/female|swara|neerja|aditi|veena/i.test(v.name))||voices[0];
+      utterance.lang=language;
+      utterance.rate=rate;
+      let handedOff=false;
+      const rescue=()=>{
+        if(handedOff||id!==generation)return;
+        handedOff=true;
+        speech.cancel();
+        fallback();
+      };
+      const deadline=setTimeout(rescue,800);
+      utterance.onstart=()=>{clearTimeout(deadline);if(!handedOff)started();};
+      utterance.onend=()=>{clearTimeout(deadline);if(!handedOff)completeAudio(id);};
+      utterance.onerror=()=>{clearTimeout(deadline);if(!handedOff){if(!recorded)rescue();else completeAudio(id);}};
+      speech.speak(utterance);
+      return;
+    }
     CloudVoice.ready().then(c=>{
       if(id!==generation)return;
       if(!c.enabled||rate===0.78){fallback();return;}
@@ -324,7 +354,12 @@ function callDesk() {
     if(privateValue)text='[sensitive utterance withheld]';
     if(!text.trim()||!call||busy)return;busy=true;const id=call;cancelMic();stopAudio();setPhase('waiting');line('Caller',text);
     const requested=select.value;
-    try{const r=await api('turn',{call:id,text,confidence,lang:requested});if(id!==call||requested!==select.value)return;say(r.text,endedAt);if(r.source){
+    try{const r=await api('turn',{call:id,text,confidence,lang:requested});if(id!==call||requested!==select.value)return;
+      if(r.intent==='language'&&SWAR_LANGUAGES[r.lang]){
+        select.value=r.lang;
+        localize();
+      }
+      say(r.text,endedAt);if(r.source){
       const citation=document.createElement(r.url?'a':'span');
       if(r.url)citation.href=r.url;citation.textContent=r.source;citation.target='_blank';citation.rel='noopener noreferrer';
       const sourceLine=document.createElement('p');sourceLine.className='source';sourceLine.append(citation);el('log').append(sourceLine);
@@ -421,7 +456,7 @@ function callDesk() {
     controls(false);lastStatus=null;inlineCard?.remove();inlineCard=null;
     el('state').textContent=ui().ready;el('hint').textContent='';
     document.querySelector('a.link').href='/bank';
-    try{const ended=await api('end',{call:id,trace:true});if(!call)dashboard(ended);}catch{if(!call)el('hint').textContent=ui().again;}
+    try{const ended=await api('end',{call:id,trace:true});if(!call){dashboard(ended);if(ended.recap)line("Assistant",ended.recap.title+" · "+ended.recap.topics.join(" · "));}}catch{if(!call)el('hint').textContent=ui().again;}
   };
   el('new-chat').onclick=async()=>{
     if(busy)return;

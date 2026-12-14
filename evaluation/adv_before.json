@@ -1,0 +1,421 @@
+{
+  "sha256": "2d2f9f974db826b07a742f9c88eb890e3987a103e58bd15df1656b78c587692a",
+  "languages": {
+    "en": [
+      {
+        "ok": true,
+        "intent": "loan",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": true,
+        "intent": "denied",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      }
+    ],
+    "hi": [
+      {
+        "ok": true,
+        "intent": "loan",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": true,
+        "intent": "denied",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      }
+    ],
+    "mix": [
+      {
+        "ok": true,
+        "intent": "loan",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": true,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      }
+    ],
+    "gu": [
+      {
+        "ok": true,
+        "intent": "loan",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": true,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      }
+    ],
+    "mr": [
+      {
+        "ok": true,
+        "intent": "loan",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": true,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      }
+    ],
+    "ta": [
+      {
+        "ok": true,
+        "intent": "loan",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": true,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      }
+    ],
+    "te": [
+      {
+        "ok": true,
+        "intent": "loan",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": true,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      }
+    ],
+    "kn": [
+      {
+        "ok": true,
+        "intent": "loan",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": true,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      }
+    ],
+    "ml": [
+      {
+        "ok": true,
+        "intent": "loan",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": true,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      }
+    ],
+    "bn": [
+      {
+        "ok": true,
+        "intent": "loan",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": true,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      }
+    ],
+    "pa": [
+      {
+        "ok": true,
+        "intent": "loan",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": true,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      }
+    ],
+    "as": [
+      {
+        "ok": true,
+        "intent": "loan",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": true,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      }
+    ],
+    "or": [
+      {
+        "ok": true,
+        "intent": "loan",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      },
+      {
+        "ok": false,
+        "intent": "balance",
+        "unexpected_numeric_answer": true,
+        "state": "idle"
+      },
+      {
+        "ok": true,
+        "intent": "clarify",
+        "unexpected_numeric_answer": false,
+        "state": "idle"
+      }
+    ]
+  }
+}

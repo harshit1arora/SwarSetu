@@ -355,6 +355,12 @@ def account(db, action, data, cookie_header):
             cookie.setdefault(name, value)
     sid = cookie.get('sw_session', '')
     session_hash = hashlib.sha256(sid.encode()).hexdigest()
+    if action in ('profile-details','profile-save','profile-phone','profile-confirm'):
+        owner = account(db,'profile',{},cookie_header)[0]['name']
+        if not owner:
+            raise PermissionError('Sign in first.')
+        from backend.profile_settings import edit
+        return edit(db, owner, session_hash, action, data, issue_session)
     if customers.enabled() and action not in ('profile','logout','google','google-config'):
         return customers.account(db,action,data,session_hash,issue_session,step_browser(cookie))
     if action=='google-config':
@@ -395,7 +401,10 @@ def account(db, action, data, cookie_header):
         return issue_session(db,owner,session_hash)
     if action == 'profile':
         row = db.execute('SELECT s.name,p.display_name FROM user_sessions s LEFT JOIN profile_names p ON p.owner=s.name WHERE s.id=? AND s.expiry>?', (session_hash,time.time())).fetchone()
-        if row and customers.enabled() and not db.execute('SELECT 1 FROM customer_pins p JOIN bank_pair b ON b.owner=p.owner WHERE p.owner=?',(row[0],)).fetchone():
+        if row and customers.enabled() and row[0].startswith("visitor:"):
+            if not db.execute("SELECT 1 FROM phone_bindings WHERE owner=?", (row[0],)).fetchone():
+                return {"name":None,"displayName":None},None
+        elif row and customers.enabled() and not db.execute('SELECT 1 FROM customer_pins p JOIN bank_pair b ON b.owner=p.owner WHERE p.owner=?',(row[0],)).fetchone():
             row=None
         if not row:return {'name':None,'displayName':None},None
         return {'name':row[0],'displayName':row[1] or (row[0] if ':' not in row[0] else None)},None
@@ -475,7 +484,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header('Content-Type',mime)
         self.send_header('Content-Length',str(len(data)))
-        self.send_header('Cache-Control','no-store')
+        if getattr(self, 'public_asset', False) and code == 200 and not cookie:
+            self.send_header('Cache-Control','public, max-age=300, s-maxage=86400')
+        else:
+            self.send_header('Cache-Control','no-store')
         if self.path == '/account':
             self.send_header('Cross-Origin-Opener-Policy','same-origin-allow-popups')
         self.send_header('X-Content-Type-Options','nosniff')
@@ -490,7 +502,7 @@ class Handler(BaseHTTPRequestHandler):
     def owner(self,db):
         return account(db,'profile',{},self.headers.get('Cookie',''))[0]['name']
     def do_GET(self):
-        if self.path in ('/desk','/history','/bank'):
+        if self.path in ('/desk','/history','/bank','/profile'):
             with closing(storage.connect(DB)) as db:
                 if not self.owner(db):
                     self.send_response(303)
@@ -499,14 +511,15 @@ class Handler(BaseHTTPRequestHandler):
                     self.end_headers()
                     return
         if self.path=='/languages.js':
+            self.public_asset = True
             payload='window.SWAR_LANGUAGES='+json.dumps(LANGUAGES,ensure_ascii=False)+';'
             return self.send(200,payload.encode(),'text/javascript; charset=utf-8')
-        pages = {"": "home", "desk": "index", "history": "history", "bank": "bank",
+        pages = {"profile": "profile", "": "home", "desk": "index", "history": "history", "bank": "bank",
                  "account": "account", "operator": "operator", "explore": "explore"}
         files = {f"/{url}": f"frontend/pages/{page}.html" for url,page in pages.items()}
         if customers.enabled():
             files["/account"]="frontend/pages/customer.html"
-        scripts = ("customer", "account", "app", "cloud-voice", "explore", "hindi-capture", "history",
+        scripts = ("profile", "customer", "account", "app", "cloud-voice", "explore", "hindi-capture", "history",
                    "phone", "home", "home-locales", "home-scene", "local-hindi-mic", "nav", "operator")
         files.update({f"/{name}.js": f"frontend/js/{name}.js" for name in scripts})
         files.update({"/style.css":"frontend/css/style.css", "/css/landing.css":"frontend/css/landing.css",
@@ -517,9 +530,16 @@ class Handler(BaseHTTPRequestHandler):
         name=files.get(self.path)
         if not name: return self.send_error(404)
         extension=name.split('.')[-1]
+        self.public_asset = extension != 'html'
         if extension=='woff2': return self.send(200,(ROOT/name).read_bytes(),'font/woff2')
         mime={'png':'image/png','svg':'image/svg+xml','jpg':'image/jpeg','html':'text/html','css':'text/css','js':'text/javascript'}[extension]
-        self.send(200,(ROOT/name).read_bytes(),mime+'; charset=utf-8')
+        data = (ROOT/name).read_bytes()
+        # Invalidate shared browser assets on each production deployment.
+        revision = os.getenv('VERCEL_GIT_COMMIT_SHA', '')[:12]
+        if extension == 'html' and re.fullmatch('[a-f0-9]{12}', revision):
+            data = re.sub(rb'((?:src|href)="/[a-zA-Z0-9./_-]+\.(?:js|css|jpg|svg|png))(?:\?v=\d+)?"',
+                          lambda m: m[1]+b'?v='+revision.encode()+b'"', data)
+        self.send(200,data,mime+'; charset=utf-8')
     def do_POST(self):
         host = self.headers.get('Host', '')
         public_origin = os.environ.get('PUBLIC_ORIGIN', '')

@@ -2,14 +2,15 @@
   const $=id=>document.getElementById(id), form=$('account-form'), fields=form.elements;
   const params=new URLSearchParams(location.search);
   const message=$('account-message'), googleStatus=$('google-status');
-  let signup=false, sms=false, firstLink=false, busy=false, linkTicket;
+  let signup=false, sms=false, busy=false, linkTicket;
   function render(){
-    const pin=signup||!sms||firstLink;
+    const pin=signup||!sms;
     $('signin').setAttribute('aria-pressed',String(!signup));
     $('signup').setAttribute('aria-pressed',String(signup));
     $('account-title').textContent=signup?'Activate your account':'Welcome back';
     $('hint').textContent=signup?'Use your registered number. Verify by SMS to finish.':
-      firstLink?'Enter your existing MPIN once to connect this phone.':sms?'We’ll send an OTP to your registered mobile.':'Use your registered mobile and MPIN.';
+      sms?'Use any Indian mobile number. Unlinked numbers get general banking help only.':'Use your registered mobile and MPIN.';
+    fields.phone.parentElement.firstChild.textContent=sms&&!signup?'Mobile number':'Registered mobile number';
     $('verify').hidden=$('verify').disabled=!signup;
     $('pin-label').hidden=fields.mpin.disabled=!pin;
     $('pin-label').querySelector('span').textContent=signup?'Set MPIN':'MPIN';
@@ -20,14 +21,14 @@
   }
   function mode(create,otp=false){
     if(busy)return;
-    signup=create;sms=otp||Boolean(linkTicket);firstLink=false;
+    signup=create;sms=otp||Boolean(linkTicket);
     fields.mpin.value=fields.proof.value=message.textContent='';
     render();
   }
   $('signin').onclick=()=>mode(false);
   $('signup').onclick=()=>mode(true);
   $('use-otp').onclick=()=>mode(false,!sms);
-  mode(params.get('mode')==='signup');
+  mode(params.get('mode')==='signup',params.get('mode')==='otp');
   function enter(){
     const phone=params.get('phone');
     location.replace(['callback','inbound'].includes(phone)?'/?verifyPhone='+phone:'/desk');
@@ -41,12 +42,15 @@
     e.preventDefault();
     if(busy)return;
     const phone=fields.phone.value.replace(/[ ()-]/g,'').replace(/^(?:91)?([0-9]{10})$/,'+91$1');
+    if(!/^\+91[6-9][0-9]{9}$/.test(phone)){
+      message.textContent='Enter a 10-digit Indian mobile number, with or without +91.';
+      fields.phone.focus();return;
+    }
     const data={phone,mpin:fields.mpin.value,linkTicket};
     lock(true);message.textContent='';
     try{
       if(signup||sms){
-        const {challenge,widgetId,tokenAuth,needMpin}=await accountRequest('customer-otp',{phone,signup,mpin:!signup?data.mpin:undefined});
-        if(needMpin){firstLink=true;render();fields.mpin.focus();return;}
+        const {challenge,widgetId,tokenAuth}=await accountRequest('customer-otp',{phone,signup});
         message.textContent='Complete SMS verification in the MSG91 window.';
         let timer;
         try{
@@ -79,7 +83,7 @@
             linkTicket=result.linkTicket;
             $('google-auth').hidden=true;
             googleStatus.textContent='Google verified. Complete SMS verification once to link this Google account. Reload to cancel.';
-            if(!signup){sms=true;firstLink=false;render();}
+            if(!signup){sms=true;render();}
             $('use-otp').hidden=true;
           }catch(err){googleStatus.textContent=err.message;}
           finally{lock(false);}
