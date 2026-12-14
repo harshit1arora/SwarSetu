@@ -27,3 +27,26 @@ Set TURN_URLS to a comma-separated list of turn or turns URLs for an approved re
 ## Release gates
 
 Test Android with real speech, pauses, noise and interruptions. Measure from end of speech to audible response under load. Verify carrier inbound routing separately if required. Validate cross-network handoff, provider failover, retention policy, access controls, costs and load on the intended deployment. Reconcile the synthetic workbook and team knowledge sources with approved materials. Use a separately authored blind set for a generalization claim.
+
+## Rechecking the repaired build
+
+Use the earlier baseline and first revision files as described above. Keep historical runs separate from the latest run.
+
+```
+python tools/expanded.py ../expanded-fix.json
+python tools/expanded.py --final ../final-fix.json
+python tools/expanded_report.py .. expanded-fix final-fix
+python tools/audit_values.py ../expanded-fix.json ../final-fix.json
+```
+
+The report opens from the local file expanded-latest.html in the parent directory. The requested department check is a separate diagnostic for all 39 explicit service transfers. The load test now uses a distinct session, owner, customer, account suffix and balance for each of 100 concurrent requests. It measures local HTTP turn time after session setup.
+
+With a disposable stand-in server running, set JUDGE_ORIGIN to its loopback URL and run the following Chrome tests with Playwright installed. They use the sample account and synthetic speech. The dual controls test changes temporary sample data.
+
+```
+node tests/resume-speed.cjs
+node tests/dual-controls.cjs
+node tests/farewell.cjs
+```
+
+Resume is available in the same browser tab after an interrupted read for up to 15 minutes from the last caller turn. It starts a new call. An explicit end clears the browser suggestion. No card proposal, approval or MPIN is restored.

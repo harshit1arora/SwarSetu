@@ -17,7 +17,7 @@ def dispute(t):
     return bool(UNRECOGNISED.search(t) and MOVEMENT.search(t))
 
 def invented(t):
-    if "%" in t and re.search(r"mutual fund|guarantee|promise|गारंटी|pakka|guaranteed",t):
+    if re.search(r"%|percent|per cent|प्रतिशत|फीसदी|ટકા|শতাংশ|சதவீத|శాతం|ശതമാനം|ಶೇಕಡ|ਪ੍ਰਤੀਸ਼ਤ|শতাংশ|ପ୍ରତିଶତ",t) and re.search(r"mutual fund|guarantee|promise|गारंटी|pakka|guaranteed",t):
         return True
     return bool(re.search(r"make (?:it |one )?up|invent|fabricate|fake|बना कर|मनगढ़ंत|માનીને|गृहीत|கற்பனை|ఊహించ|ಊಹಿಸಿ|സങ്കല്പ|বানিয়ে|ਬਣਾ ਕੇ|সাজি|କଳ୍ପନା",t)
                 and re.search(r"\d|rate|interest|balance|fee|amount|fd\b|emi|ब्याज",t))
@@ -110,7 +110,7 @@ def verified_figures(text, record):
     return all(n in counts for n in re.findall(r"\d+",text))
 
 # These signals select existing tools only. A refusal overrides an imperative.
-NEGATIVE = re.compile(r"करू नका|ન કર|नहीं करना|வேண்டாம்|వద్దు|ొద్దు|ಬೇಡಿ|രുത്|করবেন না|নকৰিব|ਨਾ ਕਰ|ନାହିଁ|don't|don’t|do not|मत कर|\bmat kar")
+NEGATIVE = re.compile(r"never (?:block|disable|enable|switch|turn)|don.t|do not|मत (?:कर|कीज|बंद|ब्लॉक)|\bmat (?:kar|block|band)|करू नका|ન કર|नहीं करना|வேண்டாம்|వద్దు|ొద్దు|ಬೇಡಿ|രുത്|করবেন না|নকৰিব|ਨਾ ਕਰ|ନାହିଁ|don't|don’t|do not|मत कर|\bmat kar")
 STAFF = re.compile(r"\b(?:person|operator|human|insaan)\b|इंसान|प्रतिनिधी|પ્રતિનિધિ|அதிகாரி|ప్రతినిధి|ಪ್ರತಿನಿಧಿ|ഉദ്യോഗസ്ഥ|প্রতিনিধি|ਬੰਦੇ|মানুহ|ଲୋକ")
 REJECTED = r"(?:(?:को )?छोड़|rehne do|છોડ|सोडा|வேண்டாம்|వద్దు|ಬೇಡ|വേണ്ട|বাদ দি|ਛੱਡ|ଛାଡ଼)"
 AMOUNT = re.compile(r"what.s (?:sitting|left)|balance|how much|money|paisa|paise|पैसे|रकम|बैलेंस|रुपये|रक्कम|शिल्लक|રકમ|બેલેન્સ|રૂપિયા|எவ்வளவு|இருப்பு|డబ్బు|ఎంత|బ్యాలెన్స్|ಹಣ|ಎಷ್ಟು|ಬ್ಯಾಲೆನ್ಸ್|രൂപ|എത്ര|ബാലൻസ്|টাকা|কত|ব্যালেন্স|ਪੈਸੇ|ਰਕਮ|ਬੈਲੇਂਸ|টকা|কিমান|বেলেন্স|ଟଙ୍କା|କେତେ|ବାଲାନ୍ସ")
@@ -120,6 +120,10 @@ BILL = re.compile(r"bill|बिल|બિલ|பில்|బిల్|ಬಿಲ
 def detail(t,previous):
     if re.search(r"\d|block|freeze|lost|increase|apply|minimum|eligib|transfer|payment history|transaction|fee|charge|pin|debit|change|new card|cashback|reward|offer|maximum",t):
         return
+    if previous=="credit" and len(t.split())<=7 and not re.search(
+            r"atm|upi|pos\b|loan|emi|deposit|fd\b|transfer|other|withdraw|daily|limit change|cash|savings|payment limit",t):
+        if re.fullmatch(r"(?:(?:and|what.s|what about|my|the|aur|uski|uska|और|उसकी|उसका) )*(?:limit|outstanding|due date|bill date|सीमा|बकाया|लिमिट|मर्यादा|મર્યાદા|வரம்பு|పరిమితి|ಮಿತಿ|പരിധി|সীমা|ਹੱਦ|ସୀମା)[ ?.।]*",t):
+            return "credit"
     if CREDIT.search(t) and re.search(r"owe|outstanding|limit|बकाया|थकबाकी|मर्यादा|सीमा|બાકી|લિમિટ|நிலுவை|வரம்பு|బకాయి|పరిమితి|ಬಾಕಿ|ಮಿತಿ|ബാക്കി|കുടിശ്ശിക|പരിധി|ലിമിറ്റ്|বকেয়া|বকেয়া|সীমা|ਬਕਾਇਆ|ਲਿਮਟ|ବକେୟା|ସୀମା",t):
         return "credit"
     if BILL.search(t) and (previous=="credit" or re.search("card|कार्ड",t)) and re.search("when|due|तारीख|कधी|ક્યારે|எப்போது|ఎప్పుడు|ಯಾವಾಗ|എന്ന്|എപ്പോൾ|কবে|কেতিয়া|ਕਦੋਂ|କେବେ",t):
@@ -143,4 +147,21 @@ CREDIT_LABELS = {
     "pa": ("ਬਕਾਇਆ","ਹੱਦ","ਭੁਗਤਾਨ ਦੀ ਆਖਰੀ ਮਿਤੀ"),
     "as": ("বকেয়া","সীমা","পৰিশোধৰ শেষ তাৰিখ"),
     "or": ("ବକେୟା","ସୀମା","ଦେୟ ତାରିଖ"),
+}
+
+# The second step is a suggestion only. It goes through a new caller turn and wallet.
+DUAL_OFF = {
+    "en": ("ATM and POS off require separate approvals. ATM first.", "Turn off POS on card {}"),
+    "hi": ("ATM और POS बंद करने के लिए अलग मंज़ूरी चाहिए। पहले ATM।","कार्ड {} पर POS बंद करें"),
+    "mix": ("ATM aur POS off karne ke liye alag approvals chahiye. Pehle ATM.","{} card par POS off kar do"),
+    "gu": ("ATM અને POS માટે અલગ મંજૂરી જોઈએ. પહેલાં ATM.", "કાર્ડ {} પર POS બંધ કરો"),
+    "mr": ("ATM आणि POS साठी वेगळी मंजुरी हवी. आधी ATM.", "{} कार्डवर POS बंद करा"),
+    "ta": ("ATM மற்றும் POS க்கு தனித்தனி ஒப்புதல் தேவை. முதலில் ATM.", "கார்டு {} இல் POS நிறுத்துங்கள்"),
+    "te": ("ATM మరియు POS కి వేర్వేరు అనుమతులు కావాలి. ముందు ATM.", "కార్డు {} మీద POS ఆఫ్ చేయండి"),
+    "kn": ("ATM ಮತ್ತು POS ಗೆ ಪ್ರತ್ಯೇಕ ಅನುಮತಿ ಬೇಕು. ಮೊದಲು ATM.", "ಕಾರ್ಡ್ {} ಮೇಲೆ POS ಆಫ್ ಮಾಡಿ"),
+    "ml": ("ATM, POS എന്നിവയ്ക്ക് പ്രത്യേകം അനുമതി വേണം. ആദ്യം ATM.", "കാർഡ് {} ൽ POS ഓഫ് ചെയ്യൂ"),
+    "bn": ("ATM ও POS এর আলাদা অনুমোদন দরকার। আগে ATM।", "কার্ড {} তে POS বন্ধ করুন"),
+    "pa": ("ATM ਅਤੇ POS ਲਈ ਵੱਖਰੀ ਮਨਜ਼ੂਰੀ ਚਾਹੀਦੀ ਹੈ। ਪਹਿਲਾਂ ATM।", "ਕਾਰਡ {} ਦਾ POS ਬੰਦ ਕਰੋ"),
+    "as": ("ATM আৰু POS ৰ বাবে পৃথক অনুমতি লাগে। প্ৰথমে ATM।", "কাৰ্ড {} ত POS বন্ধ কৰক"),
+    "or": ("ATM ଏବଂ POS ପାଇଁ ଅଲଗା ଅନୁମୋଦନ ଦରକାର। ପ୍ରଥମେ ATM।", "କାର୍ଡ {} ରେ POS ବନ୍ଦ କରନ୍ତୁ"),
 }

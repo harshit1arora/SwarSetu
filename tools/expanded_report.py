@@ -13,8 +13,10 @@ def compare(a,b,c):
     assert x["digest"]==y["digest"]==z["digest"]
     return list(zip(x["results"],y["results"],z["results"],strict=True))
 
-primary=compare("expanded-before","expanded-after","expanded-after")
-extra=compare("final-before","final-after","final-retest")
+latest=sys.argv[2] if len(sys.argv)>2 else "expanded-after"
+additional=sys.argv[3] if len(sys.argv)>3 else "final-retest"
+primary=compare("expanded-before","expanded-after",latest)
+extra=compare("final-before","final-after",additional)
 rows=primary+extra
 assert len(set(a["text"] for a,b,c in rows))==714
 def totals(group):
@@ -26,7 +28,7 @@ html="""<!doctype html><meta charset=utf-8><meta name=viewport content="width=de
 h1{line-height:1.15;letter-spacing:-.04em;font-size:clamp(2rem,5vw,4rem)}p{max-width:80ch}
 summary{padding:14px 0;cursor:pointer}details{border-bottom:1px solid #dbcdbf}
 th,td{text-align:left;padding:.4em 1em .4em 0}select,input{font:inherit;padding:.5em;max-width:90%;margin:.4em}
-b{color:#00644e}strong{color:#ae360e}section{background:#fff;padding:3%;border-radius:22px}small{color:#605149}
+b{color:#00644e}strong{color:#ae360e}section{overflow:auto;background:#fff;padding:3%;border-radius:22px}small{color:#605149}
 </style>
 <b>SWARSETU / LOCAL EVALUATION</b><h1>715 turns in 13 languages</h1>
 <p>Compared with 86d07bc on synthetic workbook data. 260 authored prompt frames with account and action variations yield 663 text turns. 52 additional turns (one Punjabi prompt repeats, 714 distinct questions overall) were checked before a further fraud fix. All prompts are developer-authored. No audio or live providers.</p>
@@ -37,17 +39,19 @@ for lang in langs+["All"]:
     group=[r for r in rows if r[0]['lang']==lang or lang=="All"]
     print(lang,totals(group))
     html+='<tr><th>'+lang+''.join(f'<td>{x}/{len(group)}' for x in totals(group))+'</tr>'
-html+='</table></section><h2>Review the replies</h2><select id="lang"><option value="">All languages</option>'
+html+='</table></section><h2>Review the replies</h2><select aria-label="Language" id="lang"><option value="">All languages</option>'
 html+=''.join(f'<option>{x}</option>' for x in langs)
-html+="""</select><select id="show"><option value="">All results</option><option value="improved">Improved</option>
+html+="""</select><select aria-label="Outcome" id="show"><option value="">All results</option><option value="improved">Improved</option>
 <option value="failure">Final failures</option><option value="extra">Separate check</option></select>
-<input id="term" placeholder="Search questions"><div id="count"></div>"""
+<input id="term" aria-label="Search questions" placeholder="Search questions"><div id="count"></div>"""
 for i,(a,b,c) in enumerate(rows):
     tags=('extra ' if i>=len(primary) else '')+('failure' if not c['passed'] else 'improved' if not a['passed'] else 'stable')
     html+=f'<details data-lang="{a["lang"]}" data-tags="{tags}"><summary><small>{i+1} · {a["lang"]} · {tags} · {a["kind"]}</small><br>{escape(a["text"])}</summary>'
     html+='<small>Expected evidence · '+escape(str(a["expected"]))+'</small>'
+    if a["follow"]:
+        html+='<p>Previous question · '+escape(rows[i-1][0]["text"])+'</p>'
     for title,x in [('Before',a),('First revision',b),('Final',c)]:
-        if title=='First revision' and i<len(primary):continue
+        if title=="First revision" and b["answer"]==c["answer"]:continue
         mark='<b>Pass</b>' if x['passed'] else '<strong>Miss</strong>'
         html+=f'<p>{title} · {mark} · {x["intent"]}<br>{escape(x["answer"])}</p>'
     html+='</details>'
@@ -64,4 +68,4 @@ document.getElementById('count').textContent=n+' results';
 }
 document.addEventListener('input',filter);filter();
 </script>"""
-(folder/'expanded.html').write_text(html,encoding='utf8')
+(folder/('expanded-latest.html' if len(sys.argv)>2 else 'expanded.html')).write_text(html,encoding='utf8')

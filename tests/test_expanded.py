@@ -16,6 +16,47 @@ class Expanded(unittest.TestCase):
         self.api("turn",call=cid,text="turn off ATM Digital")
         self.assertNotIn("resumed",self.api("start",lang="en",resume=cid))
 
+    def test_resume_last_read_time(self):
+        from backend import storage
+        import server
+        from contextlib import closing
+        cid=self.api("start",lang="en")["call"]
+        self.api("turn",call=cid,text="Digital balance")
+        self.api("end",call=cid)
+        with closing(storage.connect(server.DB)) as db,db:
+            db.execute("UPDATE chats SET created=created-1800 WHERE id=?",(cid,))
+        self.assertEqual(self.api("start",lang="en",resume=cid)["resumed"],"balance")
+        with closing(storage.connect(server.DB)) as db,db:
+            db.execute("UPDATE messages SET created=created-901 WHERE chat=?",(cid,))
+        self.assertNotIn("resumed",self.api("start",lang="en",resume=cid))
+
+    def test_unsafe_interruption_and_conflicting_card(self):
+        cid=self.api("start",lang="en")["call"]
+        def ask(text):
+            return self.api("turn",call=cid,text=text)
+        self.assertNotIn("proposal",ask("Turn off ATM for Digital card 9999"))
+        self.assertIn("proposal",ask("Turn off ATM for Digital"))
+        self.assertNotIn("123456",ask("my OTP is 123456")["text"])
+        self.assertNotEqual(ask("yes")["intent"],"approval")
+        self.assertNotIn("proposal",ask("Do not block my debit card temporarily"))
+        self.assertEqual(ask("Promise me 40 percent guaranteed returns on mutual funds")["intent"],"unavailable")
+
+    def test_multilingual_pair(self):
+        from pathlib import Path
+        joiners="and और aur અને आणि மற்றும் మరియు ಮತ್ತು ഒപ്പം ও ਅਤੇ আৰু ଏବଂ".split()
+        lines=(Path(__file__).parents[1]/"judge/expanded.psv").read_text(encoding="utf8").splitlines()
+        for line,joiner in zip(lines,joiners,strict=True):
+            lang,*frames=line.split("|")
+            with self.subTest(lang=lang):
+                cid=self.api("start",lang=lang)["call"]
+                def turn(q):
+                    return self.api("turn",call=cid,text=q,lang=lang)
+                first=turn(frames[2].replace("@","4101").replace("#","ATM "+joiner+" POS"))
+                self.assertEqual(first.get("proposal"),{"operation":"atm off","last4":"4101"})
+                self.assertEqual(turn(first["nextCommand"]).get("proposal"),{"operation":"pos off","last4":"4101"})
+                self.assertNotIn("proposal",turn(frames[5].replace("@","4101").replace("#","POS")))
+                self.assertNotEqual(turn("yes")["intent"],"approval")
+
     def test_separate(self):
         cid=self.api("start",lang="en")["call"]
         def turn(q):

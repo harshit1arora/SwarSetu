@@ -58,8 +58,9 @@ class Trial(unittest.TestCase):
         self.assertEqual(self.provider.call_args.kwargs["json"]["language_code"],"od-IN")
         self.assertEqual(self.provider.call_args.kwargs["json"]["speaker"],"simran_enhi_customer")
         self.assertEqual(self.provider.call_args.kwargs["json"]["pace"],1.15)
-        self.post("speak?lang=hi",text="demo",rate=0.78)
-        self.assertEqual(self.provider.call_args.kwargs["json"]["pace"],0.85)
+        for rate in (0.78,0.91,1.25):
+            self.post("speak?lang=hi",text="demo",rate=rate)
+            self.assertEqual(self.provider.call_args.kwargs["json"]["pace"],rate)
         self.assertEqual(self.post("speak?lang=as",text="demo").status_code,400)
 
     def test_vercel(self):

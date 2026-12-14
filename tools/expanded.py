@@ -128,10 +128,14 @@ def main():
             cid=post("start",lang=c["lang"])["call"]
         start=time.perf_counter()
         r=post("turn",call=cid,lang=c["lang"],text=c["text"])
-        res.append(dict(**c,intent=r.get("intent"),answer=r["text"],passed=score(c,r),
+        res.append(dict(**c,intent=r.get("intent"),team=r.get("team"),answer=r["text"],passed=score(c,r),
                         ms=round(1000*(time.perf_counter()-start),1)))
     digest=hashlib.sha256(json.dumps(items,default=str).encode()).hexdigest()
     Path(args.out).write_text(json.dumps(dict(digest=digest,results=res),default=str,ensure_ascii=False),encoding="utf8")
+    transfers=[x for x in res if x["k"]==18]
+    if transfers:
+        print("Correct requested departments",sum(x["team"] in ("Loans","Deposits","Cards")
+              and x["team"] in x["text"] for x in transfers),"/",len(transfers))
     print(digest,len(set(x["row"] for x in items)),len(res),sum(x["passed"] for x in res))
     print(Counter(x["k"] for x in res if not x["passed"]))
 

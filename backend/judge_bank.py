@@ -462,7 +462,12 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
     if slots.FORECAST.search(t):
         context(None, None)
         return reply("clarify", languages[lang]["agentHelp"])
-    if meaning.NEGATIVE.search(t) and (bank_language.channel(t,lang) or previous=="control"):
+    # Distinguish rejection of just the first card from refusal of the entire change.
+    replace_first = previous=="control" and re.search(
+        r"(?:doosr|dusre|दूसर|\bother\b).{0,45}(?:pehl|pahl|पहल|first).{0,18}(?:mat |मत |don.t|do not)", t)
+    if not replace_first and meaning.NEGATIVE.search(t) and (bank_language.channel(t,lang) or
+            previous in ("control","confirm","block_credit","block_debit") or c["state"]=="pending" or
+            re.search(r"block|freeze|disable|enable|ब्लॉक|बंद|બંધ|தடை|ఆప|ಬ್ಲಾಕ್|ബ്ലോക്ക്|বন্ধ|ਬੰਦ|ବନ୍ଦ",t)):
         context(None,None)
         db.execute("UPDATE calls SET state='cancelled' WHERE id=? AND state='pending'",(cid,))
         return reply("cancelled", languages[lang]["ui"]["same"])
@@ -566,16 +571,15 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
         if channel_hint=="ecommerce":
             t+=" online payments"
     # Explicit joint shutdown is a plan, never a bulk wallet operation.
-    if (lang in ("en","hi","mix") and meaning.direction(t)=="disable"
-            and re.search(r"\b(?:atm (?:aur|and|और) pos|pos (?:aur|and|और) atm)\b",t)
-            and re.search(r"\b(?:both|dono)\b|दोनों",t)
-            and not re.search(r"e-?com|online|block|lost|stolen|credit|enable|चालू|activate|except|unless",t)):
+    joiner=r"\s+(?:aur|and|और|અને|आणि|மற்றும்|మరియు|ಮತ್ತು|ഒപ്പം|ও|এবং|ਅਤੇ|আৰু|ଏବଂ)\s+"
+    if (channel_hint and meaning.direction(t)=="disable"
+            and re.search(r"\b(?:atm"+joiner+"pos|pos"+joiner+r"atm)\b",t)
+            and not re.search(r"e-?com|online|block|lost|stolen|credit|enable|चालू|activate|except|unless|instead|only|but|(?:switch|turn) on|on kar",t)
+            and len(re.findall(r"\b(?:atm|pos)\b",t))==2):
         first=handle(db,cid,owner,lang,re.sub(r"\bpos\b","",t),languages)
         if first.get("intent")=="confirm":
             first["nextSetting"]="pos off"
-            first["text"]=msg("ATM and POS off require separate approvals. ATM first. ",
-                              "ATM और POS बंद करने के लिए अलग मंज़ूरी चाहिए। पहले ATM। ",
-                              "ATM aur POS off karne ke liye alag approvals chahiye. Pehle ATM. ")+first["text"]
+            first["text"]=meaning.DUAL_OFF[lang][0]+" "+first["text"]
         return first
     if channel_hint and meaning.direction(t) and len(set(re.findall(r"\b(?:pos|atm|ecommerce|e-commerce|ecom)\b",t)))>1:
         context(None,None)
@@ -820,11 +824,11 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
             fields = ("maturity",)
         if fields == ("due","remaining") and lang not in ("hi","en") and all(v[k] is not None for k in fields):
             if lang=="mix":
-                return reply(topic, f"आपकी next EMI {v['due']} को due है। अभी {v['remaining']} किस्तें बाकी हैं।")
+                return checked(f"आपकी next EMI {v['due']} को due है। अभी {v['remaining']} किस्तें बाकी हैं।")
             due,left=bank_language.WORDS[lang][4:6]
             return checked(f"{due} {v['due']}. {left} {v['remaining']}.")
         if hi and fields == ("due", "remaining") and all(v[k] is not None for k in fields):
-            return reply(topic, f"आपकी अगली किस्त {v['due']} को है। अभी {v['remaining']} किस्तें बाकी हैं।")
+            return checked(f"आपकी अगली किस्त {v['due']} को है। अभी {v['remaining']} किस्तें बाकी हैं।")
         names = {
             "due": "अगली देय तारीख",
             "remaining": "बाकी किस्तें",
@@ -916,6 +920,12 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
                        "Kaun sa card? Account type ya card ke last four digits bataiye.", specific=True)
     if topic in ("card", "control"):
         acs = [a for a in acs if a[2]]
+        # A product name cannot override conflicting or unknown card digits.
+        digits=set(re.findall(r"(?<!\d)\d{4}(?!\d)",raw))
+        if digits and (len(digits)!=1 or not any(a[2] in digits for a in selected)):
+            context(None,None)
+            db.execute("UPDATE calls SET state='cancelled' WHERE id=? AND state='pending'",(cid,))
+            return reply("clarify",languages[lang]["agentHelp"],specific=True)
         if not acs or (selected and not any(a in acs for a in selected)):
             context(None, topic, operation)
             return reply("unavailable", msg("No linked debit card is available for that account.", "इस खाते के लिए कोई जुड़ा हुआ डेबिट कार्ड उपलब्ध नहीं है।"))

@@ -57,6 +57,8 @@ async function load(action='inbox',values={}){
     ['Support transfers',events.filter(e=>e.event==='transfer').length],
     ['Awaiting confirmation events',turns.filter(e=>e.event==='confirm').length],
     ['Financial checks failed',events.filter(e=>e.event==='guardrail').length],
+    ['Fraud warnings',events.filter(e=>e.event==='fraud_warning').length],
+    ['Backend p50',timings.length?Math.ceil(timings[Math.ceil(.5*timings.length)-1])+' ms':'—'],
     ['Backend p95',timings.length?Math.ceil(timings[Math.ceil(.95*timings.length)-1])+' ms':'—']
   ];
   const panel=document.createElement('dl');
@@ -68,13 +70,9 @@ async function load(action='inbox',values={}){
     tile.append(label,count);panel.append(tile);
   }
   get('cases').append(panel);
-  const timed=data.interactions.flatMap(i=>i.events).filter(e=>e.ms>0 && !['approve','end','decline','retry'].includes(e.event));
-  if(timed.length){
-    const ms=timed.map(e=>e.ms).sort((a,b)=>a-b);
-    const stats=document.createElement('p');
-    stats.textContent='Recent backend events · '+ms.length+' timed · p95 '+Math.round(ms[Math.ceil(ms.length*.95)-1])+' ms · '+timed.filter(e=>e.event==='fraud_warning').length+' fraud warnings · excludes network and audio';
-    get('cases').append(stats);
-  }
+  const stats=document.createElement('p');
+  stats.textContent=timings.length+' timed turns across recent calls · excludes network and audio';
+  get('cases').append(stats);
   if(data.friction)get('cases').append(frictionReport(data.friction));
   const calls=document.createElement('details'),heading=document.createElement('summary');
   heading.textContent='Recent interaction records';calls.append(heading);

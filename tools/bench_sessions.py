@@ -1,4 +1,4 @@
-"""100 simultaneous local HTTP sessions with distinct chat IDs across two fixture accounts."""
+"""100 simultaneous local HTTP sessions with distinct chat IDs across 100 isolated fixture accounts."""
 import threading
 import hashlib
 import json
@@ -43,25 +43,33 @@ def main():
             with urlopen(req,timeout=30) as r:
                 return json.load(r), r.headers.get("Set-Cookie", "").split(";")[0]
 
-        name = "fixture-reader"
+        cookies=[]
         with closing(storage.connect(server.DB)) as db, db:
             storage.begin_write(db)
-            server.create_user(db,name,secrets.token_urlsafe(20))
-            other=server.issue_session(db,name,"")[1].split(";")[0]
-            db.execute("INSERT INTO bank_pair VALUES(?,?)", (name, "0002"))
-
+            for i in range(100):
+                name=f"session-reader-{i}"
+                customer=f"load-{i}"
+                server.create_user(db,name,secrets.token_urlsafe(20))
+                cookies.append(server.issue_session(db,name,"")[1].split(";")[0])
+                db.execute("INSERT INTO bank_customer VALUES(?)",(customer,))
+                db.execute("INSERT INTO bank_pair VALUES(?,?)",(name,customer))
+                db.execute("INSERT INTO bank_account VALUES(?,?,?,?,NULL)",
+                           (str(300000+i),customer,"Digital",str(10001+i)))
+        assert len(set(cookies))==100
         barrier=threading.Barrier(100,timeout=30)
         def read(i):
-            cookie = other if i % 2 else t.cookie
+            cookie = cookies[i]
             cid=post("start",dict(lang="en"),cookie)[0]["call"]
             barrier.wait()
             start=time.perf_counter()
             result=post("turn",dict(call=cid,text="Digital balance"),cookie)[0]
             ms=(time.perf_counter()-start)*1000
-            return cid,ms,speak.rupees(120 if i%2 else 0) in result["text"] and ("₹120" if not i%2 else "₹0") not in result["text"]
+            correct=(result.get("intent")=="balance" and speak.rupees(10001+i) in result["text"]
+                     and str(300000+i)[-4:] in result["text"] and result["text"].count("₹")==1)
+            return cid,ms,correct
         with ThreadPoolExecutor(100) as pool:
             results=list(pool.map(read,range(100)))
-        report=dict(owners=2,unique_chats=len({r[0] for r in results}),correct=sum(r[2] for r in results),
+        report=dict(owners=len(cookies),unique_chats=len({r[0] for r in results}),correct=sum(r[2] for r in results),
                     localhost_http=quantiles([r[1] for r in results]))
         print(json.dumps(report))
         (ROOT/"evaluation"/"local_sessions.json").write_text(json.dumps(report,indent=2))

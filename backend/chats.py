@@ -74,7 +74,10 @@ def dispatch(db,action,data,owner,run,languages,login=None):
                 JOIN bank_context b ON b.chat=h.id JOIN calls c ON c.id=h.id
                 JOIN bank_pair p ON p.owner=h.owner
                 LEFT JOIN bank_account a ON a.id=b.account AND a.customer=p.customer
-                WHERE h.id=? AND h.owner=? AND h.created>? AND c.state<>'pending'
+                WHERE h.id=? AND h.owner=? AND c.state<>'pending'
+                AND (SELECT m.created FROM messages m WHERE m.chat=h.id AND m.role='caller'
+                     ORDER BY m.seq DESC LIMIT 1)>?
+                AND EXISTS (SELECT 1 FROM chat_focus f WHERE f.chat=h.id AND f.intent=b.topic)
                 AND b.topic IN ('balance','transactions','fd','loan','credit')
                 AND (b.account IS NULL OR a.id IS NOT NULL)""",
                 (data["resume"],owner,time.time()-900)).fetchone()
@@ -216,9 +219,12 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             db.execute("DELETE FROM bank_offer WHERE chat=?",(cid,))
             if result.get("intent")!="language":
                 result=judge_bank.follow_up(db,cid,result,lang,0)
-        if (result.get("intent") in ("denied","fraud_warning") or slots.unsupported(normalized)) and judge:
+        if judge and result.get("_guard"):
+            # Invalidate spoken consent, leaving independent wallet checks intact.
+            db.execute("DELETE FROM bank_context WHERE chat=? AND topic='confirm'",(cid,))
+        if judge and (result.get("intent") in ("denied","fraud_warning") or slots.unsupported(normalized) or meaning.invented(normalized)):
             db.execute("UPDATE calls SET state='cancelled' WHERE id=? AND state='pending'",(cid,))
-            db.execute("DELETE FROM bank_context WHERE chat=? AND topic IN ('loan','fd','balance','block_credit','block_debit','confirm','control')",(cid,))
+            db.execute("DELETE FROM bank_context WHERE chat=?",(cid,))
     elif judge and action=='approve':result=judge_bank.approve(db,cid,data)
     elif judge and action=='retry':
         old=judge_bank.request_row(db,cid,data.get('op'))
@@ -247,6 +253,8 @@ def dispatch(db,action,data,owner,run,languages,login=None):
                 WHERE b.chat=? AND p.owner=? AND b.topic='confirm'""",(cid,owner)).fetchone()
             if proposal:
                 result["proposal"]={"operation":proposal[0],"last4":proposal[1][-4:]}
+                if result.get("nextSetting")=="pos off" and proposal[0]=="atm off":
+                    result["nextCommand"]=meaning.DUAL_OFF[lang][1].format(proposal[1][-4:])
         if result.get('intent')=='approval':
             pending=db.execute("SELECT op FROM calls WHERE id=?",(cid,)).fetchone()
             r=judge_bank.request_row(db,cid,pending[0])

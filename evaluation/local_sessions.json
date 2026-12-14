@@ -1,10 +1,10 @@
 {
-  "owners": 2,
+  "owners": 100,
   "unique_chats": 100,
   "correct": 100,
   "localhost_http": {
     "n": 100,
-    "p50_ms": 299.81,
-    "p95_ms": 464.84
+    "p50_ms": 375.24,
+    "p95_ms": 569.63
   }
 }

@@ -36,8 +36,8 @@ def render_recording(code,text,rate):
         with wave.open(str(clip(code,part)),'rb') as src:
             pcm.extend(src.readframes(src.getnframes()))
         pcm.extend(b'\x00\x00'*1200)
-    if rate in (0.78,1.25):
-        pcm=tempo_adjust(pcm,0.88 if rate==0.78 else 1.25)
+    if rate in (0.78,0.91,1.25):
+        pcm=tempo_adjust(pcm,rate)
     stream=io.BytesIO()
     with wave.open(stream,'wb') as out:
         out.setparams((1,2,16000,0,'NONE','not compressed'))

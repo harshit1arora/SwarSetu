@@ -228,7 +228,7 @@ function callDesk() {
       next.onended=()=>{next.disconnect();analyser.disconnect();if(source===next){source=null;completeAudio(id);}};
       source=next;next.start();started();meter();
     }catch(e){if(id===generation && e.name!=='AbortError'){
-      if(speech){const utterance=new SpeechSynthesisUtterance(text);utterance.lang=language;const voice=indianVoice(language);if(voice)utterance.voice=voice;utterance.onstart=started;utterance.rate=rate===1.25?1.15:rate;utterance.onend=utterance.onerror=()=>completeAudio(id);speech.speak(utterance);}
+      if(speech){const utterance=new SpeechSynthesisUtterance(text);utterance.lang=language;const voice=indianVoice(language);if(voice)utterance.voice=voice;utterance.onstart=started;utterance.rate=rate;utterance.onend=utterance.onerror=()=>completeAudio(id);speech.speak(utterance);}
       else {el('hint').textContent=ui().again;completeAudio(id);}
     }}
   }
@@ -272,7 +272,7 @@ function callDesk() {
       const utterance=new SpeechSynthesisUtterance(text);
       utterance.voice=deviceVoice;
       utterance.lang=language;
-      utterance.rate=rate===1.25?1.15:rate;
+      utterance.rate=rate;
       let handedOff=false;
       const rescue=()=>{
         if(handedOff||id!==generation)return;
@@ -289,8 +289,8 @@ function callDesk() {
     }
     CloudVoice.ready().then(c=>{
       if(id!==generation)return;
-      if(!c.enabled||rate<1){fallback();return;}
-      CloudVoice.speak(c,text,language,started,fallback,()=>completeAudio(id));
+      if(!c.enabled){fallback();return;}
+      CloudVoice.speak(c,text,language,started,fallback,()=>completeAudio(id),rate);
     }).catch(fallback);
   }
   const pace=document.createElement('select');
@@ -301,7 +301,7 @@ function callDesk() {
   if(!pace.value)pace.value='1.25';
   pace.onchange=()=>localStorage.setItem('voiceSpeed',pace.value);
   el('replay').after(pace);
-  el('replay').onclick=()=>{if(lastReply)play(lastReply.text,lastReply.language,0.78,lastReply.code);};
+  el('replay').onclick=()=>{if(lastReply)play(lastReply.text,lastReply.language,Number(pace.value),lastReply.code);};
   el('sample').disabled=false;
   el('testmic').disabled=false;
 
@@ -389,8 +389,8 @@ function callDesk() {
       if (s.state === 'succeeded') {
         const digits = s.last4.split('').join(' ');
         const receipt = s.receipt.split('').join(' ');
-        if(nextCard && s.last4===nextCard && s.operation==='atm off'){
-          const command=phrase('Switch off POS on card '+nextCard,nextCard+' कार्ड पर POS बंद करो',nextCard+' card par POS off kar do');
+        if(nextCard && s.last4===nextCard.last4 && s.operation==='atm off'){
+          const command=nextCard.command;
           nextButton=document.createElement('button');
           nextButton.type='button';nextButton.textContent=command;
           nextButton.onclick=()=>{if(!busy)turn(command);};
@@ -413,18 +413,28 @@ function callDesk() {
   const resumeKey='swarsetu-read-topic';
   const recover=document.createElement('button');
   recover.type='button';
-  recover.textContent='↻ '+({
+  const resumeLabel=()=>'↻ '+({
     en:'Resume topic',hi:'पिछली बात जारी रखें',mix:'Pichli baat jaari rakhein',
     gu:'વાત ચાલુ રાખો',mr:'पुढे सुरू ठेवा',ta:'தொடரவும்',te:'కొనసాగించండి',
     kn:'ಮುಂದುವರಿಸಿ',ml:'തുടരുക',bn:'চালিয়ে যান',pa:'ਜਾਰੀ ਰੱਖੋ',as:'অব্যাহত ৰাখক',or:'ଜାରି ରଖନ୍ତୁ'
   }[current()]||'Resume topic');
-  recover.hidden=!sessionStorage.getItem(resumeKey);
+  recover.textContent=resumeLabel();
+  select.addEventListener('change',()=>{recover.textContent=resumeLabel();});
+  const expires=Number(sessionStorage.getItem(resumeKey+'-expires'))||0;
+  recover.hidden=!sessionStorage.getItem(resumeKey)||expires<=Date.now();
+  if(!recover.hidden)setTimeout(()=>recover.hidden=true,Math.min(900000,expires-Date.now()));
   recover.onclick=()=>startCall(sessionStorage.getItem(resumeKey));
   el('start').after(recover);
+  function logResume(){
+    const line=document.createElement('p');
+    line.className='source';
+    line.textContent='✓ '+resumeLabel();
+    el('log').append(line);
+  }
   async function startCall(resume){
     try{
       if(call||phase==='waiting')return;
-      cancelMic();stopAudio();micUnavailable=false;speechRetries=0;prepareAudio();CloudVoice.ready().catch(()=>{});setPhase('waiting');const requested=select.value;if(requested==='auto')detected='en';const s=await api('start',{resume,lang:requested,auto:requested==='auto'});call=s.call;recover.hidden=true;sessionStorage.setItem(resumeKey,call);
+      cancelMic();stopAudio();micUnavailable=false;speechRetries=0;prepareAudio();CloudVoice.ready().catch(()=>{});setPhase('waiting');const requested=select.value;if(requested==='auto')detected='en';const s=await api('start',{resume,lang:requested,auto:requested==='auto'});call=s.call;recover.hidden=true;sessionStorage.removeItem(resumeKey);
 
       document.querySelector('a.link').href='/bank#'+encodeURIComponent(call);
       el('audit-events').replaceChildren();el('audit-info').textContent='Connecting…';
@@ -432,6 +442,7 @@ function callDesk() {
       controls(true);
       el('mic-name').textContent=ui().you;
       audioDesk?.begin();
+      if(s.resumed)logResume();
       if(requested===select.value)say(s.greeting);else scheduleListening();
       el('hint').textContent='';
       let polling=false;
@@ -457,9 +468,14 @@ function callDesk() {
         detected=r.lang;  // The server detected the caller's language; speak and listen in it.
         localize();
       }
+      sessionStorage.removeItem(resumeKey);
+      if(['balance','transactions','loan','fd','credit'].includes(r.intent)){
+        sessionStorage.setItem(resumeKey,call);
+        sessionStorage.setItem(resumeKey+'-expires',String(Date.now()+900000));
+      }
       nextButton?.remove();
-      if(r.nextSetting==='pos off'&&r.proposal?.operation==='atm off')nextCard=r.proposal.last4;
-      else if(r.intent!=='approval')nextCard=null;
+      if(r.nextSetting==='pos off'&&r.proposal?.operation==='atm off')nextCard={last4:r.proposal.last4,command:r.nextCommand};
+      else if(!['approval','approval_wait'].includes(r.intent))nextCard=null;
       awaitingAgent=awaitingAgent||!!r.case;
       if(r.end===true){
         // The final playback owns the call until its completion callback.

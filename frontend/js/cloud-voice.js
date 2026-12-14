@@ -29,7 +29,7 @@ const CloudVoice=(()=>{
     return sc;
   }
   function stop(){clearTimeout(speechDeadline);const output=speaker,engine=synth;speaker=synth=null;output?.pause();engine?.close();output?.close();}
-  function speak(c,text,locale,onStart,onError,onEnd){
+  function speak(c,text,locale,onStart,onError,onEnd,rate=1.25){
     const dest=new SpeechSDK.SpeakerAudioDestination();
     speaker=dest;dest.onAudioStart=()=>{clearTimeout(speechDeadline);onStart();};
     const t=new SpeechSDK.SpeechSynthesizer(setup(c,locale),SpeechSDK.AudioConfig.fromSpeakerOutput(dest));
@@ -37,7 +37,7 @@ const CloudVoice=(()=>{
     speechDeadline=setTimeout(()=>{if(synth===t){stop();onError();}},5500);
     dest.onAudioEnd=()=>{if(synth===t){stop();onEnd();}};
     const escaped=text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    const ssml=`<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${locale}"><voice name="${locale}-${voices[locale]}Neural"><prosody rate="+25%">${escaped}</prosody></voice></speak>`;
+    const ssml=`<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${locale}"><voice name="${locale}-${voices[locale]}Neural"><prosody rate="${rate>=1?'+':''}${Math.round((rate-1)*100)}%">${escaped}</prosody></voice></speak>`;
     t.speakSsmlAsync(ssml,r=>{if(r.reason===SpeechSDK.ResultReason.Canceled&&synth===t){stop();onError();}},()=>{if(synth===t){stop();onError();}});
   }
   function listen(c,locale,partial,final,error,end){

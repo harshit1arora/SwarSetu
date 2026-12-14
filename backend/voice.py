@@ -82,7 +82,7 @@ def speech(kind, user):
             return jsonify(error="Use device voice"),400
         r=speech_post("https://api.sarvam.ai/text-to-speech",headers=headers,
             json={"model":"bulbul:v4-flash","speaker":"simran_enhi_customer",
-                  "text":text,"language_code":locale(lang),"pace":0.85 if data.get("rate") == 0.78 else 1.15,
+                  "text":text,"language_code":locale(lang),"pace":data.get("rate") if data.get("rate") in (0.78,0.91,1.25) else 1.15,
                   "output_audio_codec":"wav"},timeout=(3,10))
         r.raise_for_status()
         audio=base64.b64decode(r.json()["audios"][0],validate=True)
