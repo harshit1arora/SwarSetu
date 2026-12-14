@@ -1,5 +1,5 @@
 """Account-owned, append-only chat transcripts for the local sandbox."""
-from backend import conversation, slots, customers, judge_bank, step_up, policy
+from backend import conversation, slots, customers, judge_bank, step_up, policy, language
 import re
 import time
 import hashlib
@@ -9,11 +9,8 @@ import secrets
 def create_tables(db):
     judge_bank.schema(db)
     step_up.schema(db)
+    language.schema(db)
     db.executescript("""
-        CREATE TABLE IF NOT EXISTS voice_links(
-          chat TEXT PRIMARY KEY, digest TEXT UNIQUE, expires REAL, phase TEXT,
-          execution TEXT UNIQUE, turn_count INTEGER, last_hash TEXT, reply TEXT);
-        CREATE INDEX IF NOT EXISTS voice_expiry ON voice_links(expires);
         CREATE TABLE IF NOT EXISTS phone_pairs(chat TEXT PRIMARY KEY, digest TEXT UNIQUE, expires REAL,
             sid TEXT UNIQUE, next_step TEXT, last_step TEXT, response TEXT);
         CREATE TABLE IF NOT EXISTS chat_focus(chat TEXT PRIMARY KEY, intent TEXT NOT NULL);
@@ -43,8 +40,13 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             FROM chats h JOIN calls c ON c.id=h.id LEFT JOIN bank_request r ON r.op=c.op WHERE h.owner=? ORDER BY h.created DESC""",(owner,))
         return {'chats':[dict(row) for row in rows]}
     if action=='start':
+        auto=data.get('auto') is True or data.get('lang')=='auto'
+        if auto and data.get('lang') not in languages:
+            # Auto-detect: greet in English, then follow the caller's first words.
+            data=dict(data,lang='en')
         result=run(db,action,data)
         db.execute('INSERT INTO chats VALUES(?,?,?)',(result['call'],owner,time.time()))
+        language.remember(db,result['call'],data.get('lang','en'),fixed=not auto)
         pack=languages[data.get('lang','en')]
         greeting=pack.get('greeting') or {
             'en':'Namaste. I’m SwarSetu, your demo banking assistant. How may I help with your banking question today?',
@@ -123,9 +125,14 @@ def dispatch(db,action,data,owner,run,languages,login=None):
     if action=='turn':
         if not db.execute("SELECT 1 FROM calls WHERE id=? AND live=1",(cid,)).fetchone():
             raise ValueError("Call unavailable.")
-        lang=data.get('lang') or db.execute("SELECT lang FROM calls WHERE id=?",(cid,)).fetchone()[0]
+        stored=language.state(db,cid)
+        auto=bool(stored) and not stored['fixed'] and (data.get('auto') is True or data.get('lang') in (None,'','auto'))
+        lang=(None if auto else data.get('lang')) or db.execute("SELECT lang FROM calls WHERE id=?",(cid,)).fetchone()[0]
         if lang not in languages:raise ValueError("Unknown language")
         text=str(data.get('text',''))[:1200]
+        note=None
+        if auto:
+            lang,note=language.resolve(db,cid,text,lang,languages)
         if data.get('final') is False:
             return dict(intent='interim',text='')
 
@@ -140,7 +147,11 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             return result
         requested=conversation.switch(text)
         lang=requested or lang
+        if requested and stored:
+            language.fix(db,cid,requested)
+            note=None
         db.execute("UPDATE calls SET lang=? WHERE id=? AND lang<>?",(lang,cid,lang))
+        data=dict(data,lang=lang)
         normalized=conversation.normalize(text)
         secret=re.search(r'(?:o[. -]?t[. -]?p|ओटीपी|पिन|ઓટીપી|ওটিপি|ఓటీపీ|ಒಟಿಪಿ|ਓਟੀਪੀ|ഒടിപി|ஓடிபி|ଓଟିପି|cvv|mpin|password|pin)[^\d]{0,12}(?:\d[ .-]?){3,}|(?<!\d)(?:\d[ -]?){6,}|(?:otp|cvv|mpin|pin|password|पासवर्ड|ओटीपी|पिन)\s*(?:(?:is|hai|है|हैं|[:=])\s*\S+|\d{3,})',normalized,re.I)
         if secret or text=="[sensitive utterance withheld]":
@@ -226,6 +237,9 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         record(db,cid,'caller',str(data.get('text',''))[:1200])
         if result.get('intent')=='approval' and policy.needs_otp(db,cid):
             result['text']+=' '+languages[lang]['otpNotice']
+        if note and result.get('intent')!='language':
+            result['text']=note+' '+result['text']
+        result['lang']=lang
         record(db,cid,'assistant',result['text'],result.get('source'),result.get('url'))
     elif action=='approve' and previous!='succeeded' and result.get('receipt'):
         db.execute("DELETE FROM chat_focus WHERE chat=?", (cid,))

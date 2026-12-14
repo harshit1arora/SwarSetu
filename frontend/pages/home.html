@@ -9,7 +9,6 @@
     <p class="hero-lede" data-i18n="heroLede" data-reveal style="--d:1">Ask about a balance or block a lost demo card, just by speaking, in 13 Indian languages.</p>
     <div class="hero-actions" data-reveal style="--d:2">
       <a class="btn-primary" id="browser-talk" href="/desk">Talk to SwarSetu</a>
-      <button class="phone-choice" id="callback" type="button">Request a call</button>
       <button class="phone-choice" id="inbound" type="button">Call us directly</button>
     </div>
   </div>
@@ -173,26 +172,10 @@
   </div>
 </footer>
 <dialog id="phone-sheet" aria-labelledby="phone-title">
-  <h2 id="phone-title">Request a call</h2>
+  <h2 id="phone-title">Call us directly</h2>
   <p id="phone-notice" role="status"></p>
   <a id="ai-inbound" class="btn-primary" hidden></a>
-  <form id="phone-form" hidden>
-    <label>Verified mobile number<input type="tel" name="phone" autocomplete="tel" required pattern="[+]91[6-9][0-9]{9}" placeholder="+91XXXXXXXXXX"></label>
-    <label>Preferred language<select id="phone-lang"></select></label>
-    <p>Demo calls use Bolna and may be recorded. Use synthetic data only. Never say a PIN or SMS code.</p>
-    <button class="btn-primary" id="phone-submit"></button>
-  </form>
-  <div id="phone-live" hidden>
-    <a id="dial-number" class="btn-primary" hidden></a>
-    <output id="pair-code"></output>
-    <button id="link-confirm" hidden>Confirm my call</button>
-    <a id="review-phone" target="_blank" rel="noopener" hidden>Review in wallet ↗</a>
-    <ol id="phone-feed"></ol>
-  </div>
-  <a id="phone-login" hidden>Sign in to continue</a>
-  <p id="bank-support" hidden>AU Bank customer care · Separate toll-free line in India<br>
-    <a class="btn-primary" href="tel:180012001200">1800 1200 1200</a>
-  </p>
+  <p id="phone-rules" hidden></p>
   <a href="/desk" id="phone-browser">Use browser instead</a>
   <button class="phone-choice" id="phone-close">Close</button>
 </dialog>

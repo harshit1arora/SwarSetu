@@ -190,6 +190,8 @@ class CustomerRegistration(RegistrationBase):
         self.register("0001", "4101", ALICE, "alice")
         alice, _ = self.login("alice")
         call, reply = self.ask(alice, "permanent block Value")
+        self.assertEqual(reply["intent"], "confirm")
+        reply = self.post("/api/turn", alice, call=call, text="haan").json
         self.assertEqual(reply["intent"], "approval")
         session = self.post("/api/wallet-open", alice, call=call).json["session"]
         wallet = self.post("/api/wallet", alice, session=session).json

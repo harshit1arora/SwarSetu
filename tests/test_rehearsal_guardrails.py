@@ -46,7 +46,8 @@ class Guardrails(unittest.TestCase):
         for question in ("Is online shopping enabled on Value?", "Is shopping online enabled on Value?"):
             self.assertTrue(ask(question)["channels"]["ecommerce"])
         self.assertEqual(self.api("status",call=cid)["state"],"idle")
-        self.assertEqual(ask("Switch off online purchases for Value")["intent"],"approval")
+        self.assertEqual(ask("Switch off online purchases for Value")["intent"],"confirm")
+        self.assertEqual(ask("yes")["intent"],"approval")
         self.assertEqual(self.api("status",call=cid)["operation"],"ecommerce off")
         ask("Do not disable my online payments")
         self.assertEqual(self.api("status",call=cid)["state"],"cancelled")

@@ -31,7 +31,7 @@
   mode(params.get('mode')==='signup',params.get('mode')==='otp');
   function enter(){
     const phone=params.get('phone');
-    location.replace(['callback','inbound'].includes(phone)?'/?verifyPhone='+phone:'/desk');
+    location.replace(['inbound'].includes(phone)?'/?verifyPhone='+phone:'/desk');
   }
   function lock(value){
     busy=value;

@@ -254,6 +254,9 @@ TOPIC_TEAM = {"control": "Cards", "card": "Cards", "credit": "Cards", "loan": "L
               "balance": "Deposits", "transactions": "Deposits", "summary": "Deposits"}
 FRUSTRATION = re.compile(r"useless|not helping|frustrat|fed up|annoy|angry|nonsense|waste of time|you don.?t understand"
                          r"|bakwas|bekaa?r|pagal|samajh nahi aa raha|परेशान|बेकार|गुस्सा|बकवास|समझ नहीं")
+YES = re.compile(r"(?:yes|yeah|yep|yes please|haan|haa|han|ha|हाँ|हां|ji|जी|ji haan|जी हाँ|haan ji|ok(?:ay)?|confirm|confirmed"
+                 r"|kar do|kardo|do it|go ahead|sure|bhej do|भेज दो|हाँ भेज दो)[.!। ]*")
+NO = re.compile(r"(?:no|nope|nahi|nahin|na|नहीं|ना|mat|मत|no thanks|rehne do|रहने दो)[.!। ]*")
 UNSUPPORTED = re.compile(r"change (?:my )?address|address change|cheque ?book|nominee|update (?:my )?kyc|kyc update"
                          r"|increase (?:my )?(?:card )?limit|limit badha|foreclos|prepay|close my account|account band kar"
                          r"|पता बदल|चेकबुक|नॉमिनी|खाता बंद")
@@ -446,6 +449,19 @@ def handle(db, cid, owner, lang, text, languages):
             "hi": "कॉल पर हाँ कहने से कार्ड में बदलाव नहीं होता। पूरा करने के लिए वॉलेट में अपने एम-पिन से अनुरोध मंज़ूर कीजिए।",
             "mix": "Call par haan bolne se card change nahi hota. Complete karne ke liye wallet mein apne MPIN se request approve kijiye.",
         }.get(lang, languages[lang]["ui"]["pending"]))
+    if previous == "confirm" and operation and account:
+        if YES.fullmatch(t):
+            sent = send_to_wallet(db, cid, account, operation, lang)
+            if sent:
+                return sent
+        context(account, None)
+        if NO.fullmatch(t) or re.search(r"cancel|रद्द|mat karo|मत करो|don.?t", t):
+            return reply("cancelled", {
+                "en": "Okay, I won't make that change. Your card stays as it is. Anything else?",
+                "hi": "ठीक है, मैं यह बदलाव नहीं करूँगी। आपका कार्ड पहले जैसा रहेगा। और कुछ?",
+                "mix": "Theek hai, main ye change nahi karungi. Aapka card pehle jaisa rahega. Aur kuch?",
+            }.get(lang, languages[lang]["ui"]["same"]))
+        previous = operation = None
     if re.fullmatch(r"(hi|hello|नमस्ते|namaste|मुझे हिंदी में बात करनी है)[.! ।]*",t):
         return reply("greeting", languages[lang].get("greeting") or msg("How can I help?", "जी, बताइए मैं कैसे मदद कर सकती हूँ?"))
     dispute = re.search(r"dispute|unrecognised charge|unrecognized charge|unauthori[sz]ed (?:charge|payment|transaction)|विवाद",t)
@@ -893,22 +909,50 @@ def handle(db, cid, owner, lang, text, languages):
         )
     if topic != "control" or not operation:
         return reply("unavailable", unavailable)
+    # A card change needs the caller's spoken yes first, then wallet approval with the MPIN.
+    context(account, "confirm", operation)
+    return reply("confirm", {
+        "en": f"Just to confirm: {spoken_operation(operation, 'en')} on the debit card ending {a[2]}. Shall I send this to your wallet for approval? Please say yes or no.",
+        "hi": f"पुष्टि के लिए: {a[2]} पर खत्म होने वाले डेबिट कार्ड पर {spoken_operation(operation, 'hi')}। क्या मैं इसे मंज़ूरी के लिए आपके वॉलेट में भेज दूँ? कृपया हाँ या नहीं कहिए।",
+        "mix": f"Confirm kar loon: {a[2]} wale debit card par {spoken_operation(operation, 'mix')}. Kya main ise approval ke liye aapke wallet mein bhej doon? Please haan ya na boliye.",
+    }.get(lang, operation_label(operation, lang) + " · •••• " + a[2] + "?"))
+
+
+def send_to_wallet(db, cid, account, operation, lang):
+    """After the caller's yes: create the wallet request. Nothing on the card changes until approval."""
+    state = db.execute("SELECT * FROM bank_card WHERE account=?", (account,)).fetchone()
+    card = db.execute("SELECT card FROM bank_account WHERE id=?", (account,)).fetchone()
+    if not state or not card:
+        return None
     op = secrets.token_urlsafe(18)
-    db.execute(
-        "INSERT INTO bank_request VALUES(?,?,?,?,?)",
-        (op, cid, account, operation, state["revision"]),
-    )
-    db.execute(
-        "UPDATE calls SET op=?,state='pending',until=?,last4=NULL,receipt=NULL WHERE id=?",
-        (op, time.time() + 300, cid),
-    )
-    return reply(
-        "approval",
-        msg("Please review in the separate wallet: ", "अलग वॉलेट में अनुरोध की पुष्टि करें: ")
-        + operation_label(operation, lang)
-        + " · •••• "
-        + a[2],
-    )
+    db.execute("INSERT INTO bank_request VALUES(?,?,?,?,?)", (op, cid, account, operation, state["revision"]))
+    db.execute("UPDATE calls SET op=?,state='pending',until=?,last4=NULL,receipt=NULL WHERE id=?",
+               (op, time.time() + 300, cid))
+    db.execute("UPDATE bank_context SET topic='control' WHERE chat=?", (cid,))
+    return reply("approval", {
+        "en": f"Thank you. I've sent it to your wallet: {spoken_operation(operation, 'en')} on the card ending {card[0]}. Approve it there with your MPIN to finish. Nothing changes until you do.",
+        "hi": f"धन्यवाद। मैंने इसे आपके वॉलेट में भेज दिया है: {card[0]} वाले कार्ड पर {spoken_operation(operation, 'hi')}। पूरा करने के लिए वहाँ अपने एम-पिन से मंज़ूरी दीजिए। तब तक कुछ नहीं बदलेगा।",
+        "mix": f"Thank you. Maine ise aapke wallet mein bhej diya hai: {card[0]} wale card par {spoken_operation(operation, 'mix')}. Complete karne ke liye wahan apne MPIN se approve kijiye. Tab tak kuch change nahi hoga.",
+    }.get(lang, operation_label(operation, lang) + " · •••• " + card[0]))
+
+
+def spoken_operation(operation, lang):
+    """A card change in plain words, for the confirmation question and the wallet hand-off."""
+    if operation in ("temporary block", "permanent block"):
+        return {"en": {"temporary block": "block the card temporarily", "permanent block": "block the card permanently"},
+                "hi": {"temporary block": "कार्ड अस्थायी रूप से ब्लॉक करना", "permanent block": "कार्ड स्थायी रूप से ब्लॉक करना"},
+                "mix": {"temporary block": "card ko temporarily block karna", "permanent block": "card ko permanently block karna"},
+                }.get(lang, {}).get(operation, operation)
+    channel, value = operation.split()
+    on = value == "on"
+    return {
+        "en": ("turn on " if on else "turn off ")
+              + {"ecommerce": "online payments", "atm": "ATM cash withdrawals", "pos": "card payments at shops"}[channel],
+        "hi": {"ecommerce": "ऑनलाइन भुगतान", "atm": "एटीएम से नकद निकासी", "pos": "दुकान पर कार्ड भुगतान"}[channel]
+              + (" चालू करना" if on else " बंद करना"),
+        "mix": {"ecommerce": "online payments", "atm": "ATM cash withdrawal", "pos": "shop par card payments"}[channel]
+               + (" chalu karna" if on else " band karna"),
+    }.get(lang, operation)
 
 
 def request_row(db, cid, op):

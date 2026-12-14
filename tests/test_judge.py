@@ -42,6 +42,13 @@ class JudgeJourney(unittest.TestCase):
 
     api = test_flow.Workflow.api
 
+    def confirmed(self, cid, text):
+        """A caller turn; when the agent asks for a spoken yes before a card change, say yes."""
+        out = self.api("turn", call=cid, text=text)
+        if out.get("intent") == "confirm":
+            out = self.api("turn", call=cid, text="yes")
+        return out
+
     def test_language_and_recap(self):
         from backend.conversation import COPY
         cid=self.api("start",lang="en")["call"]
@@ -67,7 +74,7 @@ class JudgeJourney(unittest.TestCase):
             cid = self.api("start", lang=lang)["call"]
 
             def turn(q):
-                return self.api("turn", call=cid, text=q)
+                return self.confirmed(cid, q)
 
             loan = self.fixture["customers"][0]["loan"]
             for q in (question, "aur kitni baaki hain?"):
@@ -112,7 +119,7 @@ class JudgeJourney(unittest.TestCase):
         b = self.api("start", lang="en")["call"]
 
         def turn(cid, q):
-            return self.api("turn", call=cid, text=q)
+            return self.confirmed(cid, q)
 
         self.assertEqual(turn(a, "temporary block my card")["intent"], "clarify")
         turn(a, "Digital")
@@ -157,7 +164,7 @@ class JudgeJourney(unittest.TestCase):
         for lang, cancel in (("hi", True), ("mix", False)):
             cid = self.api("start", lang=lang)["call"]
             def turn(q):
-                return self.api("turn", call=cid, text=q)
+                return self.confirmed(cid, q)
             self.assertEqual(turn("temporary block my debit card")["intent"], "clarify")
             turn("Digital")
             session = self.api("wallet-open", call=cid)["session"]
@@ -182,7 +189,7 @@ class JudgeJourney(unittest.TestCase):
         session = self.api("wallet-open", call=cid)["session"]
         for command, field, value in (("enable ecommerce", "ecommerce", 1),
                                       ("disable POS", "pos", 0), ("disable ATM", "atm", 0)):
-            self.api("turn", call=cid, text=command + " Digital")
+            self.confirmed(cid, command + " Digital")
             pending = self.api("wallet", session=session)
             self.api("approve", session=session, op=pending["op"], card="4101")
             with closing(storage.connect(server.DB)) as db:
@@ -295,14 +302,17 @@ class JudgeJourney(unittest.TestCase):
             )
             self.assertEqual(ET.tostring(ans), ET.tostring(dial(path, **exact)))
             self.assertIn("8 किस्तें", "".join(ans.itertext()))
-            offer = dial(dest(ans), SpeechResult="temporarily block my Digital card")
+            asked = dial(dest(ans), SpeechResult="temporarily block my Digital card")
+            self.assertEqual(self.api("status", call=start["call"])["state"], "idle")  # waits for a spoken yes
+            offer = dial(dest(asked), SpeechResult="haan")
             first = self.api("status", call=start["call"])
             self.assertEqual(first["target"], "4101")
-            corrected = dial(dest(offer), SpeechResult="Digital nahi, Value wala")
-            spoken_review = "".join(corrected.itertext())
-            self.assertIn("अस्थायी रूप से ब्लॉक", spoken_review)
-            self.assertIn("4 1 0 2", spoken_review)
-            self.assertNotIn("4 1 0 1", spoken_review)
+            review = dial(dest(offer), SpeechResult="Digital nahi, Value wala")
+            spoken_review = "".join(review.itertext())
+            self.assertIn("temporarily block", spoken_review)
+            self.assertIn("4102", spoken_review)
+            self.assertNotIn("4101", spoken_review)
+            corrected = dial(dest(review), SpeechResult="haan")
             second = self.api("status", call=start["call"])
             self.assertEqual(second["target"], "4102")
             self.assertNotEqual(first["op"], second["op"])
@@ -321,7 +331,7 @@ class JudgeJourney(unittest.TestCase):
         session = self.api("wallet-open", call=cid)["session"]
 
         def pending(q):
-            self.api("turn", call=cid, text=q)
+            self.confirmed(cid, q)
             return self.api("wallet", session=session)["op"]
 
         op = pending("disable POS Digital")
@@ -435,7 +445,9 @@ class JudgeJourney(unittest.TestCase):
             mpin = voice(dest(otp), Digits="123456")
             redirect = voice(dest(mpin), Digits="483927")
             hello = voice(dest(redirect))
-            offer = voice(dest(hello), SpeechResult="disable ATM Digital")
+            asked = voice(dest(hello), SpeechResult="disable ATM Digital")
+            self.assertNotIn("Press two", "".join(asked.itertext()))   # no wallet request before the spoken yes
+            offer = voice(dest(asked), SpeechResult="haan")
             menu = voice(dest(offer), Digits="2")
             review = voice(dest(menu), Digits="4201")
             self.assertIn("एटीएम उपयोग बंद", "".join(review.itertext()))

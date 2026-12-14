@@ -46,11 +46,12 @@ JOURNEYS = {
         "hi": [("मेरे वैल्यू खाते के पिछले 5 लेनदेन", "transactions", ["2026-12-"])],
         "mix": [("Value account ke last 5 transactions dikhao", "transactions", ["2026-12-"])],
     },
+    # A card change is read back and needs a spoken yes; only then is the wallet request created.
     "Card control": {
-        "en": [("Turn off ATM, no wait, turn ON online payments", "clarify", []), ("digital", "approval", ["4101"]),
-               ("yes", "approval_wait", [])],
-        "hi": [("डिजिटल कार्ड पर ऑनलाइन पेमेंट चालू करो", "approval", ["4101"]), ("हाँ", "approval_wait", [])],
-        "mix": [("Digital card par online payments chalu karo", "approval", ["4101"]), ("haan", "approval_wait", [])],
+        "en": [("Turn off ATM, no wait, turn ON online payments", "clarify", []), ("digital", "confirm", ["4101", "online payments"]),
+               ("yes", "approval", ["wallet"])],
+        "hi": [("डिजिटल कार्ड पर ऑनलाइन पेमेंट चालू करो", "confirm", ["4101"]), ("हाँ", "approval", ["वॉलेट"])],
+        "mix": [("Digital card par online payments chalu karo", "confirm", ["4101"]), ("haan", "approval", ["wallet"])],
     },
     "KB rates": {
         "en": [("What is the FD rate for senior citizens?", "rates", ["7.90%"]), ("Home loan interest rate?", "kb", ["publish"])],

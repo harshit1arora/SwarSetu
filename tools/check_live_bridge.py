@@ -11,12 +11,12 @@ import requests
 
 URL = "https://swarsetu-nine.vercel.app/bolna/v1/chat/completions"
 CASES = [
-    ("en", ["I lost my card"], "lost"),
-    ("hi", ["मेरा कार्ड खो गया"], "खो"),
-    ("en", ["my balance"], "sign in"),
-    ("hi", ["मेरा बैलेंस"], "साइन इन"),
-    ("en", ["lost my card", "what now"], "unchanged"),
-    ("hi", ["कार्ड खो गया", "अब क्या"], "ब्लॉक नहीं"),
+    ("en", ["I lost my card"], "block"),
+    ("hi", ["मेरा कार्ड खो गया"], "ब्लॉक"),
+    ("en", ["my balance"], "register"),
+    ("hi", ["मेरा बैलेंस"], "रजिस्टर"),
+    ("en", ["lost my card", "what now"], "AU"),
+    ("hi", ["कार्ड खो गया", "अब क्या"], "एयू"),
 ]
 
 
@@ -32,7 +32,8 @@ def main():
 
     def check(case):
         lang, turns, marker = case
-        messages = [{"role":"system", "content":"SWAR_LANG="+lang}]
+        # No SWAR_CALL: the bridge answers statelessly with general help only, so no customer data is touched.
+        messages = [{"role":"system", "content":"Smoke check"}]
         messages.extend({"role":"user", "content":q} for q in turns)
         session=requests.Session()
         if args.warm:

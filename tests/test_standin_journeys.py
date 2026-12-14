@@ -139,7 +139,8 @@ class StandinJourneys(unittest.TestCase):
                 self.assertIn("15 जनवरी 2027", spoken)
                 self.assertIn("150 किस्तें", spoken)
             card = source["Debit_Card_Last4"]
-            offer = self.api("turn", call=cid, text="temporary block card " + card)
+            self.assertEqual(self.api("turn", call=cid, text="temporary block card " + card)["intent"], "confirm")
+            offer = self.api("turn", call=cid, text="yes")
             self.assertEqual(offer["intent"], "approval")
             wallet = self.api("wallet-open", call=cid)["session"]
             old = self.api("wallet", session=wallet)["op"]
@@ -150,6 +151,7 @@ class StandinJourneys(unittest.TestCase):
             with closing(storage.connect(server.DB)) as db:
                 self.assertEqual(db.execute("SELECT count(*) FROM audit").fetchone()[0], 0)
         self.api("turn", call=cid, text="temporary block card " + card)
+        self.api("turn", call=cid, text="yes")
         op = self.api("wallet", session=wallet)["op"]
         receipt = self.api("approve", session=wallet, op=op, card=card)["receipt"]
         with closing(storage.connect(server.DB)) as db, db:

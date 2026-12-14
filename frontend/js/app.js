@@ -20,10 +20,13 @@ function callDesk() {
   const speech = window.speechSynthesis;
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const select=el('lang');
-  select.replaceChildren(...Object.entries(SWAR_LANGUAGES).map(([id,p])=>new Option(p.name,id)));
-  select.value=localStorage.getItem('swarsetu-call-language') || 'mix';
-  if(!select.value)select.value='mix';
-  const pack=()=>SWAR_LANGUAGES[select.value];
+  // Auto-detect is the default: the caller's first words pick the language. A named language is an override.
+  select.replaceChildren(new Option('Auto-detect language','auto'),...Object.entries(SWAR_LANGUAGES).map(([id,p])=>new Option(p.name,id)));
+  select.value=localStorage.getItem('swarsetu-call-language') || 'auto';
+  if(!select.value)select.value='auto';
+  let detected='en';
+  const current=()=>select.value==='auto'?detected:select.value;
+  const pack=()=>SWAR_LANGUAGES[current()];
   const locale=()=>pack().locale;
   let phase='idle', micEpoch=0, statusEpoch=0, statusApplied=0, lastStatus, inlineCard;
   const ui=()=>pack().ui;
@@ -74,7 +77,7 @@ function callDesk() {
       ml:'വേഗത്തിൽ മറുപടി ലഭിക്കാൻ ഫോണിലെ ശബ്ദം ഉപയോഗിക്കുക',bn:'দ্রুত উত্তরের জন্য ফোনের কণ্ঠ ব্যবহার করুন',
       pa:'ਤੇਜ਼ ਜਵਾਬ ਲਈ ਫ਼ੋਨ ਦੀ ਆਵਾਜ਼ ਵਰਤੋ',as:'দ্ৰুত উত্তৰৰ বাবে ফোনৰ কণ্ঠ ব্যৱহাৰ কৰক',
       or:'ଶୀଘ୍ର ଉତ୍ତର ପାଇଁ ଫୋନର ସ୍ୱର ବ୍ୟବହାର କରନ୍ତୁ'
-    })[select.value];
+    })[current()];
     const suggestions=pack().suggestions;
     el('suggest-label').textContent=suggestions.label;
     el('suggest-list').replaceChildren(...suggestions.examples.map(text=>{
@@ -97,20 +100,21 @@ function callDesk() {
   }
   localize();
   select.addEventListener('change',()=>{
+    if(select.value==='auto')detected='en';
     cancelMic();stopAudio();lastReply=null;el('replay').disabled=true;
     if(call){micUnavailable=false;setPhase(busy?'waiting':'ready');scheduleListening();}
     localize();
   });
-  const phrase = (english, hindi, mixed) => ({en:english, hi:hindi, mix:mixed})[el('lang').value];
+  const phrase = (english, hindi, mixed) => ({en:english, hi:hindi, mix:mixed})[current()];
   function line(who,text) {
     const p=document.createElement('p'), label=document.createElement('strong');
     p.className=who==='Caller'?'caller':who==='Assistant'?'assistant':'source';label.textContent=who==='Assistant'?'SwarSetu':ui().you; p.append(label,document.createTextNode(text));el('log').append(p);el('log').scrollTop=el('log').scrollHeight;
   }
   function say(text,endedAt) {
     line('Assistant',text);
-    lastReply = {text, language:locale(),code:el('lang').value};
+    lastReply = {text, language:locale(),code:current()};
     el('replay').disabled = false;
-    play(text, locale(), 1.25, el("lang").value,endedAt);
+    play(text, locale(), 1.25, current(),endedAt);
   }
   let context, source, pending, generation=0;
   let interruptMonitor;
@@ -189,7 +193,7 @@ function callDesk() {
     }}
   }
   function completeAudio(id){if(id===generation&&phase==='speaking'){releaseMonitor();setPhase(call?'ready':'idle');scheduleListening();}}
-  function play(text,language,rate,code=el('lang').value,endedAt){
+  function play(text,language,rate,code=current(),endedAt){
     stopAudio();
     cancelMic();
     // Keep exact values in the transcript and use the caller's locale for speech.
@@ -330,7 +334,7 @@ function callDesk() {
   async function startCall(){
     try{
       if(call||phase==='waiting')return;
-      cancelMic();stopAudio();micUnavailable=false;speechRetries=0;prepareAudio();CloudVoice.ready().catch(()=>{});setPhase('waiting');const requested=select.value;const s=await api('start',{lang:requested});call=s.call;
+      cancelMic();stopAudio();micUnavailable=false;speechRetries=0;prepareAudio();CloudVoice.ready().catch(()=>{});setPhase('waiting');const requested=select.value;if(requested==='auto')detected='en';const s=await api('start',{lang:requested,auto:requested==='auto'});call=s.call;
       const dial=el('dial-info');
       dial.hidden=true;
 
@@ -354,9 +358,13 @@ function callDesk() {
     if(privateValue)text='[sensitive utterance withheld]';
     if(!text.trim()||!call||busy)return;busy=true;const id=call;cancelMic();stopAudio();setPhase('waiting');line('Caller',text);
     const requested=select.value;
-    try{const r=await api('turn',{call:id,text,confidence,lang:requested});if(id!==call||requested!==select.value)return;
+    const chosen=requested==='auto'?{auto:true}:{lang:requested};
+    try{const r=await api('turn',{call:id,text,confidence,...chosen});if(id!==call||requested!==select.value)return;
       if(r.intent==='language'&&SWAR_LANGUAGES[r.lang]){
         select.value=r.lang;
+        localize();
+      }else if(select.value==='auto'&&SWAR_LANGUAGES[r.lang]&&r.lang!==detected){
+        detected=r.lang;  // The server detected the caller's language; speak and listen in it.
         localize();
       }
       say(r.text,endedAt);if(r.source){
@@ -407,7 +415,7 @@ function callDesk() {
       const config=await CloudVoice.ready();
       if(!current())return;
       if(config.sarvam&&Date.now()>=cloudPauseUntil){
-        recognition=LocalHindiMic.listen(heard,failed,finish,select.value,showMicLevel,null,true);
+        recognition=LocalHindiMic.listen(heard,failed,finish,current(),showMicLevel,null,true);
         setPhase('listen');return;
       }
       if(config.enabled&&(!Recognition||Date.now()>=cloudPauseUntil)){
@@ -415,10 +423,10 @@ function callDesk() {
         setPhase('listen');if(test)target.textContent=ui().listen;return;
       }
       if(config.groqSpeech&&Date.now()>=cloudPauseUntil){
-        recognition=LocalHindiMic.listen(heard,failed,finish,select.value,showMicLevel,test?null:draft);
+        recognition=LocalHindiMic.listen(heard,failed,finish,current(),showMicLevel,test?null:draft);
         setPhase('listen');return;
       }
-      if(config.localHindi&&['hi','mix'].includes(select.value)&&Date.now()>=cloudPauseUntil){
+      if(config.localHindi&&['hi','mix'].includes(current())&&Date.now()>=cloudPauseUntil){
         recognition=LocalHindiMic.listen(heard,failed,finish,null,showMicLevel);
         setPhase('listen');return;
       }
