@@ -1,4 +1,5 @@
 """Local multilingual sentence retrieval with an abstention threshold."""
+import gzip
 import json
 import os
 import re
@@ -28,7 +29,12 @@ def normalize(text):
 class Retriever:
     def __init__(self):
         directory=Path(os.environ.get('SWARSETU_MODEL_DIR',ROOT/'model'))
-        self.tokenizer=Tokenizer.from_file(str(directory/'tokenizer.json'))
+        tokenizer = directory / 'tokenizer.json'
+        if tokenizer.exists():
+            self.tokenizer = Tokenizer.from_file(str(tokenizer))
+        else:
+            with gzip.open(directory / 'tokenizer.json.gz', 'rb') as stream:
+                self.tokenizer = Tokenizer.from_buffer(stream.read())
         self.tokenizer.enable_truncation(max_length=128)
         self.tokenizer.enable_padding(pad_id=1,pad_token='<pad>')
         options=ort.SessionOptions()

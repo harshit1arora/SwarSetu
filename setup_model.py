@@ -1,4 +1,6 @@
 """Prepare the pinned multilingual sentence encoder for local inference."""
+import gzip
+import os
 import hashlib
 from pathlib import Path
 import urllib.request
@@ -30,4 +32,9 @@ if __name__=='__main__':
     MODEL.mkdir(exist_ok=True)
     install('tokenizer.json','b60b6b43406a48bf3638526314f3d232d97058bc93472ff2de930d43686fa441')
     install('onnx/model_quantized.onnx','66fc00f5f29afcaff34092e1bdd20008ca3918265a82fb9695a551e510cc4ebc')
+    # Keep the verified tokenizer lossless while leaving headroom in the function bundle.
+    if os.getenv('VERCEL') == '1':
+        tokenizer = MODEL / 'tokenizer.json'
+        tokenizer.with_suffix('.json.gz').write_bytes(gzip.compress(tokenizer.read_bytes(), compresslevel=6))
+        tokenizer.unlink()
     print('SwarSetu model ready.')
