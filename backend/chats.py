@@ -1,5 +1,5 @@
 """Account-owned, append-only chat transcripts for the local sandbox."""
-from backend import relay, meaning, conversation, slots, customers, judge_bank, step_up, policy, language, caller_scope
+from backend import relay, meaning, conversation, slots, customers, judge_bank, step_up, policy, language, caller_scope, on_behalf
 import re
 import time
 import hashlib
@@ -154,11 +154,12 @@ def dispatch(db,action,data,owner,run,languages,login=None):
     specific=False  # a targeted question such as "which account?" is not an unresolved need
     judge=judge_bank.mode() in judge_bank.DATA_MODES
     if action=='turn':
-        if not db.execute("SELECT 1 FROM calls WHERE id=? AND live=1",(cid,)).fetchone():
+        live=db.execute("SELECT lang FROM calls WHERE id=? AND live=1",(cid,)).fetchone()  # one read: live and language
+        if not live:
             raise ValueError("Call unavailable.")
         stored=language.state(db,cid)
         auto=bool(stored) and not stored['fixed'] and (data.get('auto') is True or data.get('lang') in (None,'','auto'))
-        lang=(None if auto else data.get('lang')) or db.execute("SELECT lang FROM calls WHERE id=?",(cid,)).fetchone()[0]
+        lang=(None if auto else data.get('lang')) or live[0]
         if lang not in languages:raise ValueError("Unknown language")
         text=str(data.get('text',''))[:1200]
         note=None
@@ -175,6 +176,11 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             prompt = 'कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?' if lang in ('hi','mix') else languages[lang]['agentHelp']
             result=dict(intent='clarify',text=prompt)
             policy.log(db,cid,'clarify','Guardrail','Low speech confidence',lang=lang)
+            if judge and db.execute("SELECT misses FROM calls WHERE id=?",(cid,)).fetchone()[0]>=2:
+                # Two failed turns in a row: a person takes over, with the context packet.
+                result=judge_bank.handle(db,cid,owner,lang,'[low-confidence speech]',languages,escalate="repeated clarifications")
+                policy.log(db,cid,'handoff','Support','Case recorded','',lang=lang)
+                result['lang']=lang
             record(db,cid,'assistant',result['text'])
             return result
         requested=conversation.switch(text)
@@ -214,6 +220,12 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             # Public rates only. No customer query or fallback to an account lookup.
             from backend import kb
             result=kb.lookup(text,lang) or dict(intent="unavailable",text=languages[lang]["agentHelp"])
+        elif on_behalf.on_behalf(normalized) and not policy.denied(normalized):
+            # "An FD for my father": a product question, answered from the KB; only personal data is refused.
+            result=on_behalf.answer(normalized,lang)
+            if judge:
+                db.execute("""INSERT INTO bank_offer VALUES(?,?,?) ON CONFLICT(chat) DO UPDATE
+                    SET kind=excluded.kind,replay=excluded.replay""",(cid,"transfer",on_behalf.REPLAY))
         elif policy.denied(normalized) or slots.OTHER.search(normalized):
             text_out=languages[lang]["tools"]["denied"] if policy.denied(normalized) else caller_scope.refusal(lang,languages)
             result=dict(intent="denied",text=text_out)
@@ -227,6 +239,9 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             if result.get('intent')=='clarify' and not specific:
                 misses+=1
                 db.execute("UPDATE calls SET misses=? WHERE id=?",(misses,cid))
+                if misses>=2:
+                    # Two failed turns in a row: transfer with the context packet instead of asking again.
+                    result=judge_bank.handle(db,cid,owner,lang,text,languages,escalate="repeated clarifications")
             elif result.get('intent') not in ('unavailable','clarify'):
                 misses=0
                 db.execute("UPDATE calls SET misses=0 WHERE id=?",(cid,))

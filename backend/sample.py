@@ -85,8 +85,10 @@ def install(app):
             return jsonify(error="Too many sample logins. Please wait a few minutes."), 429
         cif, owner = SAMPLES[slot - 1], owner_for(slot)
         with closing(storage.connect(server.DB)) as db, db:
-            storage.begin_write(db)
+            # Schema first: on SQLite executescript commits, which would drop the write lock taken by begin_write and
+            # let two simultaneous logins of the same sample both create its user (UNIQUE constraint failed).
             schema(db)
+            storage.begin_write(db)
             if not db.execute("SELECT 1 FROM bank_customer WHERE id=?", (cif,)).fetchone():
                 return jsonify(error="This sample customer is not in the loaded data."), 404
             paired = db.execute("SELECT owner FROM bank_pair WHERE customer=?", (cif,)).fetchone()

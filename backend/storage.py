@@ -53,6 +53,9 @@ def connect(path):
         raise RuntimeError("Configure DATABASE_URL before serving requests")
     db = sqlite3.connect(path, timeout=8)
     db.row_factory = sqlite3.Row
+    # The sandbox database runs in WAL mode (server.init). NORMAL is SQLite's recommended setting for WAL: commits
+    # survive an application crash and skip the per-commit fsync, which was about half of a local turn's time.
+    db.execute("PRAGMA synchronous=NORMAL")
     return db
 
 

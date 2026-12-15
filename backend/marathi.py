@@ -31,6 +31,8 @@ SYNONYMS = (
     (r"डिजिटल", "digital"),
     (r"रॉयल|रोयल", "royale"),
 )
+# "That's all, thank you": the call closes with a summary.
+CLOSING = re.compile(r"(?:(?:ठीक आहे|बरं|हो|नाही)[, ]*)?(?:(?:धन्यवाद|थँक्यू|आभारी आहे|एवढं(?:च)?|एवढे(?:च)?|बस्स?|बाकी काही (?:नको|नाही)|आणखी काही (?:नको|नाही)|काही नको)[,.! ।]*){1,4}")
 YES = re.compile(r"(?:हो|होय|हो चालेल|चालेल|हो करा|हो पाठवा|ठीक आहे)[.!। ]*")
 NO = re.compile(r"(?:नाही|नको|नको करू)[.!। ]*")
 SPOKEN_DIGITS = {"शून्य": "0", "एक": "1", "दोन": "2", "तीन": "3", "चार": "4", "पाच": "5", "सहा": "6", "सात": "7", "आठ": "8", "नऊ": "9"}
@@ -40,6 +42,8 @@ def route_text(t):
     """The routing copy of a Marathi utterance: the original words plus the matching routing tags."""
     t = "".join(str(ord(ch) - 0x966) if "०" <= ch <= "९" else ch for ch in str(t or ""))
     stripped = t.strip(" ?!.।")
+    if CLOSING.fullmatch(stripped):
+        return "thank you, that's all"
     if YES.fullmatch(stripped):
         return "yes"
     if NO.fullmatch(stripped):

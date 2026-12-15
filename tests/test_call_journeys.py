@@ -364,7 +364,8 @@ class CallJourneys(RegistrationBase):
     def test_friction_report_from_audit_log(self):
         client = self.customer()
         call = self.call(client)
-        for text in ("What is my balance?", "purple elephant", "the thing from before", "What is the processing fee for a two wheeler loan?",
+        # An answered question between the two misses: two failed turns IN A ROW now transfer the call straight away.
+        for text in ("What is my balance?", "purple elephant", "What is the FD rate for senior citizens?", "the thing from before", "What is the processing fee for a two wheeler loan?",
                      "What is the processing fee for a two wheeler loan?", "I want to talk to a human"):
             self.say(client, call, text)
         with self.db() as db:

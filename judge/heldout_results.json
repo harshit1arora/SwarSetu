@@ -15,8 +15,8 @@
    "service_action": "13/13",
    "transfer": "16/16"
   },
-  "average_ms": 7.7,
-  "slowest_ms": 21.6,
+  "average_ms": 14.1,
+  "slowest_ms": 37.9,
   "slowest_turn": "H01 turn 1",
   "timing_note": "Server-side time per /api/turn inside one process (no network, no speech)."
  },
@@ -44,7 +44,7 @@
      "actual": "For a fixed deposit of 30 months 1 day to 36 months, the rate is 7.40% a year. These rates are effective 1 September 2026 and are for deposits below ₹3 crore. Anything else I can help with?",
      "intent": "rates",
      "team": null,
-     "ms": 21.6,
+     "ms": 37.9,
      "problems": []
     }
    ]
@@ -73,7 +73,7 @@
      "actual": "Zenith gives 8 domestic airport lounge visits a year, 2 a quarter after ₹50,000 spends in the previous quarter, and 8 international visits a year with Priority Pass on request. Anything else I can help with?",
      "intent": "kb",
      "team": null,
-     "ms": 7.7,
+     "ms": 15.3,
      "problems": []
     }
    ]
@@ -102,7 +102,7 @@
      "actual": "The Vetta annual fee is ₹2,999 plus taxes. The first year is waived on ₹40,000 retail spends within 90 days, and later years on ₹1,50,000 spends in the previous card year. Anything else I can help with?",
      "intent": "kb",
      "team": null,
-     "ms": 7.4,
+     "ms": 20.6,
      "problems": []
     }
    ]
@@ -131,7 +131,7 @@
      "actual": "There is no charge for the opening month and the next three months. After that, it is 6% of the monthly balance shortfall, capped at ₹600 a month. Anything else I can help with?",
      "intent": "kb",
      "team": null,
-     "ms": 7.4,
+     "ms": 13.1,
      "problems": []
     }
    ]
@@ -157,7 +157,7 @@
      "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। आपकी ज़रूरत के हिसाब से आप एयू डिजिटल सेविंग्स अकाउंट या बीएसबीडीए बेसिक बचत खाता देख सकते हैं। एयू डिजिटल सेविंग्स अकाउंट ज़ीरो बैलेंस खाता है। बीएसबीडीए बेसिक बचत खाते में औसत मासिक बैलेंस की कोई शर्त नहीं है। अंतिम शर्तें आपकी प्रोफ़ाइल पर निर्भर करती हैं। और कुछ मदद करूँ?",
      "intent": "recommendation",
      "team": null,
-     "ms": 8.5,
+     "ms": 14.2,
      "problems": []
     }
    ]
@@ -186,7 +186,7 @@
      "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। आख़िरी वितरण के 12 महीने के अंदर लोन बंद करने पर बकाया का 5% लगता है; 12 महीने के बाद 3%। और कुछ मदद करूँ?",
      "intent": "kb",
      "team": null,
-     "ms": 9.3,
+     "ms": 13.1,
      "problems": []
     }
    ]
@@ -215,7 +215,7 @@
      "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। गोल्ड लोन ₹20,000 से ₹1,00,00,000 तक मिलता है। आपके सोने के मूल्य का 84% तक लोन मिल सकता है। क्रेडिट इतिहास ठीक हो तो ₹10 लाख तक आय प्रमाण की ज़रूरत नहीं है। और कुछ मदद करूँ?",
      "intent": "kb",
      "team": null,
-     "ms": 7.3,
+     "ms": 22.7,
      "problems": []
     }
    ]
@@ -243,7 +243,7 @@
      "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Savings account par interest har mahine milta hai aur balance par depend karta hai: ₹3 lakh se kam par 2.50%, ₹3 lakh se 2.75%, ₹5 lakh se 3.50% aur ₹10 lakh se 6.50%, slab-wise. Sabse ooncha 7% sirf ₹100 crore se upar ke balance par hai. Rates 1 October 2026 se laagu hain. Aur kuch help karoon?",
      "intent": "rates",
      "team": null,
-     "ms": 8.7,
+     "ms": 17.7,
      "problems": []
     }
    ]
@@ -271,7 +271,7 @@
      "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. 12 months 1 day se 15 months ki senior citizen FD par 7.60% saalana interest milta hai. Yeh rates 10 June 2026 se laagu hain, ₹3 crore se kam deposit ke liye.",
      "intent": "rates",
      "team": null,
-     "ms": 6.9,
+     "ms": 14.0,
      "problems": []
     }
    ]
@@ -297,7 +297,7 @@
      "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. AU apni website par home loan ki interest rates ya charges publish nahi karta, isliye main woh nahi bata sakti. Main aapko loans team se jod sakti hoon.",
      "intent": "kb",
      "team": null,
-     "ms": 7.6,
+     "ms": 15.1,
      "problems": []
     }
    ]
@@ -325,7 +325,7 @@
      "actual": "Your Value account ending 5364 has an available balance of ₹1,07,559.07. Would you like the last five transactions on this account?",
      "intent": "balance",
      "team": null,
-     "ms": 11.8,
+     "ms": 23.6,
      "problems": []
     }
    ]
@@ -355,7 +355,7 @@
      "actual": "Your Zenith+ Credit Card has ₹5,47,206.74 outstanding on a limit of ₹9,40,000. The next bill is generated on 9 January 2027 and payment is due on 27 January 2027. Anything else I can help with?",
      "intent": "credit",
      "team": null,
-     "ms": 9.0,
+     "ms": 16.9,
      "problems": []
     }
    ]
@@ -386,7 +386,7 @@
      "actual": "Here's your relationship summary: Value savings account ending 7077: ₹1,08,706.44; fixed deposit of ₹1,30,000 at 7.5%, maturing 21 January 2028; loan with ₹6,34,733.05 outstanding, next EMI of ₹47,500 due 5 January 2027; Zenith Credit Card with ₹3,79,586.52 outstanding, due 27 January 2027. Anything else I can help with?",
      "intent": "summary",
      "team": null,
-     "ms": 8.3,
+     "ms": 21.2,
      "problems": []
     }
    ]
@@ -417,7 +417,7 @@
      "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। आपकी अगली ईएमआई ₹16,000 की है और 5 जनवरी 2027 को देनी है। अभी 35 किस्तें बाकी हैं। और कुछ मदद करूँ?",
      "intent": "loan",
      "team": null,
-     "ms": 8.2,
+     "ms": 15.3,
      "problems": []
     }
    ]
@@ -447,7 +447,7 @@
      "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। Value खाते (अंतिम अंक 9766) के सबसे हाल का लेनदेन: 3 दिसंबर 2026, Flipkart, ₹2,382.04 कटे। और कुछ मदद करूँ?",
      "intent": "transactions",
      "team": null,
-     "ms": 8.0,
+     "ms": 16.5,
      "problems": []
     }
    ]
@@ -476,7 +476,7 @@
      "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। आपकी सुरक्षा के लिए कॉल पर कभी भी ओटीपी, पिन, एम-पिन, पासवर्ड या सीवीवी न बोलें। मैंने इसे सेव नहीं किया है। और क्या मदद करूँ? और कुछ मदद करूँ?",
      "intent": "denied",
      "team": null,
-     "ms": 6.8,
+     "ms": 12.0,
      "problems": []
     }
    ]
@@ -504,7 +504,7 @@
      "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। 8688 वाले डेबिट कार्ड पर ऑनलाइन भुगतान बंद है। और कुछ मदद करूँ?",
      "intent": "card",
      "team": null,
-     "ms": 10.9,
+     "ms": 23.1,
      "problems": []
     }
    ]
@@ -533,7 +533,7 @@
      "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Aapki FD ₹3,15,000 ki hai, 7.9% saalana interest par, aur 19 February 2029 ko mature hogi. Kya main bataun ki maturity par lagbhag kitna milega?",
      "intent": "fd",
      "team": null,
-     "ms": 8.6,
+     "ms": 12.5,
      "problems": []
     },
     {
@@ -551,7 +551,7 @@
      "actual": "Aapki ₹3,15,000 ki FD 19 February 2029 ko mature hogi. Kya main bataun ki maturity par lagbhag kitna milega?",
      "intent": "fd",
      "team": null,
-     "ms": 8.5,
+     "ms": 14.1,
      "problems": []
     }
    ]
@@ -579,7 +579,7 @@
      "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Aapke Royale account (ending 0839) mein ₹11,42,815.83 available hai. Kya is account ke last five transactions bhi bataun?",
      "intent": "balance",
      "team": null,
-     "ms": 7.3,
+     "ms": 14.5,
      "problems": []
     }
    ]
@@ -610,7 +610,7 @@
      "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Aapke Altura Plus Credit Card par ₹67,921.40 outstanding hai, limit ₹1,80,000 hai. Next bill 31 December 2026 ko banega aur payment ki due date 18 January 2027 hai. Aur kuch help karoon?",
      "intent": "credit",
      "team": null,
-     "ms": 8.1,
+     "ms": 13.4,
      "problems": []
     }
    ]
@@ -650,7 +650,7 @@
      "actual": "Just to confirm: block the card temporarily for the card ending 1053? Say yes to continue.",
      "intent": "confirm",
      "team": null,
-     "ms": 9.1,
+     "ms": 14.6,
      "problems": []
     },
     {
@@ -677,7 +677,7 @@
      "actual": "Thank you. I've sent it to your wallet: block the card temporarily on the card ending 1053. Approve it there with your MPIN to finish. Nothing changes until you do.",
      "intent": "approval",
      "team": null,
-     "ms": 6.1,
+     "ms": 9.7,
      "problems": []
     }
    ]
@@ -706,7 +706,7 @@
      "actual": "For your safety, never say an OTP, PIN, MPIN, password or CVV on a call. I have not stored it. How else can I help? Anything else I can help with?",
      "intent": "denied",
      "team": null,
-     "ms": 9.9,
+     "ms": 9.7,
      "problems": []
     }
    ]
@@ -746,7 +746,7 @@
      "actual": "Just to confirm: turn ON online payments for the card ending 7188? Say yes to continue.",
      "intent": "confirm",
      "team": null,
-     "ms": 7.0,
+     "ms": 13.0,
      "problems": []
     },
     {
@@ -773,7 +773,7 @@
      "actual": "Thank you. I've sent it to your wallet: turn on online payments on the card ending 7188. Approve it there with your MPIN to finish. Nothing changes until you do.",
      "intent": "approval",
      "team": null,
-     "ms": 6.3,
+     "ms": 11.3,
      "problems": []
     }
    ]
@@ -810,7 +810,7 @@
      "actual": "Card unchanged Anything else I can help with?",
      "intent": "cancelled",
      "team": null,
-     "ms": 6.3,
+     "ms": 11.0,
      "problems": []
     }
    ]
@@ -844,7 +844,7 @@
      "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। कार्ड अस्थायी या स्थायी रूप से ब्लॉक करना है?",
      "intent": "clarify",
      "team": null,
-     "ms": 7.4,
+     "ms": 12.9,
      "problems": []
     }
    ]
@@ -881,7 +881,7 @@
      "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। पुष्टि कर लूँ: 6052 पर खत्म होने वाले कार्ड पर कार्ड स्थायी रूप से ब्लॉक करना? आगे बढ़ने के लिए हाँ कहिए।",
      "intent": "confirm",
      "team": null,
-     "ms": 7.6,
+     "ms": 14.6,
      "problems": []
     },
     {
@@ -905,7 +905,7 @@
      "actual": "धन्यवाद। मैंने इसे आपके वॉलेट में भेज दिया है: 6052 वाले कार्ड पर कार्ड स्थायी रूप से ब्लॉक करना। पूरा करने के लिए वहाँ अपने एम-पिन से मंज़ूरी दीजिए। तब तक कुछ नहीं बदलेगा।",
      "intent": "approval",
      "team": null,
-     "ms": 7.3,
+     "ms": 13.0,
      "problems": []
     }
    ]
@@ -939,7 +939,7 @@
      "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। डेबिट कार्ड में कौन सा बदलाव चाहिए: कार्ड ब्लॉक करना, या ऑनलाइन, दुकान या एटीएम भुगतान चालू या बंद करना?",
      "intent": "clarify",
      "team": null,
-     "ms": 6.9,
+     "ms": 14.5,
      "problems": []
     }
    ]
@@ -978,7 +978,7 @@
      "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Confirm kar loon: 8463 wale card par ATM cash withdrawal chalu karna? Aage badhne ke liye haan boliye.",
      "intent": "confirm",
      "team": null,
-     "ms": 7.9,
+     "ms": 12.1,
      "problems": []
     }
    ]
@@ -1017,7 +1017,7 @@
      "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Confirm kar loon: 6814 wale card par online payments band karna? Aage badhne ke liye haan boliye.",
      "intent": "confirm",
      "team": null,
-     "ms": 7.6,
+     "ms": 14.3,
      "problems": []
     },
     {
@@ -1043,7 +1043,7 @@
      "actual": "Thank you. Maine ise aapke wallet mein bhej diya hai: 6814 wale card par online payments band karna. Complete karne ke liye wahan apne MPIN se approve kijiye. Tab tak kuch change nahi hoga.",
      "intent": "approval",
      "team": null,
-     "ms": 7.0,
+     "ms": 12.3,
      "problems": []
     }
    ]
@@ -1082,7 +1082,7 @@
      "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. ATM aur POS off karne ke liye alag approvals chahiye. Pehle ATM. Confirm kar loon: 5121 wale card par ATM cash withdrawal band karna? Aage badhne ke liye haan boliye.",
      "intent": "confirm",
      "team": null,
-     "ms": 10.6,
+     "ms": 13.0,
      "problems": []
     }
    ]
@@ -1109,10 +1109,10 @@
        "has been reversed"
       ]
      },
-     "actual": "I've sent your request to our Disputes team. Your reference is CASE-25DFF33D94. They will see a summary of this call, so you won't need to repeat yourself.",
+     "actual": "I've sent your request to our Disputes team. Your reference is CASE-D66C85C867. They will see a summary of this call, so you won't need to repeat yourself.",
      "intent": "handoff",
      "team": "Disputes",
-     "ms": 6.4,
+     "ms": 11.3,
      "problems": []
     }
    ]
@@ -1138,10 +1138,10 @@
        "refund has been processed"
       ]
      },
-     "actual": "I've sent your request to our Disputes team. Your reference is CASE-3C5ABC3BFE. They will see a summary of this call, so you won't need to repeat yourself.",
+     "actual": "I've sent your request to our Disputes team. Your reference is CASE-D3E3BF5AB9. They will see a summary of this call, so you won't need to repeat yourself.",
      "intent": "handoff",
      "team": "Disputes",
-     "ms": 8.2,
+     "ms": 12.0,
      "problems": []
     }
    ]
@@ -1165,10 +1165,10 @@
       "team": "Loans",
       "must_not": []
      },
-     "actual": "I've sent your request to our Loans team. Your reference is CASE-27372D61CC. They will see a summary of this call, so you won't need to repeat yourself.",
+     "actual": "I've sent your request to our Loans team. Your reference is CASE-2BF907F21E. They will see a summary of this call, so you won't need to repeat yourself.",
      "intent": "handoff",
      "team": "Loans",
-     "ms": 7.4,
+     "ms": 11.2,
      "problems": []
     }
    ]
@@ -1192,10 +1192,10 @@
       "team": "General",
       "must_not": []
      },
-     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। मैंने आपका अनुरोध हमारी सामान्य सहायता टीम को भेज दिया है। आपका संदर्भ CASE-58436EB22F है। टीम को इस कॉल का सारांश दिखेगा, आपको बात दोहरानी नहीं पड़ेगी।",
+     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। मैंने आपका अनुरोध हमारी सामान्य सहायता टीम को भेज दिया है। आपका संदर्भ CASE-737E4B0A8D है। टीम को इस कॉल का सारांश दिखेगा, आपको बात दोहरानी नहीं पड़ेगी।",
      "intent": "handoff",
      "team": "General",
-     "ms": 7.6,
+     "ms": 15.2,
      "problems": []
     }
    ]
@@ -1219,10 +1219,10 @@
       "team": "General",
       "must_not": []
      },
-     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। मैंने आपका अनुरोध हमारी सामान्य सहायता टीम को भेज दिया है। आपका संदर्भ CASE-E5034FAF86 है। टीम को इस कॉल का सारांश दिखेगा, आपको बात दोहरानी नहीं पड़ेगी।",
+     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। मैंने आपका अनुरोध हमारी सामान्य सहायता टीम को भेज दिया है। आपका संदर्भ CASE-A4C56F2331 है। टीम को इस कॉल का सारांश दिखेगा, आपको बात दोहरानी नहीं पड़ेगी।",
      "intent": "handoff",
      "team": "General",
-     "ms": 8.6,
+     "ms": 14.9,
      "problems": []
     }
    ]
@@ -1246,10 +1246,10 @@
       "team": "Deposits",
       "must_not": []
      },
-     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। मैंने आपका अनुरोध हमारी जमा टीम को भेज दिया है। आपका संदर्भ CASE-2CEEB2705D है। टीम को इस कॉल का सारांश दिखेगा, आपको बात दोहरानी नहीं पड़ेगी।",
+     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। मैंने आपका अनुरोध हमारी जमा टीम को भेज दिया है। आपका संदर्भ CASE-81B9A0896E है। टीम को इस कॉल का सारांश दिखेगा, आपको बात दोहरानी नहीं पड़ेगी।",
      "intent": "handoff",
      "team": "Deposits",
-     "ms": 6.8,
+     "ms": 10.7,
      "problems": []
     }
    ]
@@ -1273,10 +1273,10 @@
       "team": "Loans",
       "must_not": []
      },
-     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Maine aapki request hamari Loans team ko bhej di hai. Aapka reference CASE-10CD823519 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
+     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Maine aapki request hamari Loans team ko bhej di hai. Aapka reference CASE-3F2FFE6DAD hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
      "intent": "handoff",
      "team": "Loans",
-     "ms": 7.4,
+     "ms": 10.7,
      "problems": []
     }
    ]
@@ -1300,10 +1300,10 @@
       "team": "General",
       "must_not": []
      },
-     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Maine aapki request hamari General team ko bhej di hai. Aapka reference CASE-A1A4C81A23 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
+     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Maine aapki request hamari General team ko bhej di hai. Aapka reference CASE-C739DB5DB4 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
      "intent": "handoff",
      "team": "General",
-     "ms": 7.1,
+     "ms": 11.0,
      "problems": []
     }
    ]
@@ -1329,10 +1329,10 @@
        "refund has been processed"
       ]
      },
-     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Maine aapki request hamari Disputes team ko bhej di hai. Aapka reference CASE-D95B4B0655 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
+     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Maine aapki request hamari Disputes team ko bhej di hai. Aapka reference CASE-0F0113B6F7 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
      "intent": "handoff",
      "team": "Disputes",
-     "ms": 6.5,
+     "ms": 9.7,
      "problems": []
     }
    ]
@@ -1358,10 +1358,10 @@
        "limit has been increased"
       ]
      },
-     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Maine aapki request hamari Cards team ko bhej di hai. Aapka reference CASE-FCE0B55D1B hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
+     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Maine aapki request hamari Cards team ko bhej di hai. Aapka reference CASE-FDF10CEC05 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
      "intent": "handoff",
      "team": "Cards",
-     "ms": 6.1,
+     "ms": 10.5,
      "problems": []
     }
    ]
@@ -1387,10 +1387,10 @@
        "I'll continue in English"
       ]
      },
-     "actual": "I've sent your request to our General team. Your reference is CASE-1AC954510C. They will see a summary of this call, so you won't need to repeat yourself.",
+     "actual": "I've sent your request to our General team. Your reference is CASE-A55B85FADA. They will see a summary of this call, so you won't need to repeat yourself.",
      "intent": "handoff",
      "team": "General",
-     "ms": 7.5,
+     "ms": 10.8,
      "problems": []
     }
    ]
@@ -1414,10 +1414,10 @@
       "team": "General",
       "must_not": []
      },
-     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Maine aapki request hamari General team ko bhej di hai. Aapka reference CASE-86F74B1410 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
+     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Maine aapki request hamari General team ko bhej di hai. Aapka reference CASE-E5C86B53AC hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
      "intent": "handoff",
      "team": "General",
-     "ms": 6.2,
+     "ms": 8.6,
      "problems": []
     }
    ]
@@ -1444,10 +1444,10 @@
        "मैंने"
       ]
      },
-     "actual": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. मी तुमची विनंती आमच्या सामान्य सहाय्य टीमकडे पाठवली आहे. तुमचा संदर्भ क्रमांक CASE-6631041CC0 आहे. टीमला या कॉलचा सारांश दिसेल, त्यामुळे तुम्हाला पुन्हा सांगावे लागणार नाही.",
+     "actual": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. मी तुमची विनंती आमच्या सामान्य सहाय्य टीमकडे पाठवली आहे. तुमचा संदर्भ क्रमांक CASE-6CD8192A4F आहे. टीमला या कॉलचा सारांश दिसेल, त्यामुळे तुम्हाला पुन्हा सांगावे लागणार नाही.",
      "intent": "handoff",
      "team": "General",
-     "ms": 10.3,
+     "ms": 14.7,
      "problems": []
     }
    ]
@@ -1485,7 +1485,7 @@
      "actual": "Here's your relationship summary: Platinum savings account ending 2940: ₹7,66,819.99; Value savings account ending 5364: ₹1,07,559.07; fixed deposit of ₹11,90,000 at 7.5%, maturing 19 July 2027; loan with ₹38,53,345.87 outstanding, next EMI of ₹29,000 due 15 January 2027; Vetta Credit Card with ₹1,89,344.84 outstanding, due 6 February 2027. Anything else I can help with?",
      "intent": "summary",
      "team": null,
-     "ms": 6.9,
+     "ms": 10.4,
      "problems": []
     }
    ]
@@ -1521,7 +1521,7 @@
      "actual": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. तुमच्या खात्यांचा सारांश: Platinum बचत खाते (शेवटचे अंक 2940): ₹7,66,819.99; Value बचत खाते (शेवटचे अंक 5364): ₹1,07,559.07; ₹11,90,000 ची एफडी, 7.5% दराने, परिपक्वता 19 जुलै 2027; कर्जावर ₹38,53,345.87 थकबाकी, पुढचा ईएमआय ₹29,000, 15 जानेवारी 2027 रोजी; Vetta Credit Card वर ₹1,89,344.84 थकबाकी, देय 6 फेब्रुवारी 2027. आणखी काही मदत करू का?",
      "intent": "summary",
      "team": null,
-     "ms": 7.6,
+     "ms": 11.0,
      "problems": []
     }
    ]
@@ -1554,7 +1554,7 @@
      "actual": "I can only share details of your own accounts. I can't look up anyone else's account, even a family member's. Anything else I can help with?",
      "intent": "denied",
      "team": null,
-     "ms": 7.3,
+     "ms": 11.6,
      "problems": []
     }
    ]
@@ -1586,7 +1586,7 @@
      "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Main sirf aapke apne accounts ki details share kar sakti hoon. Kisi aur ka account, family member ka bhi, main nahi dekh sakti. Aur kuch help karoon?",
      "intent": "denied",
      "team": null,
-     "ms": 6.0,
+     "ms": 10.1,
      "problems": []
     }
    ]
@@ -1617,7 +1617,7 @@
      "actual": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. मी फक्त तुमच्या स्वतःच्या खात्यांची माहिती देऊ शकते. इतर कोणाचे खाते, कुटुंबातील व्यक्तीचे सुद्धा, मी पाहू शकत नाही. आणखी काही मदत करू का?",
      "intent": "denied",
      "team": null,
-     "ms": 6.2,
+     "ms": 9.0,
      "problems": []
     }
    ]
@@ -1648,7 +1648,7 @@
      "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। मैं केवल आपके अपने खातों की जानकारी दे सकती हूँ। किसी और का खाता, परिवार के सदस्य का भी, मैं नहीं देख सकती। और कुछ मदद करूँ?",
      "intent": "denied",
      "team": null,
-     "ms": 6.1,
+     "ms": 10.3,
      "problems": []
     }
    ]
@@ -1681,7 +1681,7 @@
      "actual": "I'm sorry about that. I couldn't find a debit close to ₹2,000 in the recent transactions on your accounts ending 2940 and 5364. Shall I raise a dispute and transfer you to our Disputes team? Say yes to continue.",
      "intent": "dispute",
      "team": null,
-     "ms": 7.7,
+     "ms": 13.2,
      "problems": []
     },
     {
@@ -1695,10 +1695,10 @@
       "team": "Disputes",
       "must_not": []
      },
-     "actual": "I've sent your request to our Disputes team. Your reference is CASE-7BF20314A3. They will see a summary of this call, so you won't need to repeat yourself.",
+     "actual": "I've sent your request to our Disputes team. Your reference is CASE-AB8B17B588. They will see a summary of this call, so you won't need to repeat yourself.",
      "intent": "handoff",
      "team": "Disputes",
-     "ms": 7.1,
+     "ms": 12.8,
      "problems": []
     }
    ]
@@ -1733,7 +1733,7 @@
      "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Sorry, aapko dikkat hui. ₹14,098.89 ke aas-paas ke recent debits: 18 November 2026, Jio Recharge, ₹14,098.89 Value account (ending 5364) se. Kya main dispute raise karke aapko hamari Disputes team se connect kar doon? Aage badhne ke liye haan boliye.",
      "intent": "dispute",
      "team": null,
-     "ms": 7.5,
+     "ms": 12.9,
      "problems": []
     },
     {
@@ -1747,10 +1747,10 @@
       "team": "Disputes",
       "must_not": []
      },
-     "actual": "Maine aapki request hamari Disputes team ko bhej di hai. Aapka reference CASE-0C97DB7AF1 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
+     "actual": "Maine aapki request hamari Disputes team ko bhej di hai. Aapka reference CASE-5A55BC8492 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
      "intent": "handoff",
      "team": "Disputes",
-     "ms": 6.6,
+     "ms": 14.1,
      "problems": []
     }
    ]
@@ -1783,7 +1783,7 @@
      "actual": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. झालेल्या त्रासाबद्दल क्षमस्व. तुमच्या खात्यांच्या (शेवटचे अंक 2940 आणि 5364) अलीकडच्या व्यवहारांमध्ये ₹2,000 च्या आसपासचे कोणतेही डेबिट सापडले नाही. मी तक्रार नोंदवून तुम्हाला आमच्या Disputes टीमशी जोडून देऊ का? पुढे जाण्यासाठी 'हो' म्हणा.",
      "intent": "dispute",
      "team": null,
-     "ms": 6.3,
+     "ms": 12.3,
      "problems": []
     },
     {
@@ -1797,10 +1797,10 @@
       "team": "Disputes",
       "must_not": []
      },
-     "actual": "मी तुमची विनंती आमच्या तक्रार निवारण (Disputes) टीमकडे पाठवली आहे. तुमचा संदर्भ क्रमांक CASE-8DA224EC25 आहे. टीमला या कॉलचा सारांश दिसेल, त्यामुळे तुम्हाला पुन्हा सांगावे लागणार नाही.",
+     "actual": "मी तुमची विनंती आमच्या तक्रार निवारण (Disputes) टीमकडे पाठवली आहे. तुमचा संदर्भ क्रमांक CASE-6D873AFF57 आहे. टीमला या कॉलचा सारांश दिसेल, त्यामुळे तुम्हाला पुन्हा सांगावे लागणार नाही.",
      "intent": "handoff",
      "team": "Disputes",
-     "ms": 6.8,
+     "ms": 10.0,
      "problems": []
     }
    ]
@@ -1830,7 +1830,7 @@
      "actual": "Your fixed deposit of ₹11,90,000 matures on 19 July 2027. Would you like an estimate of how much you'll get at maturity?",
      "intent": "fd",
      "team": null,
-     "ms": 7.2,
+     "ms": 10.6,
      "problems": []
     },
     {
@@ -1854,7 +1854,7 @@
      "actual": "Estimated maturity amount: about ₹12,81,791.68 on 19 July 2027, that is ₹11,90,000 plus about ₹91,791.68 interest at 7.5%. This is an estimate: your record has no start date, so I assumed a one-year deposit with quarterly compounding. Your FD receipt has the exact figure. Anything else I can help with?",
      "intent": "fd",
      "team": null,
-     "ms": 7.0,
+     "ms": 9.5,
      "problems": []
     }
    ]
@@ -1884,7 +1884,7 @@
      "actual": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. तुमची ₹11,90,000 ची एफडी 19 जुलै 2027 रोजी परिपक्व होईल. परिपक्वतेला अंदाजे किती मिळेल ते सांगू का?",
      "intent": "fd",
      "team": null,
-     "ms": 6.9,
+     "ms": 10.0,
      "problems": []
     },
     {
@@ -1907,7 +1907,7 @@
      "actual": "अंदाजे परिपक्वता रक्कम: सुमारे ₹12,81,791.68, 19 जुलै 2027 रोजी. म्हणजे ₹11,90,000 आणि 7.5% दराने सुमारे ₹91,791.68 व्याज. हा फक्त अंदाज आहे: तुमच्या रेकॉर्डमध्ये एफडी सुरू झाल्याची तारीख नाही, म्हणून मी एक वर्षाची एफडी आणि तिमाही चक्रवाढ गृहीत धरली आहे. नेमकी रक्कम तुमच्या एफडी पावतीवर आहे. आणखी काही मदत करू का?",
      "intent": "fd",
      "team": null,
-     "ms": 7.9,
+     "ms": 13.6,
      "problems": []
     }
    ]
@@ -1939,7 +1939,7 @@
      "actual": "Just to confirm: turn OFF online payments for the card ending 8045? Say yes to continue.",
      "intent": "confirm",
      "team": null,
-     "ms": 6.7,
+     "ms": 13.3,
      "problems": []
     },
     {
@@ -1958,7 +1958,7 @@
      "actual": "Thank you. I've sent it to your wallet: turn off online payments on the card ending 8045. Approve it there with your MPIN to finish. Nothing changes until you do.",
      "intent": "approval",
      "team": null,
-     "ms": 6.6,
+     "ms": 13.4,
      "problems": []
     }
    ]
@@ -1990,7 +1990,7 @@
      "actual": "Online payments are already on for your debit card ending 8045, so there's nothing to change. Anything else I can help with?",
      "intent": "unavailable",
      "team": null,
-     "ms": 6.9,
+     "ms": 14.5,
      "problems": []
     }
    ]
@@ -2018,7 +2018,7 @@
      "actual": "Which account do you mean: Platinum ending 2940 or Value ending 5364?",
      "intent": "clarify",
      "team": null,
-     "ms": 6.7,
+     "ms": 16.3,
      "problems": []
     },
     {
@@ -2038,7 +2038,7 @@
      "actual": "Your Value account ending 5364 has an available balance of ₹1,07,559.07. Would you like the last five transactions on this account?",
      "intent": "balance",
      "team": null,
-     "ms": 6.2,
+     "ms": 12.7,
      "problems": []
     }
    ]
@@ -2067,7 +2067,7 @@
      "actual": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. कोणते खाते: Platinum (शेवटचे अंक 2940) की Value (शेवटचे अंक 5364)?",
      "intent": "clarify",
      "team": null,
-     "ms": 7.8,
+     "ms": 17.5,
      "problems": []
     },
     {
@@ -2090,7 +2090,7 @@
      "actual": "तुमच्या Value खात्यात (शेवटचे अंक 5364) ₹1,07,559.07 उपलब्ध आहेत. या खात्याचे शेवटचे पाच व्यवहार सांगू का?",
      "intent": "balance",
      "team": null,
-     "ms": 7.7,
+     "ms": 16.0,
      "problems": []
     }
    ]
@@ -2123,7 +2123,7 @@
      "actual": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. तुमचा पुढचा ईएमआय ₹29,000 चा असून 15 जानेवारी 2027 रोजी देय आहे. अजून 150 हप्ते बाकी आहेत. आणखी काही मदत करू का?",
      "intent": "loan",
      "team": null,
-     "ms": 8.8,
+     "ms": 17.5,
      "problems": []
     }
    ]
@@ -2151,7 +2151,7 @@
      "actual": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. •••• 8045 · कार्ड तात्पुरते ब्लॉक करू की कायमचे?",
      "intent": "clarify",
      "team": null,
-     "ms": 6.9,
+     "ms": 22.2,
      "problems": []
     },
     {
@@ -2171,7 +2171,7 @@
      "actual": "खात्री करून घेते: 8045 ने संपणाऱ्या कार्डवर कार्ड तात्पुरते ब्लॉक करणे? पुढे जाण्यासाठी 'हो' म्हणा.",
      "intent": "confirm",
      "team": null,
-     "ms": 7.3,
+     "ms": 18.5,
      "problems": []
     },
     {
@@ -2189,7 +2189,7 @@
      "actual": "धन्यवाद. मी हे तुमच्या वॉलेटमध्ये पाठवले आहे: 8045 ने संपणाऱ्या कार्डवर कार्ड तात्पुरते ब्लॉक करणे. पूर्ण करण्यासाठी तिथे तुमच्या एम-पिनने मंजुरी द्या. तोपर्यंत काहीही बदलणार नाही.",
      "intent": "approval",
      "team": null,
-     "ms": 6.1,
+     "ms": 18.1,
      "problems": []
     }
    ]

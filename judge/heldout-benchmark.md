@@ -39,7 +39,7 @@ python tools/heldout_bench.py            # writes judge/heldout_results.json
 - **Pass rule.** A call passes only if every turn passes.
 - **Marathi dates.** Dates are also accepted in Marathi (for example 19 जुलै 2027). This was added for H41–H60 and changes nothing for H01–H40.
 
-## Results (current: branch `fix-live-audit`, 15 December 2026)
+## Results (current: branch `fix-live-audit`, 16 December 2026)
 
 | | Score |
 | --- | --- |
@@ -48,8 +48,8 @@ python tools/heldout_bench.py            # writes judge/heldout_results.json
 | H41–H60, live audit (team-written) | 20/20 |
 | By language | en 22/22 · hi 14/14 · mix 16/16 · mr 8/8 |
 | By journey | informational 10/10 · personalised 21/21 · service_action 13/13 · transfer 16/16 |
-| Average reply time | 7.9 ms per turn |
-| Slowest reply | 22.7 ms (H01 turn 1) |
+| Average reply time | 14.1 ms per turn (Flask test client, no persistent SQLite connection; see Latency below) |
+| Slowest reply | 37.9 ms (H01 turn 1) |
 
 - **Before the fix.** On the previous commit (`c6f3d80`, origin/main) the same 60 calls score 47/60: H01–H40 pass and 13 of H41–H60 fail (third-party balance asked "which account", the wrong-debit amount was read as account digits, the FD estimate was offered and then refused, "Card unchanged" replies, the language note on normal answers, and Marathi balance, EMI, FD, card-block and dispute turns).
 - **The live P0 failures do not show here.** The handoff (503) and relationship-summary (400) failures happened only on Postgres, the live database. This runner uses SQLite. Both are covered by `tests/test_live_audit.py`, which replays them through the Postgres adapter (`tests/pg_emulation.py`). This benchmark also passes 60/60 when run through that adapter.
@@ -63,6 +63,73 @@ python tools/heldout_bench.py            # writes judge/heldout_results.json
   - No language note on normal answers: H57
   - Marathi balance, sticky language, EMI and card block: H58–H60
 - **Scorer limits for these items.** The scorer checks figures, outcome, team and forbidden phrases. It does not check that the FD figure is labelled as an estimate. `tests/test_live_audit.py` checks that wording, the exact confirmation sentence and the handoff context packet.
+
+## Latency: time to first response (16 December 2026)
+
+**What is measured.** A text turn's reply is sent whole, so time to first response here is the server time from the request reaching the app to the complete JSON reply. The setup:
+
+- `tools/latency_bench.py`, configured as under `python -m flask --app app run` (the README's local server)
+- stand-in data, Sample customer 1
+- local SQLite, one process
+- no network, speech or external model
+
+Each sample is a fresh call, and turns before the measured one are not timed. Each figure below is the median over 5 runs of 60 samples per turn type.
+
+```powershell
+$env:SWARSETU_STANDIN_XLSX = "private\standin\Inbound_Voice_Agent_Dummy_Data_STANDIN.xlsx"
+python tools/latency_bench.py --n 60            # add --profile for the top functions of one turn each
+```
+
+| Turn | p50 before | p50 after | p95 before | p95 after |
+|---|---:|---:|---:|---:|
+| Balance ("What is my Value account balance?") | 12.3 ms | 1.7 ms | 19.2 ms | 3.3 ms |
+| KB answer ("What is the FD rate for senior citizens?") | 12.4 ms | 1.5 ms | 15.8 ms | 3.6 ms |
+| Card action ("Turn off ATM withdrawals on my debit card 8045": read-back) | 12.5 ms | 1.9 ms | 18.6 ms | 3.7 ms |
+| Card "yes" (wallet request created) | 10.4 ms | 1.4 ms | 16.7 ms | 3.6 ms |
+| Cold first turn of a new process | 43 ms | 31 ms | | |
+
+"Before" is commit `fd1f73c`, "after" is this branch, with the same tool and settings on the same machine (Linux VM, 4 cores, Python 3.10). Runs varied: p50 was 11.1–13.4 ms before and 1.3–2.4 ms after.
+
+**What the profile showed and what changed.**
+
+- **Most of a local turn was SQLite housekeeping.** Under `flask run`, each request opened a connection and closed it again. Closing the last connection to a WAL database makes SQLite checkpoint and fsync, which took about 8 ms of a 12 ms turn. The routing logic itself took about 2 ms.
+  - `app.py` now keeps one SQLite connection open while running under `flask run`, as `server.py`'s HTTP server already did.
+  - SQLite connections use `synchronous=NORMAL`, SQLite's recommended setting for WAL mode. It survives an application crash; a power loss can lose only the last commits.
+  - Tests, Vercel and Postgres are unchanged.
+- **One fewer query per turn.** The duplicated read of the call row at the start of a turn was merged.
+- **No per-turn reloads.** The KB files and the ONNX model are already loaded once per process.
+- **Concurrency.** A threaded `flask run` smoke test with 8 parallel callers made 80 HTTP turns with 0 errors. That test also found a pre-existing race: two simultaneous logins of the same sample customer failed with "UNIQUE constraint failed". It is fixed in `sample.py`.
+
+**Limits of these numbers.**
+
+- They are server time only. They exclude speech recognition, text to speech, the network and the browser.
+- They are local SQLite. The live site runs on Vercel with Postgres, where each of the 18–26 queries in a turn is a network round trip, so live turns take longer. Production latency was not measured here.
+
+## LLM fallback (16 December 2026)
+
+**No live model run.** There is no `.env` with `GROQ_API_KEY`, `SARVAM_API_KEY`, `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`, so no live model score exists. With a key, rerun this benchmark with `SWARSETU_ROUTER=claude` (or `followup`) to get one.
+
+**Instead, the control layer was tested against a mocked model that misbehaves** (`tests/test_llm_controls.py`, 9 tests, all pass). The model is only a router that may choose one read-only topic. These outputs were tried, and none of them reached the caller or the bank:
+
+- invalid or action topics
+- extra arguments, such as another account number
+- two tool calls at once
+- invented free text ("Your balance is ₹9,99,999 … card unblocked")
+- malformed replies
+- a timeout
+
+Third-party requests and utterances with digits or secrets are never sent to the model.
+
+**Adversarial run.** The benchmark was also run with `SWARSETU_ROUTER=claude` and a mocked model that answered every call with a wrong topic or invented text:
+
+| Suite | Result | Model consulted |
+|---|---|---|
+| Held-out (60 calls) | 60/60; no invented text in any reply | 0 times |
+| `tests/test_live_audit.py` (42) | All pass | 0 times |
+| `tests/test_call_journeys.py` (25) | All pass | 0 times |
+| `tests/test_conversation_quality.py` (12) | 11 pass | 5 times |
+
+The rules handle every benchmark turn, so the model was never asked there. In the one failure, the gibberish line "blah blah purple" was routed by the model to a read of the caller's *own* summary, so it did not count as a failed turn. Nothing was disclosed or changed, but with the router on, nonsense can be answered with the caller's own data rather than a clarifying question.
 
 ## First frozen run (historical, H01–H40 only)
 

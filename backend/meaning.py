@@ -56,8 +56,8 @@ def payment(t,previous):
         return "schedule"
 
 CONSENT = re.compile(
-    r"(?:(?:yes|yeah|haan|ji|हाँ|हां|जी)[ ,.!।]+){1,2}(?:please )?"
-    r"(?:go ahead|do it|send it|kar do|कर दीजिए|कर दो|भेज दीजिए)[.! ।]*"
+    r"(?:(?:yes|yeah|haan|ji|हाँ|हां|जी|हो|ok|okay)[ ,.!।]+){1,2}(?:please )?"
+    r"(?:go ahead|do it|send it|confirm|confirmed|proceed|kar do|confirm (?:hai|karo|kar do)|कर दीजिए|कर दो|भेज दीजिए|कन्फर्म|पुष्टि करता हूँ|पाठवा|करा)[.! ।]*"
     r"|(?:હા|होय|हो|ஆம்|ஆமாம்|అవును|ಹೌದು|അതെ|হ্যাঁ|ਹਾਂ|হয়|ହଁ)[.! ।]*")
 
 ON = r"\b(?:on|chalu|shuru|enable|activate|resume)\b|चालू|शुरू|ચાલુ|ஆன்|இயக்கு|ఆన్|ಆನ್|ഓൺ|চালু|ਚਾਲੂ|ଚାଲୁ"

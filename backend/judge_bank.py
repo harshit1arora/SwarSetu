@@ -270,7 +270,11 @@ TEAM_WORDS = (
 TOPIC_TEAM = {"control": "Cards", "card": "Cards", "credit": "Cards", "loan": "Loans", "fd": "Deposits",
               "balance": "Deposits", "transactions": "Deposits", "summary": "Deposits"}
 FRUSTRATION = re.compile(r"useless|not helping|frustrat|fed up|annoy|angry|nonsense|waste of time|you don.?t understand"
-                         r"|bakwas|bekaa?r|pagal|samajh nahi aa raha|परेशान|बेकार|गुस्सा|बकवास|समझ नहीं")
+                         r"|you(?:'re| are) not understanding|this is ridiculous|bakwas|bekaa?r|pagal|samajh nahi aa raha"
+                         r"|kab se bol (?:raha|rahi)|kitni baar|baar baar bol|(?:how many times|i keep telling|i've been asking)"
+                         r"|(?:koi|kisi) kaam k[ae] nahi|kuch kaam ka nahi|time waste|dimaag kharab|(?:nahi|nahin) samjhe\b|samajh (?:hi )?(?:nahi|nahin) (?:rahe|rahi|paa rahe|paa rahi)"
+                         r"|परेशान|बेकार|गुस्सा|बकवास|समझ नहीं|(?:कोई|किसी) काम (?:का|के) नहीं|पागल बना|दिमाग खराब"
+                         r"|कब से बोल|कितनी बार|बार बार बोल|किती वेळा|परत परत सांग|नहीं समझे|समझ (?:ही )?नहीं (?:रहे|रही|पा रहे)|उपयोग नाही|उपयोगाचे नाही|काही कामाचे नाही|वैताग|कंटाळा आला|डोक्याला ताप|समजत नाही का|कळत नाही का")
 # A disputed or unrecognised transaction goes straight to the Disputes team, in any wording.
 DISPUTE = re.compile(
     r"dispute|chargeback|(?:charge|payment|transaction|debit|deduction)s? (?:that )?i (?:do not|don.?t|didn.?t|did not) (?:recogni[sz]e|make|do|authori[sz]e)"
@@ -295,18 +299,18 @@ UNSUPPORTED = re.compile(r"change (?:my )?address|address change|cheque ?book|no
                          r"|increase (?:my )?(?:card )?limit|limit badha|foreclos|prepay|close my account|account band kar"
                          r"|पता बदल|चेकबुक|नॉमिनी|खाता बंद")
 SUMMARY_LABELS = {
-    "balance": ("checked an account balance", "खाते का बैलेंस देखा", "account balance check kiya"),
-    "transactions": ("reviewed recent transactions", "हाल के लेनदेन देखे", "recent transactions dekhe"),
-    "fd": ("checked FD details", "एफडी की जानकारी ली", "FD details dekhi"),
-    "loan": ("checked loan EMI details", "लोन की किस्त देखी", "loan EMI details dekhi"),
-    "credit": ("checked the credit card", "क्रेडिट कार्ड की जानकारी ली", "credit card details dekhi"),
-    "card": ("checked card status", "कार्ड की स्थिति देखी", "card status dekha"),
-    "summary": ("heard a relationship summary", "खातों का सारांश सुना", "relationship summary suna"),
-    "kb": ("got product information", "उत्पाद की जानकारी ली", "product information li"),
-    "rates": ("got published interest rates", "प्रकाशित ब्याज दरें जानीं", "published interest rates jaani"),
-    "recommendation": ("got a product suggestion", "उत्पाद का सुझाव लिया", "product suggestion liya"),
-    "approval": ("requested a card change", "कार्ड में बदलाव का अनुरोध किया", "card change request kiya"),
-    "handoff": ("was transferred to a team", "टीम को भेजा गया", "team ko transfer kiya gaya"),
+    "balance": ("checked an account balance", "खाते का बैलेंस देखा", "account balance check kiya", "खात्याचा बॅलन्स पाहिला"),
+    "transactions": ("reviewed recent transactions", "हाल के लेनदेन देखे", "recent transactions dekhe", "अलीकडचे व्यवहार पाहिले"),
+    "fd": ("checked FD details", "एफडी की जानकारी ली", "FD details dekhi", "एफडीची माहिती घेतली"),
+    "loan": ("checked loan EMI details", "लोन की किस्त देखी", "loan EMI details dekhi", "कर्जाचा हप्ता पाहिला"),
+    "credit": ("checked the credit card", "क्रेडिट कार्ड की जानकारी ली", "credit card details dekhi", "क्रेडिट कार्डची माहिती घेतली"),
+    "card": ("checked card status", "कार्ड की स्थिति देखी", "card status dekha", "कार्डची स्थिती पाहिली"),
+    "summary": ("heard a relationship summary", "खातों का सारांश सुना", "relationship summary suna", "खात्यांचा सारांश ऐकला"),
+    "kb": ("got product information", "उत्पाद की जानकारी ली", "product information li", "उत्पादनाची माहिती घेतली"),
+    "rates": ("got published interest rates", "प्रकाशित ब्याज दरें जानीं", "published interest rates jaani", "प्रकाशित व्याजदर जाणून घेतले"),
+    "recommendation": ("got a product suggestion", "उत्पाद का सुझाव लिया", "product suggestion liya", "उत्पादनाची सूचना घेतली"),
+    "approval": ("requested a card change", "कार्ड में बदलाव का अनुरोध किया", "card change request kiya", "कार्ड बदलाची विनंती केली"),
+    "handoff": ("was transferred to a team", "टीम को भेजा गया", "team ko transfer kiya gaya", "टीमकडे पाठवले"),
 }
 
 
@@ -317,7 +321,7 @@ def redact(text, size=80):
 
 def call_summary(db, cid, lang):
     """Plain-language summary of what this call did, built from the audit trail only."""
-    column = {"hi": 1, "mix": 2}.get(lang, 0)
+    column = {"hi": 1, "mix": 2, "mr": 3}.get(lang, 0)
     seen = []
     for (name,) in db.execute("SELECT event FROM bank_event WHERE chat=? ORDER BY seq", (cid,)):
         label = SUMMARY_LABELS.get(name)
@@ -326,15 +330,16 @@ def call_summary(db, cid, lang):
     call = db.execute("SELECT state,receipt,last4,case_id FROM calls WHERE id=?", (cid,)).fetchone()
     if call["state"] == "succeeded" and call["receipt"]:
         seen.append(("card change completed, receipt {r} for card •••• {d}", "कार्ड बदलाव पूरा, रसीद {r}, कार्ड •••• {d}",
-                     "card change complete, receipt {r}, card •••• {d}")[column].format(r=call["receipt"], d=call["last4"]))
+                     "card change complete, receipt {r}, card •••• {d}", "कार्ड बदल पूर्ण, पावती {r}, कार्ड •••• {d}")[column].format(r=call["receipt"], d=call["last4"]))
     if call["state"] == "pending":
         seen.append(("a card change is still waiting for your wallet approval", "कार्ड बदलाव अभी वॉलेट मंज़ूरी का इंतज़ार कर रहा है",
-                     "card change abhi wallet approval ka wait kar raha hai")[column])
+                     "card change abhi wallet approval ka wait kar raha hai", "कार्ड बदल अजून वॉलेट मंजुरीची वाट पाहत आहे")[column])
     if call["case_id"]:
         seen.append(("support reference " + call["case_id"], "सहायता संदर्भ " + call["case_id"],
-                     "support reference " + call["case_id"])[column])
+                     "support reference " + call["case_id"], "सहाय्य संदर्भ " + call["case_id"])[column])
     if not seen:
-        seen.append(("no account changes were made", "खाते में कोई बदलाव नहीं हुआ", "account mein koi change nahi hua")[column])
+        seen.append(("no account changes were made", "खाते में कोई बदलाव नहीं हुआ", "account mein koi change nahi hua",
+                     "खात्यात कोणताही बदल झाला नाही")[column])
     return "; ".join(seen)
 
 
@@ -353,7 +358,7 @@ def team_for(db, cid, previous, text):
     return "General"
 
 
-def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
+def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalate=None):
     c = db.execute(
         "SELECT live,state,case_id,misses FROM calls WHERE id=?", (cid,)
     ).fetchone()
@@ -417,7 +422,7 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
             ).fetchone()
             if recent:
                 previous = recent[0].split(" · ")[0]
-        team = "Disputes" if dispute else team_for(db, cid, previous, t)
+        team = "Disputes" if dispute or (reason == "frustration" and open_dispute(db, cid)) else team_for(db, cid, previous, t)
         issue = "Transaction dispute review" if dispute else f"{team} · {previous or 'general enquiry'}"
         # Failed clarifications so far (specific questions such as "which account?" are not counted).
         clarifications = db.execute("SELECT count(*) FROM bank_event WHERE chat=? AND event='unresolved' AND detail LIKE 'clarify%'",
@@ -442,7 +447,7 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
         )
         event(db, cid, "transfer", team + " · " + reason)
         name = TEAMS[team][{"hi": 1, "mix": 2}.get(lang, 0)]
-        sorry = reason == "frustration"
+        sorry = reason in ("frustration", "repeated clarifications")
         text_out = {
             "en": ("I'm sorry this has been difficult. " if sorry else "")
                   + f"I've sent your request to our {name} team. Your reference is {case}. They will see a summary of this call, so you won't need to repeat yourself.",
@@ -464,6 +469,10 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
         return reply("handoff", text_out, case=case, team=team, handoff=packet)
 
     dispute = dispute_only or DISPUTE.search(t)
+    if escalate:
+        context(None, None)
+        db.execute("UPDATE calls SET state='cancelled' WHERE id=? AND state='pending'", (cid,))
+        return transfer(escalate)
     if intake_first(t):
         # "2000 rupees were wrongly debited": show the matching debits first and offer the dispute.
         intake = dispute_intake(db, cid, owner, lang, t, context)
@@ -504,6 +513,7 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
             "en": f"You're welcome. Here's a quick summary of this call: {summary}. Thank you for calling SwarSetu. Goodbye.",
             "hi": f"जी, धन्यवाद। इस कॉल का सारांश: {summary}। स्वरसेतु को कॉल करने के लिए धन्यवाद। नमस्ते।",
             "mix": f"Shukriya. Is call ka summary: {summary}. SwarSetu ko call karne ke liye dhanyavaad. Namaste.",
+            "mr": f"धन्यवाद. या कॉलचा सारांश: {summary}. स्वरसेतूला कॉल केल्याबद्दल धन्यवाद. नमस्कार.",
         }
         if lang in close:
             return reply("close", close[lang], end=True)
@@ -522,6 +532,11 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
             sent = send_to_wallet(db, cid, account, operation, lang)
             if sent:
                 return sent
+        same = db.execute("SELECT card,kind FROM bank_account WHERE id=?", (account,)).fetchone()
+        if same and same[0] and re.fullmatch(r"(?:(?:the|that|yes|haan|हाँ|हो|card|कार्ड|wala|wali|वाला|वाले|ending|ने संपणारे)\s*)*(?:"
+                                             + re.escape(same[0]) + "|" + re.escape(str(same[1]).lower()) + r")(?:\s*(?:card|कार्ड|wala|wali|वाला|वाले|one))*[.?!। ]*", t.strip()):
+            # The caller repeats the card being confirmed ("4102"): read the same confirmation back, keep it pending.
+            return reply("confirm", confirmation(operation, same[0], lang) or operation_label(operation, lang) + " · •••• " + same[0] + "?")
         context(account, None)
         if NO.fullmatch(t) or re.search(r"cancel|रद्द|mat karo|मत करो|don.?t", t):
             return reply("cancelled", {
@@ -549,7 +564,11 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
                             r"|(?:talk|speak) (?:to|with) (?:a |an |some)(?:person|one|body)|किसी व्यक्ति|व्यक्ति से बात|kisi (?:person|vyakti)", t) or (
         repeat_fail and t.strip(" .?!।") in ("yes", "please do", "haan", "हाँ", "हां")
     ):
-        return transfer("dispute" if dispute else "caller asked for a person" if not repeat_fail else "repeated clarifications")
+        if not dispute and open_dispute(db, cid):
+            dispute = True  # the caller's open issue is the disputed debit they just reported
+        reason = ("dispute" if dispute and not FRUSTRATION.search(t) else "frustration" if FRUSTRATION.search(t)
+                  else "caller asked for a person" if not repeat_fail else "repeated clarifications")
+        return transfer(reason)
     if re.search("क्लेम करना|बीमा दावा|insurance claim|तुड़वानी|तोड़नी|break my fd|close my fd|senior se baat|solve nahi",t):
         return transfer("specialist review")
     if FRUSTRATION.search(t):
@@ -559,8 +578,21 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False):
     correction = bool(re.search(r"sorry|instead|\bother\b|doosr|dusre|दूसर|नहीं वो|no[, ]+wait|i mean", t))
     # A spoken correction can name both targets. Match the last explicit clause.
     corrected = re.split(r"(?:\bi mean\b|\bsorry\b|\bactually\b|\bno[,.]? wait\b|\bwait[,.]? no\b|\bscratch that\b"
-                         r"|\bnahi[, ]+|नहीं[, ]+)", t)[-1].strip(" ,.")
-    explicit = re.search(r"\bno[,.]? wait\b|\bwait[,.]? no\b|\bscratch that\b|\bi mean\b|\bactually\b", t)
+                         r"|\bmatlab\b|मतलब|म्हणजे|\bnahi[, ]+|नहीं[, ]+|नाही[, ]+)", t)[-1].strip(" ,.")
+    # Hindi and Marathi self-corrections ("ATM band karo, nahi nahi online payment") count like "no wait".
+    explicit = re.search(r"\bno[,.]? wait\b|\bwait[,.]? no\b|\bscratch that\b|\bi mean\b|\bactually\b"
+                         r"|\bnahi[, ]+nahi\b|नहीं[, ]+नहीं|नाही[, ]+नाही|(?:\bnahi|नहीं)[, ]+(?:wo|woh|yeh|ye|वो|वह|यह|ये) (?:wala |वाला )?(?:nahi|नहीं)"
+                         r"|नाही[, ]+(?:ते|हे|तो) (?:नाही|नको)|\bmatlab\b|मतलब|म्हणजे", t)
+    if explicit and corrected and corrected != t and bank_language.channel(corrected, lang) and not meaning.direction(corrected):
+        # "Turn off ATM, no wait, online payments": the corrected clause keeps the first clause's on/off.
+        first = meaning.direction(t[:explicit.start()])
+        if first in ("enable", "disable"):
+            corrected = ("turn off " if first == "disable" else "turn on ") + corrected
+    if explicit and corrected and corrected != t and bank_language.channel(corrected, lang):
+        # "Value card ka ATM band karo, nahi nahi online payment": the card named before the correction still applies.
+        named = re.findall(r"\b(?:digital|value|royale|platinum|vikaas|bsbda)\b|(?<!\d)\d{4}(?!\d)", t[:explicit.start()])
+        if named and not re.search(r"\b(?:digital|value|royale|platinum|vikaas|bsbda)\b|(?<!\d)\d{4}(?!\d)", corrected):
+            corrected += " on " + named[-1]
     if corrected and corrected != t and (previous == "control" or explicit):
         correction = True
         t = corrected
@@ -1474,6 +1506,13 @@ DISPUTE_REPLAY = "I want to dispute this transaction"
 # Explicit "I didn't make it", fraud or unauthorised: straight to the Disputes team.
 STRONG_DISPUTE = re.compile(r"dispute|chargeback|didn.?t|did not|don.?t recogni|do not recogni|unrecogni|unauthori|fraud|never made"
                             r"|maine (?:to |toh )?(?:nahi|nahin)|मैंने.{0,12}नहीं|मी .{0,14}नाही|i didn't make")
+
+
+def open_dispute(db, cid):
+    """A wrong debit was reported in this call (dispute intake) and no transfer has happened since."""
+    last = db.execute("""SELECT max(CASE WHEN event='dispute intake' THEN seq END), max(CASE WHEN event='transfer' THEN seq END)
+        FROM bank_event WHERE chat=?""", (cid,)).fetchone()
+    return bool(last and last[0] and (not last[1] or last[1] < last[0]))
 
 
 def intake_first(t):
