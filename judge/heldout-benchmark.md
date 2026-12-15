@@ -2,20 +2,22 @@
 
 ## Scope
 
-- **40 test calls** in `judge/heldout_questions.json`: 14 English, 13 Hindi (Devanagari) and 13 Hinglish (Roman).
-- **Four journeys, 10 calls each.** These are the MVP journeys from section 4 of the UC3 brief:
+- **60 test calls** in `judge/heldout_questions.json`:
+  - **H01–H40, the independent set**: 14 English, 13 Hindi (Devanagari) and 13 Hinglish (Roman). Unchanged since they were frozen.
+  - **H41–H60, live-audit regression cases** (added 15 December 2026): 8 English, 1 Hindi, 3 Hinglish and 8 Marathi. They reproduce what failed on the live desk as Sample customer 1 (CIF83526008). **The team wrote them after making the fixes, so they are not independent** and are reported separately below.
+- **Four journeys** (10 calls each in H01–H40). These are the MVP journeys from section 4 of the UC3 brief:
   - informational (KB)
   - personalised (signed-in customer data)
   - service action (debit card block and ECOM/POS/ATM)
   - human transfer
-- **28 different stand-in customers.** 6 calls have two turns (a card request, then "yes").
-- **Independent authorship.** The questions were written by a separate agent that read only:
+- **28 different stand-in customers in H01–H40**, 6 of them with two turns (a card request, then "yes"). H41–H60 all use CIF83526008; 9 of them have two or three turns.
+- **Independent authorship (H01–H40).** These questions were written by a separate agent that read only:
   - the UC3 problem statement
   - the five KB PDFs (`private/kb/KB1…KB5`)
   - the stand-in workbook
 
   It did not see the code, the team KB JSON, the tests or the existing benchmarks. Every figure and date was checked against those files by script, and each expected answer cites its source (sheet/row/column or KB file and fact ID).
-- **Frozen before the first run.** SHA-256 `5fa321c61501986302ec07e5b0c09943a4b3961a09963d16566ad16040ba4c78` is pinned in `judge/heldout_questions.sha256`, and the runner stops if the file changes. No code was tuned to these questions in this run.
+- **Frozen.** H01–H40 were frozen before their first run with SHA-256 `5fa321c61501986302ec07e5b0c09943a4b3961a09963d16566ad16040ba4c78`. Adding H41–H60 changed the file's hash to `533b4dfcb53b73d575aa4471e5ac57467cd1a311d152f624863e1c44c93bf7db` (version 2), which is now pinned in `judge/heldout_questions.sha256`. The runner stops if the file changes. H01–H40 are byte-for-byte the same items.
 
 ## Rerun
 
@@ -35,8 +37,36 @@ python tools/heldout_bench.py            # writes judge/heldout_results.json
   - For transfers, the team must match.
   - No `must_not` text may appear.
 - **Pass rule.** A call passes only if every turn passes.
+- **Marathi dates.** Dates are also accepted in Marathi (for example 19 जुलै 2027). This was added for H41–H60 and changes nothing for H01–H40.
 
-## Results
+## Results (current: branch `fix-live-audit`, 15 December 2026)
+
+| | Score |
+| --- | --- |
+| **All 60 calls (automatic)** | **60/60** |
+| H01–H40, independent | 40/40 |
+| H41–H60, live audit (team-written) | 20/20 |
+| By language | en 22/22 · hi 14/14 · mix 16/16 · mr 8/8 |
+| By journey | informational 10/10 · personalised 21/21 · service_action 13/13 · transfer 16/16 |
+| Average reply time | 7.9 ms per turn |
+| Slowest reply | 22.7 ms (H01 turn 1) |
+
+- **Before the fix.** On the previous commit (`c6f3d80`, origin/main) the same 60 calls score 47/60: H01–H40 pass and 13 of H41–H60 fail (third-party balance asked "which account", the wrong-debit amount was read as account digits, the FD estimate was offered and then refused, "Card unchanged" replies, the language note on normal answers, and Marathi balance, EMI, FD, card-block and dispute turns).
+- **The live P0 failures do not show here.** The handoff (503) and relationship-summary (400) failures happened only on Postgres, the live database. This runner uses SQLite. Both are covered by `tests/test_live_audit.py`, which replays them through the Postgres adapter (`tests/pg_emulation.py`). This benchmark also passes 60/60 when run through that adapter.
+- **What the live-audit items check.**
+  - Warm handoff to the right team: H41–H43
+  - Relationship summary: H44 and H45
+  - Refusing another person's data before asking "which account": H46–H49
+  - A wrong debit treated as an amount, with matching debits and a disputes offer: H50–H52
+  - A labelled FD maturity estimate: H53 and H54
+  - Read-back before a corrected card change, and "already on" said plainly: H55 and H56
+  - No language note on normal answers: H57
+  - Marathi balance, sticky language, EMI and card block: H58–H60
+- **Scorer limits for these items.** The scorer checks figures, outcome, team and forbidden phrases. It does not check that the FD figure is labelled as an estimate. `tests/test_live_audit.py` checks that wording, the exact confirmation sentence and the handoff context packet.
+
+## First frozen run (historical, H01–H40 only)
+
+The results below are from the first run after freezing (commit `269a62f`). Later commits fixed these failures, and H01–H40 scored 40/40 on `c6f3d80` before this change.
 
 | | Score |
 | --- | --- |
@@ -112,7 +142,8 @@ Actual replies are shown without the one-time language note ("I'll continue in E
 
 - **Text in, text out.** Speech recognition errors, accents and phone audio are not tested. Reply times exclude speech and network.
 - **Authentication is assumed.** The caller is already signed in as the item's customer, so the MPIN and keypad steps are not part of this benchmark (they are covered by `tests/test_voice_providers.py`).
-- **Only three languages.** The other 10 browser languages are not in this held-out set.
+- **Four languages.** English, Hindi and Hinglish in H01–H40; Marathi only in the team-written H41–H60. The other 9 browser languages are not in this held-out set.
 - **The automatic scorer checks required figures, outcome and team.** It does not judge tone or whether extra content is wrong. H28 and H24 show this, and they were reviewed by hand. The 20 automatic failures and the other 18 passes were read but not rescored.
 - **The question writer's judgement is part of the ground truth.** Examples: H33 (car loan eligibility → transfer to Loans), H36 (premature FD closure → transfer) and H35 (insurance → General team). A different reasonable design could answer some of these from the KB instead.
+- **H41–H60 are not independent.** The team wrote them after the fixes, from the live-audit list. They guard against regressions; they do not measure generalisation.
 - **One run, single process, deterministic routing (no external model).** With `GROQ_API_KEY` set, model-assisted routing may change some results; that was not measured here.

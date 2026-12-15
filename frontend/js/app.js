@@ -141,6 +141,18 @@ function callDesk() {
     const p=document.createElement('p'), label=document.createElement('strong');
     p.className=who==='Caller'?'caller':who==='Assistant'?'assistant':'source';label.textContent=who==='Assistant'?'SwarSetu':ui().you; p.append(label,document.createTextNode(text));el('log').append(p);el('log').scrollTop=el('log').scrollHeight;
   }
+  // Warm handoff: show the caller what the human team will see. Text only (never innerHTML).
+  function handoffCard(packet,ref) {
+    const box=document.createElement('div');box.className='handoff';
+    const title=document.createElement('strong');title.textContent='Handoff to '+(packet.team||'our team')+(ref?' · '+ref:'');
+    const list=document.createElement('dl');
+    for(const [name,value] of [['Customer',packet.customer],['Verified',packet.verifiedBy||(packet.verified?'Yes':'No')],
+        ['Language',packet.language],['Intents',(packet.intents||[]).join(', ')],['Request',packet.request],['Summary',packet.summary]]){
+      if(!value)continue;
+      const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=name;dd.textContent=value;list.append(dt,dd);
+    }
+    box.append(title,list);el('log').append(box);el('log').scrollTop=el('log').scrollHeight;
+  }
   function say(text,endedAt) {
     line('Assistant',text);
     lastReply = {text, language:locale(),code:current()};
@@ -486,7 +498,7 @@ function callDesk() {
         el('replay').disabled=true;
         return;
       }
-      say(r.text,endedAt);if(r.source){
+      say(r.text,endedAt);if(r.handoff)handoffCard(r.handoff,r.case);if(r.source){
       const citation=document.createElement(r.url?'a':'span');
       if(r.url)citation.href=r.url;citation.textContent=r.source;citation.target='_blank';citation.rel='noopener noreferrer';
       const sourceLine=document.createElement('p');sourceLine.className='source';sourceLine.append(citation);el('log').append(sourceLine);

@@ -100,7 +100,7 @@ def verified_figures(text, record):
     for key in ("due","bill","maturity"):
         if record.get(key):
             allowed.add(str(record[key]))
-            for lang in ("en","hi"):
+            for lang in ("en","hi","mr"):
                 allowed.add(speak.day(record[key],lang))
     for value in sorted(allowed,key=len,reverse=True):
         text=re.sub(r"(?<![\d.])"+re.escape(value)+r"(?!\d|[.,]\d)", "", text)

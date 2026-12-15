@@ -17,6 +17,7 @@ import re
 import secrets
 import sqlite3
 import time
+import traceback
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer as BaseHTTPServer
 
@@ -350,6 +351,28 @@ def api(db, path, a):
     return dict(intent='clarify',text=pack['agentHelp'])
 
 
+def turn_fallback(handler, a, code):
+    """Spoken apology for a turn that failed after validation (storage, guardrail or code error)."""
+    try:
+        with closing(storage.connect(DB)) as db, db:
+            storage.begin_write(db)
+            owner=handler.owner(db)
+            row=db.execute("""SELECT c.id,c.lang FROM calls c JOIN chats h ON h.id=c.id
+                WHERE h.owner=? AND c.id=? AND c.live=1""",(owner,a.get('call'))).fetchone() if owner else None
+            if not row:
+                return None
+            cid,lang=row[0],row[1] if row[1] in LANGUAGES else 'en'
+            text=chats.TURN_FALLBACK.get(lang,chats.TURN_FALLBACK['en'])
+            chats.judge_bank.event(db,cid,'request failed','turn · '+str(code))
+            chats.policy.log(db,cid,'fallback','Guardrail','Turn failed · spoken fallback','',lang=lang)
+            chats.record(db,cid,'caller',str(a.get('text',''))[:1200] if not chats.looks_secret(str(a.get('text',''))) else '[sensitive utterance withheld]')
+            chats.record(db,cid,'assistant',text)
+            return dict(intent='fallback',text=text,lang=lang,fallback=True)
+    except storage.DATABASE_ERRORS:
+        # Storage itself is down: still answer, without a trail we cannot write.
+        return dict(intent='fallback',text=chats.TURN_FALLBACK['en'],fallback=True)
+
+
 def session_cookie(header):
     return next((p.strip().partition('=')[2] for p in header.split(';') if p.strip().startswith('sw_session=')), '')
 
@@ -611,6 +634,17 @@ class Handler(BaseHTTPRequestHandler):
             if callable(getattr(exc,'record',None)):
                 try:exc.record()  # e.g. a wrong wallet MPIN, counted after the rollback
                 except storage.DATABASE_ERRORS:pass
+        except Exception:
+            if self.path!='/api/turn':
+                raise
+            traceback.print_exc()
+            result,code=dict(error='Unexpected error'),500
+        if code>=400 and code!=403 and self.path=='/api/turn' and isinstance(a,dict):
+            # A caller always hears something: the failed turn is rolled back, then answered with a spoken
+            # fallback and logged for audit. Only an owned, live call gets one; anything else keeps its error.
+            fallback=turn_fallback(self,a,code)
+            if fallback:
+                return self.send(200,json.dumps(fallback).encode(),'application/json',cookie)
         if 400<=code<500 and self.path in ('/api/approve','/api/turn','/api/decline','/api/retry') and isinstance(a,dict):
             # Log an owned failure after rollback; never serialize caller input or credentials.
             try:

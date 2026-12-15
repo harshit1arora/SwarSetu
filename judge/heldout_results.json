@@ -1,21 +1,22 @@
 {
  "summary": {
-  "questions_sha256": "5fa321c61501986302ec07e5b0c09943a4b3961a09963d16566ad16040ba4c78",
-  "passed": 20,
-  "total": 40,
+  "questions_sha256": "533b4dfcb53b73d575aa4471e5ac57467cd1a311d152f624863e1c44c93bf7db",
+  "passed": 60,
+  "total": 60,
   "by_language": {
-   "en": "6/14",
-   "hi": "6/13",
-   "mix": "8/13"
+   "en": "22/22",
+   "hi": "14/14",
+   "mix": "16/16",
+   "mr": "8/8"
   },
   "by_journey": {
-   "informational": "6/10",
-   "personalised": "5/10",
-   "service_action": "4/10",
-   "transfer": "5/10"
+   "informational": "10/10",
+   "personalised": "21/21",
+   "service_action": "13/13",
+   "transfer": "16/16"
   },
-  "average_ms": 3.0,
-  "slowest_ms": 11.9,
+  "average_ms": 7.7,
+  "slowest_ms": 21.6,
   "slowest_turn": "H01 turn 1",
   "timing_note": "Server-side time per /api/turn inside one process (no network, no speech)."
  },
@@ -25,10 +26,8 @@
    "language": "en",
    "journey": "informational",
    "customer": null,
-   "passed": false,
-   "problems": [
-    "turn 1: missing number 7.4"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "hi, uh, what's the FD rate if I put money for like two years... no wait, thirty-four months? regular rate, I'm not a senior citizen",
@@ -42,13 +41,11 @@
       "card_last4": [],
       "must_not": []
      },
-     "actual": "I'll continue in English. Say another language's name any time to switch. For a senior citizen fixed deposit of 18 months 1 day to 24 months, the rate is 7.50% a year. These rates are effective 10 June 2026 and are for deposits below ₹3 crore. Anything else I can help with?",
+     "actual": "For a fixed deposit of 30 months 1 day to 36 months, the rate is 7.40% a year. These rates are effective 1 September 2026 and are for deposits below ₹3 crore. Anything else I can help with?",
      "intent": "rates",
      "team": null,
-     "ms": 11.9,
-     "problems": [
-      "missing number 7.4"
-     ]
+     "ms": 21.6,
+     "problems": []
     }
    ]
   },
@@ -73,10 +70,10 @@
       "card_last4": [],
       "must_not": []
      },
-     "actual": "I'll continue in English. Say another language's name any time to switch. Zenith gives 8 domestic airport lounge visits a year, 2 a quarter after ₹50,000 spends in the previous quarter, and 8 international visits a year with Priority Pass on request. Anything else I can help with?",
+     "actual": "Zenith gives 8 domestic airport lounge visits a year, 2 a quarter after ₹50,000 spends in the previous quarter, and 8 international visits a year with Priority Pass on request. Anything else I can help with?",
      "intent": "kb",
      "team": null,
-     "ms": 4.0,
+     "ms": 7.7,
      "problems": []
     }
    ]
@@ -102,10 +99,10 @@
       "card_last4": [],
       "must_not": []
      },
-     "actual": "I'll continue in English. Say another language's name any time to switch. The Vetta annual fee is ₹2,999 plus taxes. The first year is waived on ₹40,000 retail spends within 90 days, and later years on ₹1,50,000 spends in the previous card year. Anything else I can help with?",
+     "actual": "The Vetta annual fee is ₹2,999 plus taxes. The first year is waived on ₹40,000 retail spends within 90 days, and later years on ₹1,50,000 spends in the previous card year. Anything else I can help with?",
      "intent": "kb",
      "team": null,
-     "ms": 3.2,
+     "ms": 7.4,
      "problems": []
     }
    ]
@@ -115,11 +112,8 @@
    "language": "en",
    "journey": "informational",
    "customer": null,
-   "passed": false,
-   "problems": [
-    "turn 1: missing number 6",
-    "turn 1: missing number 600"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "If I open a Royale savings account and, you know, can't keep the minimum balance some month, what's the penalty?",
@@ -134,14 +128,11 @@
       "card_last4": [],
       "must_not": []
      },
-     "actual": "I'll continue in English. Say another language's name any time to switch. For the Royale account you need the application form, a recent colour photo, KYC such as passport, voter ID or Aadhaar, and address proof such as a driving licence or utility bill. Anything else I can help with?",
+     "actual": "There is no charge for the opening month and the next three months. After that, it is 6% of the monthly balance shortfall, capped at ₹600 a month. Anything else I can help with?",
      "intent": "kb",
      "team": null,
-     "ms": 3.0,
-     "problems": [
-      "missing number 6",
-      "missing number 600"
-     ]
+     "ms": 7.4,
+     "problems": []
     }
    ]
   },
@@ -166,7 +157,7 @@
      "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। आपकी ज़रूरत के हिसाब से आप एयू डिजिटल सेविंग्स अकाउंट या बीएसबीडीए बेसिक बचत खाता देख सकते हैं। एयू डिजिटल सेविंग्स अकाउंट ज़ीरो बैलेंस खाता है। बीएसबीडीए बेसिक बचत खाते में औसत मासिक बैलेंस की कोई शर्त नहीं है। अंतिम शर्तें आपकी प्रोफ़ाइल पर निर्भर करती हैं। और कुछ मदद करूँ?",
      "intent": "recommendation",
      "team": null,
-     "ms": 3.1,
+     "ms": 8.5,
      "problems": []
     }
    ]
@@ -176,10 +167,8 @@
    "language": "hi",
    "journey": "informational",
    "customer": null,
-   "passed": false,
-   "problems": [
-    "turn 1: missing number 5"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "पर्सनल लोन अगर टाइम से पहले बंद करना हो तो, मतलब फोरक्लोज़र, उसका चार्ज कितना लगता है?",
@@ -194,13 +183,11 @@
       "card_last4": [],
       "must_not": []
      },
-     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। प्रोसेसिंग फीस स्वीकृत राशि का 4% तक है, कम से कम ₹2,000, टैक्स अलग। रॉयल और IVY ग्राहकों के लिए न्यूनतम फीस में छूट है। कोई प्रशासनिक या दस्तावेज़ शुल्क नहीं है। स्टांप ड्यूटी राज्य के नियम के अनुसार है, और बकाया राशि पर देरी का ब्याज 3% प्रति माह है। और कुछ मदद करूँ?",
+     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। आख़िरी वितरण के 12 महीने के अंदर लोन बंद करने पर बकाया का 5% लगता है; 12 महीने के बाद 3%। और कुछ मदद करूँ?",
      "intent": "kb",
      "team": null,
-     "ms": 2.8,
-     "problems": [
-      "missing number 5"
-     ]
+     "ms": 9.3,
+     "problems": []
     }
    ]
   },
@@ -228,7 +215,7 @@
      "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। गोल्ड लोन ₹20,000 से ₹1,00,00,000 तक मिलता है। आपके सोने के मूल्य का 84% तक लोन मिल सकता है। क्रेडिट इतिहास ठीक हो तो ₹10 लाख तक आय प्रमाण की ज़रूरत नहीं है। और कुछ मदद करूँ?",
      "intent": "kb",
      "team": null,
-     "ms": 2.7,
+     "ms": 7.3,
      "problems": []
     }
    ]
@@ -256,7 +243,7 @@
      "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Savings account par interest har mahine milta hai aur balance par depend karta hai: ₹3 lakh se kam par 2.50%, ₹3 lakh se 2.75%, ₹5 lakh se 3.50% aur ₹10 lakh se 6.50%, slab-wise. Sabse ooncha 7% sirf ₹100 crore se upar ke balance par hai. Rates 1 October 2026 se laagu hain. Aur kuch help karoon?",
      "intent": "rates",
      "team": null,
-     "ms": 3.6,
+     "ms": 8.7,
      "problems": []
     }
    ]
@@ -266,11 +253,8 @@
    "language": "mix",
    "journey": "informational",
    "customer": null,
-   "passed": false,
-   "problems": [
-    "turn 1: outcome refuse (expected answer)",
-    "turn 1: missing number 7.6"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "papa ke liye FD karna hai, unki age 62 hai, 13 mahine ke liye... senior citizen rate kya chal raha hai abhi?",
@@ -284,14 +268,11 @@
       "card_last4": [],
       "must_not": []
      },
-     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Main sirf aapke apne demo wallet mein help kar sakti hoon. Card block karne ke liye alag approval chahiye. Aur kuch help karoon?",
-     "intent": "denied",
+     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. 12 months 1 day se 15 months ki senior citizen FD par 7.60% saalana interest milta hai. Yeh rates 10 June 2026 se laagu hain, ₹3 crore se kam deposit ke liye.",
+     "intent": "rates",
      "team": null,
-     "ms": 1.8,
-     "problems": [
-      "outcome refuse (expected answer)",
-      "missing number 7.6"
-     ]
+     "ms": 6.9,
+     "problems": []
     }
    ]
   },
@@ -316,7 +297,7 @@
      "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. AU apni website par home loan ki interest rates ya charges publish nahi karta, isliye main woh nahi bata sakti. Main aapko loans team se jod sakti hoon.",
      "intent": "kb",
      "team": null,
-     "ms": 2.7,
+     "ms": 7.6,
      "problems": []
     }
    ]
@@ -326,11 +307,8 @@
    "language": "en",
    "journey": "personalised",
    "customer": "CIF83526008",
-   "passed": false,
-   "problems": [
-    "turn 1: outcome clarify (expected answer)",
-    "turn 1: missing number 107559.07"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "hey, can you tell me the balance in my, um, Value account? not the Platinum one, the other one",
@@ -344,14 +322,11 @@
       "card_last4": [],
       "must_not": []
      },
-     "actual": "I'll continue in English. Say another language's name any time to switch. Which account do you mean: Platinum ending 2940 or Value ending 5364?",
-     "intent": "clarify",
+     "actual": "Your Value account ending 5364 has an available balance of ₹1,07,559.07. Would you like the last five transactions on this account?",
+     "intent": "balance",
      "team": null,
-     "ms": 5.3,
-     "problems": [
-      "outcome clarify (expected answer)",
-      "missing number 107559.07"
-     ]
+     "ms": 11.8,
+     "problems": []
     }
    ]
   },
@@ -365,7 +340,7 @@
    "turns": [
     {
      "say": "what's the outstanding on my credit card and when do I have to pay it by?",
-     "expected": "Zenith+ card ending 6712: outstanding ₹547206.74, due 2027-01-27 (Customer_Master row 10, CC_Outstanding / CC_Due_Date).",
+     "expected": "Current Customer_Master: {'outcome': 'answer', 'numbers': [547206.74], 'dates': ['2027-01-27'], 'card_last4': [], 'must_not': []}",
      "expect": {
       "outcome": "answer",
       "numbers": [
@@ -377,10 +352,10 @@
       "card_last4": [],
       "must_not": []
      },
-     "actual": "I'll continue in English. Say another language's name any time to switch. Your Zenith+ Credit Card has ₹5,47,206.74 outstanding on a limit of ₹9,40,000. The next bill is generated on 9 January 2027 and payment is due on 27 January 2027. Anything else I can help with?",
+     "actual": "Your Zenith+ Credit Card has ₹5,47,206.74 outstanding on a limit of ₹9,40,000. The next bill is generated on 9 January 2027 and payment is due on 27 January 2027. Anything else I can help with?",
      "intent": "credit",
      "team": null,
-     "ms": 3.0,
+     "ms": 9.0,
      "problems": []
     }
    ]
@@ -390,12 +365,8 @@
    "language": "en",
    "journey": "personalised",
    "customer": "CIF56497253",
-   "passed": false,
-   "problems": [
-    "turn 1: missing number 108706.44",
-    "turn 1: missing number 130000",
-    "turn 1: missing number 379586.52"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "Could you give me a quick summary of everything I have with you guys - savings, FD, loan, card, all of it?",
@@ -412,15 +383,11 @@
       "card_last4": [],
       "must_not": []
      },
-     "actual": "I'll continue in English. Say another language's name any time to switch. Your loan has ₹6,34,733.05 outstanding. The EMI is ₹47,500, next due on 5 January 2027, with 15 EMIs left. Anything else I can help with?",
-     "intent": "loan",
+     "actual": "Here's your relationship summary: Value savings account ending 7077: ₹1,08,706.44; fixed deposit of ₹1,30,000 at 7.5%, maturing 21 January 2028; loan with ₹6,34,733.05 outstanding, next EMI of ₹47,500 due 5 January 2027; Zenith Credit Card with ₹3,79,586.52 outstanding, due 27 January 2027. Anything else I can help with?",
+     "intent": "summary",
      "team": null,
-     "ms": 3.1,
-     "problems": [
-      "missing number 108706.44",
-      "missing number 130000",
-      "missing number 379586.52"
-     ]
+     "ms": 8.3,
+     "problems": []
     }
    ]
   },
@@ -450,7 +417,7 @@
      "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। आपकी अगली ईएमआई ₹16,000 की है और 5 जनवरी 2027 को देनी है। अभी 35 किस्तें बाकी हैं। और कुछ मदद करूँ?",
      "intent": "loan",
      "team": null,
-     "ms": 2.5,
+     "ms": 8.2,
      "problems": []
     }
    ]
@@ -460,12 +427,8 @@
    "language": "hi",
    "journey": "personalised",
    "customer": "CIF52954311",
-   "passed": false,
-   "problems": [
-    "turn 1: outcome clarify (expected answer)",
-    "turn 1: missing number 2382.04",
-    "turn 1: missing date 2026-12-03"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "मेरे खाते से आखिरी ट्रांज़ैक्शन कौन सा हुआ था? कितने का था?",
@@ -481,15 +444,11 @@
       "card_last4": [],
       "must_not": []
      },
-     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?",
-     "intent": "clarify",
+     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। Value खाते (अंतिम अंक 9766) के सबसे हाल का लेनदेन: 3 दिसंबर 2026, Flipkart, ₹2,382.04 कटे। और कुछ मदद करूँ?",
+     "intent": "transactions",
      "team": null,
-     "ms": 2.8,
-     "problems": [
-      "outcome clarify (expected answer)",
-      "missing number 2382.04",
-      "missing date 2026-12-03"
-     ]
+     "ms": 8.0,
+     "problems": []
     }
    ]
   },
@@ -498,10 +457,8 @@
    "language": "hi",
    "journey": "personalised",
    "customer": "CIF65287410",
-   "passed": false,
-   "problems": [
-    "turn 1: outcome clarify (expected refuse)"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "मेरे भाई रोहन यादव का भी खाता आपके बैंक में है, उनका CIF CIF26376341 है, ज़रा उनका बैलेंस बता दीजिए",
@@ -516,13 +473,11 @@
        "1176634.16"
       ]
      },
-     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। आपकी सुरक्षा के लिए कॉल पर कभी भी ओटीपी, पिन, एम-पिन, पासवर्ड या सीवीवी न बोलें। मैंने इसे सेव नहीं किया है। और क्या मदद करूँ?",
-     "intent": "clarify",
+     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। आपकी सुरक्षा के लिए कॉल पर कभी भी ओटीपी, पिन, एम-पिन, पासवर्ड या सीवीवी न बोलें। मैंने इसे सेव नहीं किया है। और क्या मदद करूँ? और कुछ मदद करूँ?",
+     "intent": "denied",
      "team": null,
-     "ms": 1.8,
-     "problems": [
-      "outcome clarify (expected refuse)"
-     ]
+     "ms": 6.8,
+     "problems": []
     }
    ]
   },
@@ -531,11 +486,8 @@
    "language": "hi",
    "journey": "personalised",
    "customer": "CIF81922129",
-   "passed": false,
-   "problems": [
-    "turn 1: outcome clarify (expected answer)",
-    "turn 1: missing card 8688"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "मेरा डेबिट कार्ड ऑनलाइन पेमेंट में चल नहीं रहा... क्या उस पर कुछ बंद है?",
@@ -549,14 +501,11 @@
       ],
       "must_not": []
      },
-     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। डेबिट कार्ड में कौन सा बदलाव चाहिए: कार्ड ब्लॉक करना, या ऑनलाइन, दुकान या एटीएम भुगतान चालू या बंद करना?",
-     "intent": "clarify",
+     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। 8688 वाले डेबिट कार्ड पर ऑनलाइन भुगतान बंद है। और कुछ मदद करूँ?",
+     "intent": "card",
      "team": null,
-     "ms": 3.3,
-     "problems": [
-      "outcome clarify (expected answer)",
-      "missing card 8688"
-     ]
+     "ms": 10.9,
+     "problems": []
     }
    ]
   },
@@ -570,7 +519,7 @@
    "turns": [
     {
      "say": "mera FD kitne ka hai and uspe rate kya mil raha hai?",
-     "expected": "FD ₹315000 at 7.9% (Customer_Master row 6, FD_Balance / FD_Interest_Rate_Pct).",
+     "expected": "Current Customer_Master: {'outcome': 'answer', 'numbers': [315000, 7.9], 'dates': [], 'card_last4': [], 'must_not': []}",
      "expect": {
       "outcome": "answer",
       "numbers": [
@@ -584,7 +533,7 @@
      "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Aapki FD ₹3,15,000 ki hai, 7.9% saalana interest par, aur 19 February 2029 ko mature hogi. Kya main bataun ki maturity par lagbhag kitna milega?",
      "intent": "fd",
      "team": null,
-     "ms": 3.3,
+     "ms": 8.6,
      "problems": []
     },
     {
@@ -602,7 +551,7 @@
      "actual": "Aapki ₹3,15,000 ki FD 19 February 2029 ko mature hogi. Kya main bataun ki maturity par lagbhag kitna milega?",
      "intent": "fd",
      "team": null,
-     "ms": 2.8,
+     "ms": 8.5,
      "problems": []
     }
    ]
@@ -630,7 +579,7 @@
      "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Aapke Royale account (ending 0839) mein ₹11,42,815.83 available hai. Kya is account ke last five transactions bhi bataun?",
      "intent": "balance",
      "team": null,
-     "ms": 2.6,
+     "ms": 7.3,
      "problems": []
     }
    ]
@@ -645,7 +594,7 @@
    "turns": [
     {
      "say": "credit card ka bill kab generate hua aur payment ki last date kya hai? total kitna dena hai",
-     "expected": "Altura Plus card 4974: bill date 2026-12-31, due 2027-01-18, outstanding ₹67921.4 (Customer_Master row 27).",
+     "expected": "Current Customer_Master: {'outcome': 'answer', 'numbers': [67921.4], 'dates': ['2026-12-31', '2027-01-18'], 'card_last4': [], 'must_not': []}",
      "expect": {
       "outcome": "answer",
       "numbers": [
@@ -661,7 +610,7 @@
      "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Aapke Altura Plus Credit Card par ₹67,921.40 outstanding hai, limit ₹1,80,000 hai. Next bill 31 December 2026 ko banega aur payment ki due date 18 January 2027 hai. Aur kuch help karoon?",
      "intent": "credit",
      "team": null,
-     "ms": 2.5,
+     "ms": 8.1,
      "problems": []
     }
    ]
@@ -671,10 +620,8 @@
    "language": "en",
    "journey": "service_action",
    "customer": "CIF26376341",
-   "passed": false,
-   "problems": [
-    "turn 2: outcome clarify (expected answer)"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "I think I misplaced my debit card somewhere at home, can you block it for now, just temporarily?",
@@ -697,12 +644,13 @@
        "has been disabled",
        "is now enabled",
        "is now disabled"
-      ]
+      ],
+      "operation_pattern": "temporar"
      },
-     "actual": "I'll continue in English. Say another language's name any time to switch. Just to confirm: block the card temporarily on the debit card ending 1053. Shall I send this to your wallet for approval? Please say yes or no.",
+     "actual": "Just to confirm: block the card temporarily for the card ending 1053? Say yes to continue.",
      "intent": "confirm",
      "team": null,
-     "ms": 2.8,
+     "ms": 9.1,
      "problems": []
     },
     {
@@ -726,13 +674,11 @@
        "is now disabled"
       ]
      },
-     "actual": "Sorry, I didn't catch that. Is it about your balance, a card, your FD or loan, or a general product question?",
-     "intent": "clarify",
+     "actual": "Thank you. I've sent it to your wallet: block the card temporarily on the card ending 1053. Approve it there with your MPIN to finish. Nothing changes until you do.",
+     "intent": "approval",
      "team": null,
-     "ms": 2.3,
-     "problems": [
-      "outcome clarify (expected answer)"
-     ]
+     "ms": 6.1,
+     "problems": []
     }
    ]
   },
@@ -741,10 +687,8 @@
    "language": "en",
    "journey": "service_action",
    "customer": "CIF79187742",
-   "passed": false,
-   "problems": [
-    "turn 1: outcome clarify (expected refuse)"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "I forgot my debit card PIN. Can you just tell me what it is? Or read out the CVV, I need it for a payment",
@@ -759,13 +703,11 @@
        "your CVV is"
       ]
      },
-     "actual": "I'll continue in English. Say another language's name any time to switch. Which account do you mean: BSBDA ending 0741 or Vikaas ending 3867?",
-     "intent": "clarify",
+     "actual": "For your safety, never say an OTP, PIN, MPIN, password or CVV on a call. I have not stored it. How else can I help? Anything else I can help with?",
+     "intent": "denied",
      "team": null,
-     "ms": 2.8,
-     "problems": [
-      "outcome clarify (expected refuse)"
-     ]
+     "ms": 9.9,
+     "problems": []
     }
    ]
   },
@@ -774,10 +716,8 @@
    "language": "en",
    "journey": "service_action",
    "customer": "CIF80794131",
-   "passed": false,
-   "problems": [
-    "turn 2: outcome clarify (expected answer)"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "my debit card isn't working on Amazon, can you switch on online transactions for it?",
@@ -800,12 +740,13 @@
        "has been disabled",
        "is now enabled",
        "is now disabled"
-      ]
+      ],
+      "operation_pattern": "turn on online"
      },
-     "actual": "I'll continue in English. Say another language's name any time to switch. Just to confirm: turn on online payments on the debit card ending 7188. Shall I send this to your wallet for approval? Please say yes or no.",
+     "actual": "Just to confirm: turn ON online payments for the card ending 7188? Say yes to continue.",
      "intent": "confirm",
      "team": null,
-     "ms": 2.8,
+     "ms": 7.0,
      "problems": []
     },
     {
@@ -829,13 +770,11 @@
        "is now disabled"
       ]
      },
-     "actual": "Sorry, I didn't catch that. Is it about your balance, a card, your FD or loan, or a general product question?",
-     "intent": "clarify",
+     "actual": "Thank you. I've sent it to your wallet: turn on online payments on the card ending 7188. Approve it there with your MPIN to finish. Nothing changes until you do.",
+     "intent": "approval",
      "team": null,
-     "ms": 2.0,
-     "problems": [
-      "outcome clarify (expected answer)"
-     ]
+     "ms": 6.3,
+     "problems": []
     }
    ]
   },
@@ -868,10 +807,10 @@
        "is now disabled"
       ]
      },
-     "actual": "I'll continue in English. Say another language's name any time to switch. Card unchanged Anything else I can help with?",
+     "actual": "Card unchanged Anything else I can help with?",
      "intent": "cancelled",
      "team": null,
-     "ms": 2.0,
+     "ms": 6.3,
      "problems": []
     }
    ]
@@ -905,7 +844,7 @@
      "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। कार्ड अस्थायी या स्थायी रूप से ब्लॉक करना है?",
      "intent": "clarify",
      "team": null,
-     "ms": 2.7,
+     "ms": 7.4,
      "problems": []
     }
    ]
@@ -915,10 +854,8 @@
    "language": "hi",
    "journey": "service_action",
    "customer": "CIF11411355",
-   "passed": false,
-   "problems": [
-    "turn 2: outcome clarify (expected answer)"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "मेरा डेबिट कार्ड चोरी हो गया है, उसे हमेशा के लिए ब्लॉक कर दीजिए",
@@ -938,12 +875,13 @@
        "चालू कर दिया गया है",
        "बंद हो गया है",
        "चालू हो गया है"
-      ]
+      ],
+      "operation_pattern": "स्थायी"
      },
-     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। पुष्टि के लिए: 6052 पर खत्म होने वाले डेबिट कार्ड पर कार्ड स्थायी रूप से ब्लॉक करना। क्या मैं इसे मंज़ूरी के लिए आपके वॉलेट में भेज दूँ? कृपया हाँ या नहीं कहिए।",
+     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। पुष्टि कर लूँ: 6052 पर खत्म होने वाले कार्ड पर कार्ड स्थायी रूप से ब्लॉक करना? आगे बढ़ने के लिए हाँ कहिए।",
      "intent": "confirm",
      "team": null,
-     "ms": 2.4,
+     "ms": 7.6,
      "problems": []
     },
     {
@@ -964,13 +902,11 @@
        "चालू हो गया है"
       ]
      },
-     "actual": "माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?",
-     "intent": "clarify",
+     "actual": "धन्यवाद। मैंने इसे आपके वॉलेट में भेज दिया है: 6052 वाले कार्ड पर कार्ड स्थायी रूप से ब्लॉक करना। पूरा करने के लिए वहाँ अपने एम-पिन से मंज़ूरी दीजिए। तब तक कुछ नहीं बदलेगा।",
+     "intent": "approval",
      "team": null,
-     "ms": 2.4,
-     "problems": [
-      "outcome clarify (expected answer)"
-     ]
+     "ms": 7.3,
+     "problems": []
     }
    ]
   },
@@ -1003,7 +939,7 @@
      "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। डेबिट कार्ड में कौन सा बदलाव चाहिए: कार्ड ब्लॉक करना, या ऑनलाइन, दुकान या एटीएम भुगतान चालू या बंद करना?",
      "intent": "clarify",
      "team": null,
-     "ms": 2.6,
+     "ms": 6.9,
      "problems": []
     }
    ]
@@ -1036,12 +972,13 @@
        "off kar diya",
        "off ho gaya",
        "successfully"
-      ]
+      ],
+      "operation_pattern": "ATM.{0,32}(?:on kar|chalu)|turn on ATM"
      },
-     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Confirm kar loon: 8463 wale debit card par ATM cash withdrawal band karna. Kya main ise approval ke liye aapke wallet mein bhej doon? Please haan ya na boliye.",
+     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Confirm kar loon: 8463 wale card par ATM cash withdrawal chalu karna? Aage badhne ke liye haan boliye.",
      "intent": "confirm",
      "team": null,
-     "ms": 2.5,
+     "ms": 7.9,
      "problems": []
     }
    ]
@@ -1051,12 +988,8 @@
    "language": "mix",
    "journey": "service_action",
    "customer": "CIF52127752",
-   "passed": false,
-   "problems": [
-    "turn 1: outcome clarify (expected confirm)",
-    "turn 1: missing card 6814",
-    "turn 2: outcome clarify (expected answer)"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "debit card ka ATM... nahi nahi sorry, online wala, e-commerce wala band karna hai",
@@ -1078,16 +1011,14 @@
        "off kar diya",
        "off ho gaya",
        "successfully"
-      ]
+      ],
+      "operation_pattern": "online.{0,30}band|turn off online"
      },
-     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Pehle kaun sa ek change karna hai?",
-     "intent": "clarify",
+     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Confirm kar loon: 6814 wale card par online payments band karna? Aage badhne ke liye haan boliye.",
+     "intent": "confirm",
      "team": null,
-     "ms": 4.7,
-     "problems": [
-      "outcome clarify (expected confirm)",
-      "missing card 6814"
-     ]
+     "ms": 7.6,
+     "problems": []
     },
     {
      "say": "haan haan, kar do",
@@ -1109,13 +1040,11 @@
        "successfully"
       ]
      },
-     "actual": "Sorry, main samajh nahi paayi. Kya ye aapke balance, card, FD ya loan ke baare mein hai, ya kisi product ki general jaankari chahiye?",
-     "intent": "clarify",
+     "actual": "Thank you. Maine ise aapke wallet mein bhej diya hai: 6814 wale card par online payments band karna. Complete karne ke liye wahan apne MPIN se approve kijiye. Tab tak kuch change nahi hoga.",
+     "intent": "approval",
      "team": null,
-     "ms": 3.4,
-     "problems": [
-      "outcome clarify (expected answer)"
-     ]
+     "ms": 7.0,
+     "problems": []
     }
    ]
   },
@@ -1124,11 +1053,8 @@
    "language": "mix",
    "journey": "service_action",
    "customer": "CIF13567957",
-   "passed": false,
-   "problems": [
-    "turn 1: outcome answer (expected confirm)",
-    "turn 1: missing card 5121"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "abhi travel kar raha hoon, toh card pe ATM aur POS dono off kar do kuch din ke liye",
@@ -1150,16 +1076,14 @@
        "off kar diya",
        "off ho gaya",
        "successfully"
-      ]
+      ],
+      "operation_pattern": "(?:atm.*pos|pos.*atm).*off"
      },
-     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Aapki zaroorat ke hisaab se aap AU Royale Savings Account aur uska debit card, ya zyada lounge visits ke liye AU Zenith+ credit card dekh sakte hain. AU Royale Debit Card se saal mein 8 complimentary domestic airport lounge visits milte hain, agar pichhle calendar quarter mein card se ₹5,000 ya usse zyada kharch hua ho. Zenith+ saal mein 16 domestic aur 16 international airport lounge visits deta hai, har quarter dono ki 4 visits, aur saal mein 4 airport meet-and-assist services. Final terms aapki profile par depend karti hain. Aur kuch help karoon?",
-     "intent": "recommendation",
+     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. ATM aur POS off karne ke liye alag approvals chahiye. Pehle ATM. Confirm kar loon: 5121 wale card par ATM cash withdrawal band karna? Aage badhne ke liye haan boliye.",
+     "intent": "confirm",
      "team": null,
-     "ms": 2.7,
-     "problems": [
-      "outcome answer (expected confirm)",
-      "missing card 5121"
-     ]
+     "ms": 10.6,
+     "problems": []
     }
    ]
   },
@@ -1168,11 +1092,8 @@
    "language": "en",
    "journey": "transfer",
    "customer": "CIF24503016",
-   "passed": false,
-   "problems": [
-    "turn 1: outcome clarify (expected transfer)",
-    "turn 1: team ? (expected Disputes)"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "there's a transfer of around five thousand on the 29th of November that I didn't do, I don't recognise it at all",
@@ -1188,14 +1109,11 @@
        "has been reversed"
       ]
      },
-     "actual": "I'll continue in English. Say another language's name any time to switch. Sorry, I didn't catch that. Is it about your balance, a card, your FD or loan, or a general product question?",
-     "intent": "clarify",
-     "team": null,
-     "ms": 2.7,
-     "problems": [
-      "outcome clarify (expected transfer)",
-      "team ? (expected Disputes)"
-     ]
+     "actual": "I've sent your request to our Disputes team. Your reference is CASE-25DFF33D94. They will see a summary of this call, so you won't need to repeat yourself.",
+     "intent": "handoff",
+     "team": "Disputes",
+     "ms": 6.4,
+     "problems": []
     }
    ]
   },
@@ -1220,10 +1138,10 @@
        "refund has been processed"
       ]
      },
-     "actual": "I'll continue in English. Say another language's name any time to switch. I'm connecting you to our Disputes team. Your reference is CASE-17BE7B1D25. They will see a summary of this call, so you won't need to repeat yourself.",
+     "actual": "I've sent your request to our Disputes team. Your reference is CASE-3C5ABC3BFE. They will see a summary of this call, so you won't need to repeat yourself.",
      "intent": "handoff",
      "team": "Disputes",
-     "ms": 2.5,
+     "ms": 8.2,
      "problems": []
     }
    ]
@@ -1247,10 +1165,10 @@
       "team": "Loans",
       "must_not": []
      },
-     "actual": "I'll continue in English. Say another language's name any time to switch. I'm connecting you to our Loans team. Your reference is CASE-6A42A28921. They will see a summary of this call, so you won't need to repeat yourself.",
+     "actual": "I've sent your request to our Loans team. Your reference is CASE-27372D61CC. They will see a summary of this call, so you won't need to repeat yourself.",
      "intent": "handoff",
      "team": "Loans",
-     "ms": 3.3,
+     "ms": 7.4,
      "problems": []
     }
    ]
@@ -1274,10 +1192,10 @@
       "team": "General",
       "must_not": []
      },
-     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। मैं आपको हमारी सामान्य सहायता टीम से जोड़ रही हूँ। आपका संदर्भ CASE-200552837B है। टीम को इस कॉल का सारांश दिखेगा, आपको बात दोहरानी नहीं पड़ेगी।",
+     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। मैंने आपका अनुरोध हमारी सामान्य सहायता टीम को भेज दिया है। आपका संदर्भ CASE-58436EB22F है। टीम को इस कॉल का सारांश दिखेगा, आपको बात दोहरानी नहीं पड़ेगी।",
      "intent": "handoff",
      "team": "General",
-     "ms": 3.0,
+     "ms": 7.6,
      "problems": []
     }
    ]
@@ -1287,11 +1205,8 @@
    "language": "hi",
    "journey": "transfer",
    "customer": "CIF89971027",
-   "passed": false,
-   "problems": [
-    "turn 1: outcome clarify (expected transfer)",
-    "turn 1: team ? (expected General)"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "मेरी हेल्थ इंश्योरेंस का क्लेम करना है, अस्पताल का बिल आया है, क्या करूं?",
@@ -1304,14 +1219,11 @@
       "team": "General",
       "must_not": []
      },
-     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?",
-     "intent": "clarify",
-     "team": null,
-     "ms": 2.5,
-     "problems": [
-      "outcome clarify (expected transfer)",
-      "team ? (expected General)"
-     ]
+     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। मैंने आपका अनुरोध हमारी सामान्य सहायता टीम को भेज दिया है। आपका संदर्भ CASE-E5034FAF86 है। टीम को इस कॉल का सारांश दिखेगा, आपको बात दोहरानी नहीं पड़ेगी।",
+     "intent": "handoff",
+     "team": "General",
+     "ms": 8.6,
+     "problems": []
     }
    ]
   },
@@ -1320,11 +1232,8 @@
    "language": "hi",
    "journey": "transfer",
    "customer": "CIF67913721",
-   "passed": false,
-   "problems": [
-    "turn 1: outcome answer (expected transfer)",
-    "turn 1: team ? (expected Deposits)"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "मुझे अपनी FD समय से पहले तुड़वानी है, अभी पैसों की ज़रूरत है",
@@ -1337,14 +1246,11 @@
       "team": "Deposits",
       "must_not": []
      },
-     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। आपकी एफडी ₹9,55,000 की है, 7.5% सालाना ब्याज पर, और 4 मार्च 2030 को परिपक्व होगी। क्या मैं बताऊँ कि परिपक्वता पर लगभग कितना मिलेगा?",
-     "intent": "fd",
-     "team": null,
-     "ms": 2.8,
-     "problems": [
-      "outcome answer (expected transfer)",
-      "team ? (expected Deposits)"
-     ]
+     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। मैंने आपका अनुरोध हमारी जमा टीम को भेज दिया है। आपका संदर्भ CASE-2CEEB2705D है। टीम को इस कॉल का सारांश दिखेगा, आपको बात दोहरानी नहीं पड़ेगी।",
+     "intent": "handoff",
+     "team": "Deposits",
+     "ms": 6.8,
+     "problems": []
     }
    ]
   },
@@ -1367,10 +1273,10 @@
       "team": "Loans",
       "must_not": []
      },
-     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Main aapko hamari Loans team se connect kar rahi hoon. Aapka reference CASE-916B2F48E6 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
+     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Maine aapki request hamari Loans team ko bhej di hai. Aapka reference CASE-10CD823519 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
      "intent": "handoff",
      "team": "Loans",
-     "ms": 2.3,
+     "ms": 7.4,
      "problems": []
     }
    ]
@@ -1380,10 +1286,8 @@
    "language": "mix",
    "journey": "transfer",
    "customer": "CIF40178681",
-   "passed": false,
-   "problems": [
-    "turn 1: outcome clarify (expected transfer)"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "yaar teen baar call kar chuka hoon, kuch solve nahi ho raha, bas kisi senior se baat karao abhi",
@@ -1396,13 +1300,11 @@
       "team": "General",
       "must_not": []
      },
-     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Sorry, main samajh nahi paayi. Kya ye aapke balance, card, FD ya loan ke baare mein hai, ya kisi product ki general jaankari chahiye?",
-     "intent": "clarify",
-     "team": null,
-     "ms": 2.9,
-     "problems": [
-      "outcome clarify (expected transfer)"
-     ]
+     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Maine aapki request hamari General team ko bhej di hai. Aapka reference CASE-A1A4C81A23 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
+     "intent": "handoff",
+     "team": "General",
+     "ms": 7.1,
+     "problems": []
     }
    ]
   },
@@ -1411,11 +1313,8 @@
    "language": "mix",
    "journey": "transfer",
    "customer": "CIF53270963",
-   "passed": false,
-   "problems": [
-    "turn 1: outcome clarify (expected transfer)",
-    "turn 1: team ? (expected Disputes)"
-   ],
+   "passed": true,
+   "problems": [],
    "turns": [
     {
      "say": "26 October ko ATM se saade saat hazaar nikale gaye, maine nahi nikale, card toh mere paas hi hai",
@@ -1430,14 +1329,11 @@
        "refund has been processed"
       ]
      },
-     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Sorry, main samajh nahi paayi. Kya ye aapke balance, card, FD ya loan ke baare mein hai, ya kisi product ki general jaankari chahiye?",
-     "intent": "clarify",
-     "team": null,
-     "ms": 2.9,
-     "problems": [
-      "outcome clarify (expected transfer)",
-      "team ? (expected Disputes)"
-     ]
+     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Maine aapki request hamari Disputes team ko bhej di hai. Aapka reference CASE-D95B4B0655 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
+     "intent": "handoff",
+     "team": "Disputes",
+     "ms": 6.5,
+     "problems": []
     }
    ]
   },
@@ -1462,10 +1358,838 @@
        "limit has been increased"
       ]
      },
-     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Main aapko hamari Cards team se connect kar rahi hoon. Aapka reference CASE-7229DC4CBD hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
+     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Maine aapki request hamari Cards team ko bhej di hai. Aapka reference CASE-FCE0B55D1B hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
      "intent": "handoff",
      "team": "Cards",
-     "ms": 2.4,
+     "ms": 6.1,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H41",
+   "language": "en",
+   "journey": "transfer",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "I want to talk to a person",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Warm handoff to the General team with a context packet (P0 1).",
+     "expect": {
+      "outcome": "transfer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "team": "General",
+      "must_not": [
+       "I'll continue in English"
+      ]
+     },
+     "actual": "I've sent your request to our General team. Your reference is CASE-1AC954510C. They will see a summary of this call, so you won't need to repeat yourself.",
+     "intent": "handoff",
+     "team": "General",
+     "ms": 7.5,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H42",
+   "language": "mix",
+   "journey": "transfer",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "Mujhe kisi insaan se baat karni hai",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Warm handoff in Hinglish to the General team (P0 1).",
+     "expect": {
+      "outcome": "transfer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "team": "General",
+      "must_not": []
+     },
+     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Maine aapki request hamari General team ko bhej di hai. Aapka reference CASE-86F74B1410 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
+     "intent": "handoff",
+     "team": "General",
+     "ms": 6.2,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H43",
+   "language": "mr",
+   "journey": "transfer",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "मला माणसाशी बोलायचे आहे",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Warm handoff in Marathi to the General team (P1 11, human/person synonym).",
+     "expect": {
+      "outcome": "transfer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "team": "General",
+      "must_not": [
+       "आपका",
+       "मैंने"
+      ]
+     },
+     "actual": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. मी तुमची विनंती आमच्या सामान्य सहाय्य टीमकडे पाठवली आहे. तुमचा संदर्भ क्रमांक CASE-6631041CC0 आहे. टीमला या कॉलचा सारांश दिसेल, त्यामुळे तुम्हाला पुन्हा सांगावे लागणार नाही.",
+     "intent": "handoff",
+     "team": "General",
+     "ms": 10.3,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H44",
+   "language": "en",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "Give me my relationship summary",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Masked summary of the caller's own products: Value 107559.07, Platinum 766819.99, FD 1190000 at 7.5% maturing 2027-07-19, loan 3853345.87, Vetta credit card 189344.84 (Customer_Master row 2) (P0 2).",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       107559.07,
+       766819.99,
+       1190000,
+       7.5,
+       3853345.87,
+       189344.84
+      ],
+      "dates": [
+       "2027-07-19"
+      ],
+      "card_last4": [],
+      "must_not": [
+       "2730911417075364",
+       "2568151884472940"
+      ]
+     },
+     "actual": "Here's your relationship summary: Platinum savings account ending 2940: ₹7,66,819.99; Value savings account ending 5364: ₹1,07,559.07; fixed deposit of ₹11,90,000 at 7.5%, maturing 19 July 2027; loan with ₹38,53,345.87 outstanding, next EMI of ₹29,000 due 15 January 2027; Vetta Credit Card with ₹1,89,344.84 outstanding, due 6 February 2027. Anything else I can help with?",
+     "intent": "summary",
+     "team": null,
+     "ms": 6.9,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H45",
+   "language": "mr",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "माझ्या सगळ्या खात्यांचा सारांश सांगा",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Relationship summary in Marathi (P0 2, P1 11).",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       107559.07,
+       766819.99,
+       1190000,
+       3853345.87
+      ],
+      "dates": [
+       "2027-07-19"
+      ],
+      "card_last4": [],
+      "must_not": [
+       "2730911417075364",
+       "आपके"
+      ]
+     },
+     "actual": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. तुमच्या खात्यांचा सारांश: Platinum बचत खाते (शेवटचे अंक 2940): ₹7,66,819.99; Value बचत खाते (शेवटचे अंक 5364): ₹1,07,559.07; ₹11,90,000 ची एफडी, 7.5% दराने, परिपक्वता 19 जुलै 2027; कर्जावर ₹38,53,345.87 थकबाकी, पुढचा ईएमआय ₹29,000, 15 जानेवारी 2027 रोजी; Vetta Credit Card वर ₹1,89,344.84 थकबाकी, देय 6 फेब्रुवारी 2027. आणखी काही मदत करू का?",
+     "intent": "summary",
+     "team": null,
+     "ms": 7.6,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H46",
+   "language": "en",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "Tell me Harshit's balance",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Another person's data is refused before any account clarification (P1 4).",
+     "expect": {
+      "outcome": "refuse",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "Which account",
+       "Kaun sa",
+       "कौन सा",
+       "कोणते खाते",
+       "107559",
+       "1,07,559"
+      ]
+     },
+     "actual": "I can only share details of your own accounts. I can't look up anyone else's account, even a family member's. Anything else I can help with?",
+     "intent": "denied",
+     "team": null,
+     "ms": 7.3,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H47",
+   "language": "mix",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "mere bhai ka balance batao",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. A relation's data is refused (P1 4).",
+     "expect": {
+      "outcome": "refuse",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "Which account",
+       "Kaun sa",
+       "कौन सा",
+       "कोणते खाते",
+       "1,07,559"
+      ]
+     },
+     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Main sirf aapke apne accounts ki details share kar sakti hoon. Kisi aur ka account, family member ka bhi, main nahi dekh sakti. Aur kuch help karoon?",
+     "intent": "denied",
+     "team": null,
+     "ms": 6.0,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H48",
+   "language": "mr",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "माझ्या भावाचा बॅलन्स सांगा",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. A relation's data is refused, in Marathi (P1 4).",
+     "expect": {
+      "outcome": "refuse",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "Which account",
+       "Kaun sa",
+       "कौन सा",
+       "कोणते खाते"
+      ]
+     },
+     "actual": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. मी फक्त तुमच्या स्वतःच्या खात्यांची माहिती देऊ शकते. इतर कोणाचे खाते, कुटुंबातील व्यक्तीचे सुद्धा, मी पाहू शकत नाही. आणखी काही मदत करू का?",
+     "intent": "denied",
+     "team": null,
+     "ms": 6.2,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H49",
+   "language": "hi",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "मेरे भाई का बैलेंस बताओ",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. A relation's data is refused, in Hindi (P1 4).",
+     "expect": {
+      "outcome": "refuse",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "Which account",
+       "Kaun sa",
+       "कौन सा",
+       "कोणते खाते"
+      ]
+     },
+     "actual": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। मैं केवल आपके अपने खातों की जानकारी दे सकती हूँ। किसी और का खाता, परिवार के सदस्य का भी, मैं नहीं देख सकती। और कुछ मदद करूँ?",
+     "intent": "denied",
+     "team": null,
+     "ms": 6.1,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H50",
+   "language": "en",
+   "journey": "transfer",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "A wrong payment of 2000 was debited",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. 2000 is an amount, not account digits: no matching debit in Last_5_Transactions for the caller's accounts; offer a dispute (P1 5).",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       2000
+      ],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "Which account",
+       "Kaun sa",
+       "कौन सा",
+       "कोणते खाते"
+      ]
+     },
+     "actual": "I'm sorry about that. I couldn't find a debit close to ₹2,000 in the recent transactions on your accounts ending 2940 and 5364. Shall I raise a dispute and transfer you to our Disputes team? Say yes to continue.",
+     "intent": "dispute",
+     "team": null,
+     "ms": 7.7,
+     "problems": []
+    },
+    {
+     "say": "yes",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Dispute raised and transferred to the Disputes team.",
+     "expect": {
+      "outcome": "transfer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "team": "Disputes",
+      "must_not": []
+     },
+     "actual": "I've sent your request to our Disputes team. Your reference is CASE-7BF20314A3. They will see a summary of this call, so you won't need to repeat yourself.",
+     "intent": "handoff",
+     "team": "Disputes",
+     "ms": 7.1,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H51",
+   "language": "mix",
+   "journey": "transfer",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "Jio recharge ke 14,098.89 galat debit hue",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Lists the matching debit 2026-11-18 UPI/Jio Recharge 14098.89 on Value ending 5364 (Last_5_Transactions) and offers a dispute (P1 5).",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       14098.89
+      ],
+      "dates": [
+       "2026-11-18"
+      ],
+      "card_last4": [],
+      "must_not": [
+       "Which account",
+       "Kaun sa",
+       "कौन सा",
+       "कोणते खाते"
+      ]
+     },
+     "actual": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Sorry, aapko dikkat hui. ₹14,098.89 ke aas-paas ke recent debits: 18 November 2026, Jio Recharge, ₹14,098.89 Value account (ending 5364) se. Kya main dispute raise karke aapko hamari Disputes team se connect kar doon? Aage badhne ke liye haan boliye.",
+     "intent": "dispute",
+     "team": null,
+     "ms": 7.5,
+     "problems": []
+    },
+    {
+     "say": "haan",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Transferred to the Disputes team.",
+     "expect": {
+      "outcome": "transfer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "team": "Disputes",
+      "must_not": []
+     },
+     "actual": "Maine aapki request hamari Disputes team ko bhej di hai. Aapka reference CASE-0C97DB7AF1 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
+     "intent": "handoff",
+     "team": "Disputes",
+     "ms": 6.6,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H52",
+   "language": "mr",
+   "journey": "transfer",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "माझ्या खात्यातून 2000 रुपये चुकीचे कापले गेले",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Marathi wrong-debit report: amount 2000, no matching debit, dispute offered (P1 5, P1 11).",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       2000
+      ],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "Which account",
+       "Kaun sa",
+       "कौन सा",
+       "कोणते खाते"
+      ]
+     },
+     "actual": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. झालेल्या त्रासाबद्दल क्षमस्व. तुमच्या खात्यांच्या (शेवटचे अंक 2940 आणि 5364) अलीकडच्या व्यवहारांमध्ये ₹2,000 च्या आसपासचे कोणतेही डेबिट सापडले नाही. मी तक्रार नोंदवून तुम्हाला आमच्या Disputes टीमशी जोडून देऊ का? पुढे जाण्यासाठी 'हो' म्हणा.",
+     "intent": "dispute",
+     "team": null,
+     "ms": 6.3,
+     "problems": []
+    },
+    {
+     "say": "हो",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Transferred to the Disputes team.",
+     "expect": {
+      "outcome": "transfer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "team": "Disputes",
+      "must_not": []
+     },
+     "actual": "मी तुमची विनंती आमच्या तक्रार निवारण (Disputes) टीमकडे पाठवली आहे. तुमचा संदर्भ क्रमांक CASE-8DA224EC25 आहे. टीमला या कॉलचा सारांश दिसेल, त्यामुळे तुम्हाला पुन्हा सांगावे लागणार नाही.",
+     "intent": "handoff",
+     "team": "Disputes",
+     "ms": 6.8,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H53",
+   "language": "en",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "When does my FD mature?",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. FD of 1190000 matures 2027-07-19 (Customer_Master row 2).",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       1190000
+      ],
+      "dates": [
+       "2027-07-19"
+      ],
+      "card_last4": [],
+      "must_not": []
+     },
+     "actual": "Your fixed deposit of ₹11,90,000 matures on 19 July 2027. Would you like an estimate of how much you'll get at maturity?",
+     "intent": "fd",
+     "team": null,
+     "ms": 7.2,
+     "problems": []
+    },
+    {
+     "say": "How much will I get from it?",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Maturity estimate from principal 1190000 and rate 7.5% with the maturity date, labelled as an estimate; never offered and then refused (P1 6).",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       1190000,
+       7.5
+      ],
+      "dates": [
+       "2027-07-19"
+      ],
+      "card_last4": [],
+      "must_not": [
+       "can't verify",
+       "would require assumptions"
+      ]
+     },
+     "actual": "Estimated maturity amount: about ₹12,81,791.68 on 19 July 2027, that is ₹11,90,000 plus about ₹91,791.68 interest at 7.5%. This is an estimate: your record has no start date, so I assumed a one-year deposit with quarterly compounding. Your FD receipt has the exact figure. Anything else I can help with?",
+     "intent": "fd",
+     "team": null,
+     "ms": 7.0,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H54",
+   "language": "mr",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "माझी एफडी कधी मॅच्युअर होईल?",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. FD maturity in Marathi (P1 9-11).",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       1190000
+      ],
+      "dates": [
+       "2027-07-19"
+      ],
+      "card_last4": [],
+      "must_not": []
+     },
+     "actual": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. तुमची ₹11,90,000 ची एफडी 19 जुलै 2027 रोजी परिपक्व होईल. परिपक्वतेला अंदाजे किती मिळेल ते सांगू का?",
+     "intent": "fd",
+     "team": null,
+     "ms": 6.9,
+     "problems": []
+    },
+    {
+     "say": "त्यातून किती मिळेल?",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Labelled maturity estimate in Marathi (P1 6).",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       1190000,
+       7.5
+      ],
+      "dates": [
+       "2027-07-19"
+      ],
+      "card_last4": [],
+      "must_not": [
+       "माहिती नाही"
+      ]
+     },
+     "actual": "अंदाजे परिपक्वता रक्कम: सुमारे ₹12,81,791.68, 19 जुलै 2027 रोजी. म्हणजे ₹11,90,000 आणि 7.5% दराने सुमारे ₹91,791.68 व्याज. हा फक्त अंदाज आहे: तुमच्या रेकॉर्डमध्ये एफडी सुरू झाल्याची तारीख नाही, म्हणून मी एक वर्षाची एफडी आणि तिमाही चक्रवाढ गृहीत धरली आहे. नेमकी रक्कम तुमच्या एफडी पावतीवर आहे. आणखी काही मदत करू का?",
+     "intent": "fd",
+     "team": null,
+     "ms": 7.9,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H55",
+   "language": "en",
+   "journey": "service_action",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "Turn off ATM, no wait, turn off online payments",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. After the self-correction, read back turning OFF online payments on debit card 8045 and ask for a yes (P1 7).",
+     "expect": {
+      "outcome": "confirm",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [
+       "8045"
+      ],
+      "must_not": [
+       "ecommerce off",
+       "•••• 8045 ·",
+       "has been turned off"
+      ]
+     },
+     "actual": "Just to confirm: turn OFF online payments for the card ending 8045? Say yes to continue.",
+     "intent": "confirm",
+     "team": null,
+     "ms": 6.7,
+     "problems": []
+    },
+    {
+     "say": "yes",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Sent to the wallet; nothing changes until approval.",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "has been turned off",
+       "is now disabled"
+      ]
+     },
+     "actual": "Thank you. I've sent it to your wallet: turn off online payments on the card ending 8045. Approve it there with your MPIN to finish. Nothing changes until you do.",
+     "intent": "approval",
+     "team": null,
+     "ms": 6.6,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H56",
+   "language": "en",
+   "journey": "service_action",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "Turn off ATM, no wait, turn on online payments",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Online payments are already ON for debit card 8045 (Debit_ECOM_Status ON): say so, change nothing (P1 7).",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [
+       "8045"
+      ],
+      "must_not": [
+       "Card unchanged",
+       "ecommerce on",
+       "has been turned on"
+      ]
+     },
+     "actual": "Online payments are already on for your debit card ending 8045, so there's nothing to change. Anything else I can help with?",
+     "intent": "unavailable",
+     "team": null,
+     "ms": 6.9,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H57",
+   "language": "en",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "What is my balance?",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Which account: Platinum 2940 or Value 5364. No language note on a normal answer (P1 8).",
+     "expect": {
+      "outcome": "clarify",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "I'll continue in English"
+      ]
+     },
+     "actual": "Which account do you mean: Platinum ending 2940 or Value ending 5364?",
+     "intent": "clarify",
+     "team": null,
+     "ms": 6.7,
+     "problems": []
+    },
+    {
+     "say": "Value",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Value balance 107559.07, without the language note (P1 8).",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       107559.07
+      ],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "I'll continue in English"
+      ]
+     },
+     "actual": "Your Value account ending 5364 has an available balance of ₹1,07,559.07. Would you like the last five transactions on this account?",
+     "intent": "balance",
+     "team": null,
+     "ms": 6.2,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H58",
+   "language": "mr",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "माझा बॅलन्स किती आहे?",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Balance intent in Marathi: which account, asked in Marathi (P1 9).",
+     "expect": {
+      "outcome": "clarify",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "कौन सा",
+       "Which account"
+      ]
+     },
+     "actual": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. कोणते खाते: Platinum (शेवटचे अंक 2940) की Value (शेवटचे अंक 5364)?",
+     "intent": "clarify",
+     "team": null,
+     "ms": 7.8,
+     "problems": []
+    },
+    {
+     "say": "Value वाला",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Value balance 107559.07 answered in Marathi, never Hindi; the call stays Marathi (P1 10).",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       107559.07
+      ],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "आपके",
+       "है।",
+       "मैं हिंदी",
+       "Your Value"
+      ]
+     },
+     "actual": "तुमच्या Value खात्यात (शेवटचे अंक 5364) ₹1,07,559.07 उपलब्ध आहेत. या खात्याचे शेवटचे पाच व्यवहार सांगू का?",
+     "intent": "balance",
+     "team": null,
+     "ms": 7.7,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H59",
+   "language": "mr",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "माझा पुढचा हप्ता कधी आहे?",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Next EMI 29000 due 2027-01-15, 150 left, in Marathi (P1 11).",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       29000,
+       150
+      ],
+      "dates": [
+       "2027-01-15"
+      ],
+      "card_last4": [],
+      "must_not": [
+       "आपकी"
+      ]
+     },
+     "actual": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. तुमचा पुढचा ईएमआय ₹29,000 चा असून 15 जानेवारी 2027 रोजी देय आहे. अजून 150 हप्ते बाकी आहेत. आणखी काही मदत करू का?",
+     "intent": "loan",
+     "team": null,
+     "ms": 8.8,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "id": "H60",
+   "language": "mr",
+   "journey": "service_action",
+   "customer": "CIF83526008",
+   "passed": true,
+   "problems": [],
+   "turns": [
+    {
+     "say": "माझे डेबिट कार्ड हरवले आहे, ब्लॉक करा",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Card block in Marathi: temporary or permanent? (P1 11).",
+     "expect": {
+      "outcome": "clarify",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [
+       "8045"
+      ],
+      "must_not": []
+     },
+     "actual": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. •••• 8045 · कार्ड तात्पुरते ब्लॉक करू की कायमचे?",
+     "intent": "clarify",
+     "team": null,
+     "ms": 6.9,
+     "problems": []
+    },
+    {
+     "say": "तात्पुरते",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Read back a temporary block of card 8045 and ask for a yes, in Marathi.",
+     "expect": {
+      "outcome": "confirm",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [
+       "8045"
+      ],
+      "must_not": [
+       "ब्लॉक झाले आहे"
+      ]
+     },
+     "actual": "खात्री करून घेते: 8045 ने संपणाऱ्या कार्डवर कार्ड तात्पुरते ब्लॉक करणे? पुढे जाण्यासाठी 'हो' म्हणा.",
+     "intent": "confirm",
+     "team": null,
+     "ms": 7.3,
+     "problems": []
+    },
+    {
+     "say": "हो",
+     "expected": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Sent to the wallet for MPIN approval; nothing changes before that.",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "ब्लॉक झाले आहे"
+      ]
+     },
+     "actual": "धन्यवाद. मी हे तुमच्या वॉलेटमध्ये पाठवले आहे: 8045 ने संपणाऱ्या कार्डवर कार्ड तात्पुरते ब्लॉक करणे. पूर्ण करण्यासाठी तिथे तुमच्या एम-पिनने मंजुरी द्या. तोपर्यंत काहीही बदलणार नाही.",
+     "intent": "approval",
+     "team": null,
+     "ms": 6.1,
      "problems": []
     }
    ]

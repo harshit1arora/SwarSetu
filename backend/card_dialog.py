@@ -100,12 +100,16 @@ def route(db,cid,owner,lang,t,account,previous,operation,context,pack):
     context(key,topic,operation)
     if not operation:
         question={"en":"Should I block it temporarily or permanently?", "hi":"कार्ड कुछ समय के लिए ब्लॉक करूँ या हमेशा के लिए?",
-                  "mix":"Card temporary block karun ya permanent?"}.get(lang,a+" / "+b+"?")
+                  "mix":"Card temporary block karun ya permanent?", "mr":"कार्ड तात्पुरते ब्लॉक करू की कायमचे?"}.get(lang,a+" / "+b+"?")
         return answer("•••• "+last+" · "+question)
     if state=="permanent" or state==operation.split()[0]:
         context(None,None)
         return answer(ui["blocked"]+" · •••• "+last,"card")
     context(key,"confirm",operation)
+    from backend import judge_bank
+    spoken=judge_bank.confirmation(operation,last,lang)
+    if spoken:
+        return answer(spoken,"confirm")
     prompt={"en":"Send this request to your wallet for approval? Say yes or no.",
             "hi":"क्या अनुरोध मंज़ूरी के लिए वॉलेट में भेजूँ? हाँ या नहीं कहिए।",
             "mix":"Wallet mein approval ke liye bhejun? Haan ya na boliye."}.get(lang,ui["review"]+"?")
