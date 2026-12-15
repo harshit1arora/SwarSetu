@@ -21,7 +21,7 @@ SCRIPTS = (
 BENGALI = re.compile(r"[ঀ-৿]")
 ASSAMESE = re.compile(r"[ৰৱ]|আপোনা|মোৰ|কিমান|নেকি")
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")
-MARATHI = re.compile(r"आहे|आहेत|माझ[ाीे]|मला|काय |किती|नाही|करा\b|सांग|तुमच")
+MARATHI = re.compile(r"आहे|आहेत|माझ[ाीे]|माझ्या|मला|काय |किती|नाही|करा\b|सांग|तुमच|कापल|झाल[ेा]|गेले|बोलायच|पाहिजे|हवे|कधी|खात्या|चुकीच|व्यवहार|हप्ता|भावाच|बॅलन्स")
 LATIN_WORD = re.compile(r"[a-z]+(?:'[a-z]+)?")
 # Roman-script Hindi words. Two of them (or one with no English function words) mark Hinglish.
 HINGLISH = set("""mera meri mere mujhe mujhko hai hain kya kitna kitni kitne kab kaise kyun batao bataiye bata
@@ -87,13 +87,32 @@ def resolve(db, key, text, current, languages):
     found = detect(text)
     if fixed or not found or found not in languages:
         return lang, None
+    if confirmed and found != lang and not clear_switch(text, found, lang):
+        # Sticky: a short or mixed turn ("Value वाला" in a Marathi call) keeps the call's language.
+        return lang, None
     note = None
-    if not confirmed:
-        db.execute("UPDATE lang_state SET lang=?,confirmed=1,updated=? WHERE key=?", (found, time.time(), key))
+    if found != lang:
+        # The language note is spoken once, only when the language actually changes (never on normal answers).
         note = confirmation(found)
-    elif found != lang:
-        db.execute("UPDATE lang_state SET lang=?,updated=? WHERE key=?", (found, time.time(), key))
+    db.execute("UPDATE lang_state SET lang=?,confirmed=1,updated=? WHERE key=?", (found, time.time(), key))
     return found, note
+
+
+HINDI_ONLY = re.compile(r"है|हैं|मेरा|मेरी|मेरे|मुझे|क्या|चाहिए|बताइए|बताओ|कीजिए|दीजिए|नहीं है|कितना|\b(?:hai|hain|mera|meri|mujhe|kya|chahiye|batao|bataiye)\b")
+
+
+def clear_switch(text, found, current):
+    """Switch an established call language only when the caller clearly speaks another one."""
+    t = conversation.normalize(text or "")
+    words = len(t.split())
+    devanagari = {"hi", "mr"}
+    if current == "mr" and found in ("hi", "mix"):
+        return words >= 3 and bool(HINDI_ONLY.search(t))
+    if found in ("en", "mix") and current in ("en", "mix"):
+        return words >= 3
+    if (found in devanagari) != (current in devanagari) and found in ("en", "mix", "hi", "mr") and current in ("en", "mix", "hi", "mr"):
+        return words >= 3
+    return True
 
 
 def fix(db, key, lang):
@@ -106,4 +125,5 @@ def confirmation(lang):
         "en": "I'll continue in English. Say another language's name any time to switch.",
         "hi": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए।",
         "mix": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye.",
+        "mr": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा.",
     }.get(lang)

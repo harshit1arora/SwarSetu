@@ -57,10 +57,27 @@ def connect(path):
 
 
 class Row(dict):
+    """A Postgres row that behaves like sqlite3.Row: index or name lookup, and iteration over VALUES.
+
+    dict iteration yields keys, so `for topic, value in rows` or `(name,) = row` silently unpacked column
+    names on Postgres ("topic", "value") while SQLite gave the data. dict(row), row.keys(), row.get() and
+    json.dumps(row) are unchanged.
+    """
     def __getitem__(self, key):
         if isinstance(key, int):
             return tuple(self.values())[key]
         return super().__getitem__(key)
+
+    def __iter__(self):
+        return iter(tuple(self.values()))
+
+
+def placeholders(sql, params):
+    """SQLite '?' placeholders to psycopg '%s'. With parameters, psycopg reads every '%' as a placeholder,
+    so a literal % (LIKE 'clarify%') must be doubled; without parameters the query is sent as written."""
+    if not params:
+        return sql, None
+    return sql.replace("%", "%%").replace("?", "%s"), params
 
 
 class Postgres:
@@ -69,11 +86,11 @@ class Postgres:
         self.connection = self.pool.getconn()
 
     def execute(self, sql, params=()):
-        return self.connection.execute(sql.replace("?", "%s"), params or None)
+        return self.connection.execute(*placeholders(sql, params))
 
     def executemany(self, sql, params):
         with self.connection.cursor() as cursor:
-            cursor.executemany(sql.replace("?", "%s"), params)
+            cursor.executemany(placeholders(sql, True)[0], params)
 
     def executescript(self, script):
         schema = script.replace(" BLOB", " BYTEA").replace(" REAL", " DOUBLE PRECISION")

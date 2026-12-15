@@ -536,3 +536,4 @@ body.workspace .account-inner .sample-customers h2{font-family:inherit;letter-sp
 .sample-list button{text-align:left;width:100%}
 .sample-done p{margin:.2rem 0 .8rem}
 .sample-done a{display:inline-block;padding:.55rem 1rem;border-radius:999px;background:#b5541f;color:#fff;font-weight:600;text-decoration:none}
+#log .handoff{border:1px solid var(--line,#d3dbd3);border-left:4px solid var(--plum,#743a82);border-radius:12px;background:white;padding:10px 14px;margin:0 0 12px;max-width:90%}#log .handoff dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:6px 0 0}#log .handoff dt{font-size:12px;color:#66576e}#log .handoff dd{font:14px/1.4 inherit;margin:0;overflow-wrap:anywhere}[data-theme=dark] #log .handoff{background:#29232f;color:var(--ink)}[data-theme=dark] #log .handoff dt{color:#dbc7e5}

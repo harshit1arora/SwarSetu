@@ -1,5 +1,5 @@
 """Account-owned, append-only chat transcripts for the local sandbox."""
-from backend import relay, meaning, conversation, slots, customers, judge_bank, step_up, policy, language
+from backend import relay, meaning, conversation, slots, customers, judge_bank, step_up, policy, language, caller_scope
 import re
 import time
 import hashlib
@@ -31,6 +31,18 @@ SECRET_WARNING={
     'mix':"Aapki safety ke liye call par kabhi OTP, PIN, MPIN, password ya CVV mat boliye. Maine ise save nahi kiya hai. Aur kya madad karoon?",
 }
 UNRESOLVED=('clarify','not_in_kb','unavailable')
+SECRET=re.compile(r'(?:o[. -]?t[. -]?p|ओटीपी|पिन|ઓટીપી|ওটিপি|ఓటీపీ|ಒಟಿಪಿ|ਓਟੀਪੀ|ഒടിപി|ஓடிபி|ଓଟିପି|cvv|mpin|password|pin)[^\d]{0,12}(?:\d[ .-]?){3,}|(?<!\d)(?:\d[ -]?){6,}|(?:otp|cvv|mpin|pin|password|पासवर्ड|ओटीपी|पिन)\s*(?:(?:is|hai|है|हैं|[:=])\s*\S+|\d{3,})',re.I)
+# Spoken when a turn fails after validation (storage, code or guardrail error). Never an empty reply.
+TURN_FALLBACK={
+    'en':"Sorry, something went wrong on my side and I couldn't complete that. Please say it again, or say 'talk to a person' and I'll connect you to our team.",
+    'hi':"माफ़ कीजिए, मेरी तरफ़ से कुछ गड़बड़ हुई और मैं यह पूरा नहीं कर पाई। कृपया दोबारा बोलिए, या 'किसी व्यक्ति से बात करनी है' कहिए, मैं आपको हमारी टीम से जोड़ दूँगी।",
+    'mix':"Sorry, meri taraf se kuch gadbad ho gayi aur main ye complete nahi kar paayi. Please dobara boliye, ya 'kisi insaan se baat karni hai' boliye, main aapko team se connect kar doongi.",
+    'mr':"माफ करा, माझ्याकडून काहीतरी चूक झाली आणि मी हे पूर्ण करू शकले नाही. कृपया पुन्हा सांगा, किंवा 'माणसाशी बोलायचे आहे' म्हणा, मी तुम्हाला आमच्या टीमशी जोडून देईन.",
+}
+
+
+def looks_secret(text):
+    return text=="[sensitive utterance withheld]" or bool(SECRET.search(conversation.normalize(text)))
 
 def record(db,chat,role,text,source=None,url=None):
     db.execute('INSERT INTO messages(chat,role,body,source,url,created) VALUES(?,?,?,?,?,?)',
@@ -173,11 +185,14 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         db.execute("UPDATE calls SET lang=? WHERE id=? AND lang<>?",(lang,cid,lang))
         data=dict(data,lang=lang)
         normalized=conversation.normalize(text)
-        secret=re.search(r'(?:o[. -]?t[. -]?p|ओटीपी|पिन|ઓટીપી|ওটিপি|ఓటీపీ|ಒಟಿಪಿ|ਓਟੀਪੀ|ഒടിപി|ஓடிபி|ଓଟିପି|cvv|mpin|password|pin)[^\d]{0,12}(?:\d[ .-]?){3,}|(?<!\d)(?:\d[ -]?){6,}|(?:otp|cvv|mpin|pin|password|पासवर्ड|ओटीपी|पिन)\s*(?:(?:is|hai|है|हैं|[:=])\s*\S+|\d{3,})',normalized,re.I)
+        secret=SECRET.search(normalized)
         if secret or text=="[sensitive utterance withheld]":
             data=dict(data,text='[sensitive utterance withheld]')
             # Never keep what was said. Warn the caller instead of silently moving on.
             result=dict(intent='denied' if re.search(r'cif|भाई|someone else',normalized) else 'clarify',text=SECRET_WARNING.get(lang,languages[lang]['agentHelp']),_guard='Sensitive input withheld')
+        elif caller_scope.third_party(normalized):
+            # Someone else's data: refuse before any account lookup or "which account?" question.
+            result=dict(intent='denied',text=caller_scope.refusal(lang,languages))
         elif judge and meaning.dispute(text.casefold()):
             # Reports with "without permission" can only create a case, never authorise a tool.
             result=judge_bank.handle(db,cid,owner,lang,text,languages,dispute_only=True)
@@ -192,14 +207,16 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             result=dict(intent="close",text=conversation.FAREWELL[lang],end=True)
         elif requested:
             switched={"en":"Sure, I'll continue in English. How can I help?","hi":"जी, अब मैं हिंदी में बात करूँगी। बताइए, क्या मदद करूँ?",
-                      "mix":"Theek hai, ab main Hinglish mein baat karungi. Bataiye, kya madad karoon?"}.get(lang)
+                      "mix":"Theek hai, ab main Hinglish mein baat karungi. Bataiye, kya madad karoon?",
+                      "mr":"ठीक आहे, आता मी मराठीत बोलेन. सांगा, काय मदत करू?"}.get(lang)
             result=dict(intent="language",lang=lang,text=switched or languages[lang]["name"]+" · "+languages[lang]["agentHelp"])
         elif judge and slots.OTHER.search(normalized) and not policy.denied(normalized) and re.search(r"senior citizen|वरिष्ठ नागरिक",normalized) and re.search(r"fd|fixed deposit|एफडी",normalized) and re.search(r"rate|ब्याज",normalized):
             # Public rates only. No customer query or fallback to an account lookup.
             from backend import kb
             result=kb.lookup(text,lang) or dict(intent="unavailable",text=languages[lang]["agentHelp"])
         elif policy.denied(normalized) or slots.OTHER.search(normalized):
-            result=dict(intent="denied",text=languages[lang]["tools"]["denied"])
+            text_out=languages[lang]["tools"]["denied"] if policy.denied(normalized) else caller_scope.refusal(lang,languages)
+            result=dict(intent="denied",text=text_out)
         elif slots.unsupported(normalized):
             result=dict(intent="clarify",text=languages[lang]["agentHelp"])
         elif judge:

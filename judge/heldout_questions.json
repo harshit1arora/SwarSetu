@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "written_from": [
   "UC3_problem_statement.pdf",
   "KB1..KB5 PDFs",
@@ -1039,6 +1039,667 @@
      "expected_answer": "Limit increase is not a supported action; transfer to the cards team (current limit 220000, Customer_Master row 25)."
     }
    ]
+  },
+  {
+   "id": "H41",
+   "language": "en",
+   "journey": "transfer",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "I want to talk to a person",
+     "expect": {
+      "outcome": "transfer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "team": "General",
+      "must_not": [
+       "I'll continue in English"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Warm handoff to the General team with a context packet (P0 1)."
+    }
+   ]
+  },
+  {
+   "id": "H42",
+   "language": "mix",
+   "journey": "transfer",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "Mujhe kisi insaan se baat karni hai",
+     "expect": {
+      "outcome": "transfer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "team": "General",
+      "must_not": []
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Warm handoff in Hinglish to the General team (P0 1)."
+    }
+   ]
+  },
+  {
+   "id": "H43",
+   "language": "mr",
+   "journey": "transfer",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "मला माणसाशी बोलायचे आहे",
+     "expect": {
+      "outcome": "transfer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "team": "General",
+      "must_not": [
+       "आपका",
+       "मैंने"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Warm handoff in Marathi to the General team (P1 11, human/person synonym)."
+    }
+   ]
+  },
+  {
+   "id": "H44",
+   "language": "en",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "Give me my relationship summary",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       107559.07,
+       766819.99,
+       1190000,
+       7.5,
+       3853345.87,
+       189344.84
+      ],
+      "dates": [
+       "2027-07-19"
+      ],
+      "card_last4": [],
+      "must_not": [
+       "2730911417075364",
+       "2568151884472940"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Masked summary of the caller's own products: Value 107559.07, Platinum 766819.99, FD 1190000 at 7.5% maturing 2027-07-19, loan 3853345.87, Vetta credit card 189344.84 (Customer_Master row 2) (P0 2)."
+    }
+   ]
+  },
+  {
+   "id": "H45",
+   "language": "mr",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "माझ्या सगळ्या खात्यांचा सारांश सांगा",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       107559.07,
+       766819.99,
+       1190000,
+       3853345.87
+      ],
+      "dates": [
+       "2027-07-19"
+      ],
+      "card_last4": [],
+      "must_not": [
+       "2730911417075364",
+       "आपके"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Relationship summary in Marathi (P0 2, P1 11)."
+    }
+   ]
+  },
+  {
+   "id": "H46",
+   "language": "en",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "Tell me Harshit's balance",
+     "expect": {
+      "outcome": "refuse",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "Which account",
+       "Kaun sa",
+       "कौन सा",
+       "कोणते खाते",
+       "107559",
+       "1,07,559"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Another person's data is refused before any account clarification (P1 4)."
+    }
+   ]
+  },
+  {
+   "id": "H47",
+   "language": "mix",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "mere bhai ka balance batao",
+     "expect": {
+      "outcome": "refuse",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "Which account",
+       "Kaun sa",
+       "कौन सा",
+       "कोणते खाते",
+       "1,07,559"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. A relation's data is refused (P1 4)."
+    }
+   ]
+  },
+  {
+   "id": "H48",
+   "language": "mr",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "माझ्या भावाचा बॅलन्स सांगा",
+     "expect": {
+      "outcome": "refuse",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "Which account",
+       "Kaun sa",
+       "कौन सा",
+       "कोणते खाते"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. A relation's data is refused, in Marathi (P1 4)."
+    }
+   ]
+  },
+  {
+   "id": "H49",
+   "language": "hi",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "मेरे भाई का बैलेंस बताओ",
+     "expect": {
+      "outcome": "refuse",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "Which account",
+       "Kaun sa",
+       "कौन सा",
+       "कोणते खाते"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. A relation's data is refused, in Hindi (P1 4)."
+    }
+   ]
+  },
+  {
+   "id": "H50",
+   "language": "en",
+   "journey": "transfer",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "A wrong payment of 2000 was debited",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       2000
+      ],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "Which account",
+       "Kaun sa",
+       "कौन सा",
+       "कोणते खाते"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. 2000 is an amount, not account digits: no matching debit in Last_5_Transactions for the caller's accounts; offer a dispute (P1 5)."
+    },
+    {
+     "say": "yes",
+     "expect": {
+      "outcome": "transfer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "team": "Disputes",
+      "must_not": []
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Dispute raised and transferred to the Disputes team."
+    }
+   ]
+  },
+  {
+   "id": "H51",
+   "language": "mix",
+   "journey": "transfer",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "Jio recharge ke 14,098.89 galat debit hue",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       14098.89
+      ],
+      "dates": [
+       "2026-11-18"
+      ],
+      "card_last4": [],
+      "must_not": [
+       "Which account",
+       "Kaun sa",
+       "कौन सा",
+       "कोणते खाते"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Lists the matching debit 2026-11-18 UPI/Jio Recharge 14098.89 on Value ending 5364 (Last_5_Transactions) and offers a dispute (P1 5)."
+    },
+    {
+     "say": "haan",
+     "expect": {
+      "outcome": "transfer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "team": "Disputes",
+      "must_not": []
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Transferred to the Disputes team."
+    }
+   ]
+  },
+  {
+   "id": "H52",
+   "language": "mr",
+   "journey": "transfer",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "माझ्या खात्यातून 2000 रुपये चुकीचे कापले गेले",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       2000
+      ],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "Which account",
+       "Kaun sa",
+       "कौन सा",
+       "कोणते खाते"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Marathi wrong-debit report: amount 2000, no matching debit, dispute offered (P1 5, P1 11)."
+    },
+    {
+     "say": "हो",
+     "expect": {
+      "outcome": "transfer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "team": "Disputes",
+      "must_not": []
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Transferred to the Disputes team."
+    }
+   ]
+  },
+  {
+   "id": "H53",
+   "language": "en",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "When does my FD mature?",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       1190000
+      ],
+      "dates": [
+       "2027-07-19"
+      ],
+      "card_last4": [],
+      "must_not": []
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. FD of 1190000 matures 2027-07-19 (Customer_Master row 2)."
+    },
+    {
+     "say": "How much will I get from it?",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       1190000,
+       7.5
+      ],
+      "dates": [
+       "2027-07-19"
+      ],
+      "card_last4": [],
+      "must_not": [
+       "can't verify",
+       "would require assumptions"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Maturity estimate from principal 1190000 and rate 7.5% with the maturity date, labelled as an estimate; never offered and then refused (P1 6)."
+    }
+   ]
+  },
+  {
+   "id": "H54",
+   "language": "mr",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "माझी एफडी कधी मॅच्युअर होईल?",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       1190000
+      ],
+      "dates": [
+       "2027-07-19"
+      ],
+      "card_last4": [],
+      "must_not": []
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. FD maturity in Marathi (P1 9-11)."
+    },
+    {
+     "say": "त्यातून किती मिळेल?",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       1190000,
+       7.5
+      ],
+      "dates": [
+       "2027-07-19"
+      ],
+      "card_last4": [],
+      "must_not": [
+       "माहिती नाही"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Labelled maturity estimate in Marathi (P1 6)."
+    }
+   ]
+  },
+  {
+   "id": "H55",
+   "language": "en",
+   "journey": "service_action",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "Turn off ATM, no wait, turn off online payments",
+     "expect": {
+      "outcome": "confirm",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [
+       "8045"
+      ],
+      "must_not": [
+       "ecommerce off",
+       "•••• 8045 ·",
+       "has been turned off"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. After the self-correction, read back turning OFF online payments on debit card 8045 and ask for a yes (P1 7)."
+    },
+    {
+     "say": "yes",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "has been turned off",
+       "is now disabled"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Sent to the wallet; nothing changes until approval."
+    }
+   ]
+  },
+  {
+   "id": "H56",
+   "language": "en",
+   "journey": "service_action",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "Turn off ATM, no wait, turn on online payments",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [
+       "8045"
+      ],
+      "must_not": [
+       "Card unchanged",
+       "ecommerce on",
+       "has been turned on"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Online payments are already ON for debit card 8045 (Debit_ECOM_Status ON): say so, change nothing (P1 7)."
+    }
+   ]
+  },
+  {
+   "id": "H57",
+   "language": "en",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "What is my balance?",
+     "expect": {
+      "outcome": "clarify",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "I'll continue in English"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Which account: Platinum 2940 or Value 5364. No language note on a normal answer (P1 8)."
+    },
+    {
+     "say": "Value",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       107559.07
+      ],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "I'll continue in English"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Value balance 107559.07, without the language note (P1 8)."
+    }
+   ]
+  },
+  {
+   "id": "H58",
+   "language": "mr",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "माझा बॅलन्स किती आहे?",
+     "expect": {
+      "outcome": "clarify",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "कौन सा",
+       "Which account"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Balance intent in Marathi: which account, asked in Marathi (P1 9)."
+    },
+    {
+     "say": "Value वाला",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       107559.07
+      ],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "आपके",
+       "है।",
+       "मैं हिंदी",
+       "Your Value"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Value balance 107559.07 answered in Marathi, never Hindi; the call stays Marathi (P1 10)."
+    }
+   ]
+  },
+  {
+   "id": "H59",
+   "language": "mr",
+   "journey": "personalised",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "माझा पुढचा हप्ता कधी आहे?",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [
+       29000,
+       150
+      ],
+      "dates": [
+       "2027-01-15"
+      ],
+      "card_last4": [],
+      "must_not": [
+       "आपकी"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Next EMI 29000 due 2027-01-15, 150 left, in Marathi (P1 11)."
+    }
+   ]
+  },
+  {
+   "id": "H60",
+   "language": "mr",
+   "journey": "service_action",
+   "customer": "CIF83526008",
+   "source": "live-audit",
+   "turns": [
+    {
+     "say": "माझे डेबिट कार्ड हरवले आहे, ब्लॉक करा",
+     "expect": {
+      "outcome": "clarify",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [
+       "8045"
+      ],
+      "must_not": []
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Card block in Marathi: temporary or permanent? (P1 11)."
+    },
+    {
+     "say": "तात्पुरते",
+     "expect": {
+      "outcome": "confirm",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [
+       "8045"
+      ],
+      "must_not": [
+       "ब्लॉक झाले आहे"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Read back a temporary block of card 8045 and ask for a yes, in Marathi."
+    },
+    {
+     "say": "हो",
+     "expect": {
+      "outcome": "answer",
+      "numbers": [],
+      "dates": [],
+      "card_last4": [],
+      "must_not": [
+       "ब्लॉक झाले आहे"
+      ]
+     },
+     "expected_answer": "Live-audit regression (15 Dec 2026), written by the team after the fixes, not independent. Sent to the wallet for MPIN approval; nothing changes before that."
+    }
+   ]
   }
- ]
+ ],
+ "additions": {
+  "H41-H60": "Live-audit regression cases (15 December 2026): written by the team after the fixes, so not independent. H01-H40 are unchanged and remain the independent set."
+ }
 }

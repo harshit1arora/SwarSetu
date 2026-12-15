@@ -32,17 +32,22 @@ class ConversationQuality(unittest.TestCase):
         self.assertIn("Anything else", listed["text"])
         self.assertEqual(self.turn(cid, "no")["intent"], "close")
 
-    def test_fd_payout_does_not_assume_term(self):
-        for lang, ask, follow, label in (("mix", "Meri FD kab mature hogi", "usse kitna milega", "estimate"),
-                                         ("hi", "मेरी एफडी कब मैच्योर होगी?", "उससे कितना मिलेगा", "अनुमान"),
-                                         ("en", "When does my FD mature?", "how much will I get", "estimate")):
+    def test_fd_payout_is_a_labelled_estimate(self):
+        # Live audit: the agent offered an estimate and then refused it. "How much will I get?" now gets the
+        # estimate from the record (principal, rate, maturity date), labelled as one, with its assumption stated.
+        for lang, ask, follow, label, assumption in (
+                ("mix", "Meri FD kab mature hogi", "usse kitna milega", "estimate", "one-year"),
+                ("hi", "मेरी एफडी कब मैच्योर होगी?", "उससे कितना मिलेगा", "अनुमान", "एक साल"),
+                ("en", "When does my FD mature?", "how much will I get", "estimate", "one-year")):
             cid = self.api("start", lang=lang)["call"]
             self.turn(cid, ask)
             out = self.turn(cid, follow)
             self.assertEqual(out["intent"], "fd")
             self.assertIn(label, out["text"])
-            self.assertNotIn("₹21,332.03",out["text"])
-            self.assertIn("₹20,000",out["text"])
+            self.assertIn(assumption, out["text"])
+            self.assertIn("₹21,332.03", out["text"])   # ₹20,000 at 6.5% for one year, quarterly compounding
+            self.assertIn("₹20,000", out["text"])
+            self.assertNotRegex(out["text"], r"can't verify|would require assumptions")
 
     def test_two_failed_clarifications_offer_a_transfer(self):
         cid = self.api("start", lang="en")["call"]

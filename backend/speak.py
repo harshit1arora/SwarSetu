@@ -10,6 +10,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 MONTHS = {
     "en": "January February March April May June July August September October November December".split(),
     "hi": "जनवरी फ़रवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर".split(),
+    "mr": "जानेवारी फेब्रुवारी मार्च एप्रिल मे जून जुलै ऑगस्ट सप्टेंबर ऑक्टोबर नोव्हेंबर डिसेंबर".split(),
 }
 
 
@@ -40,12 +41,12 @@ def rupees(value):
 
 
 def day(value, lang="en", year=True):
-    """18 January 2027 (English and Hinglish) or 18 जनवरी 2027 (Hindi)."""
+    """18 January 2027 (English and Hinglish), 18 जनवरी 2027 (Hindi) or 18 जानेवारी 2027 (Marathi)."""
     try:
         d = value if isinstance(value, date) else date.fromisoformat(str(value)[:10])
     except ValueError:
         return str(value)
-    month = MONTHS["hi" if lang == "hi" else "en"][d.month - 1]
+    month = MONTHS[lang if lang in ("hi", "mr") else "en"][d.month - 1]
     return f"{d.day} {month} {d.year}" if year else f"{d.day} {month}"
 
 
@@ -70,8 +71,10 @@ def ending(identifier):
     return str(identifier)[-4:]
 
 
-def say3(lang, en, hi, mix):
-    """Pick the reply for English, Hindi (Devanagari) or Hinglish (Roman script)."""
+def say3(lang, en, hi, mix, mr=None):
+    """Pick the reply for English, Hindi (Devanagari), Hinglish (Roman script) or Marathi when given."""
+    if lang == "mr" and mr:
+        return mr
     return {"hi": hi, "mix": mix}.get(lang, en)
 
 

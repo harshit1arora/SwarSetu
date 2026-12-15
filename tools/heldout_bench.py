@@ -1,7 +1,7 @@
 """Run the frozen held-out benchmark (judge/heldout_questions.json) against the call desk.
 
-The questions were written by a separate agent that read only the problem statement, the KB PDFs and the
-stand-in workbook. This runner loads the stand-in workbook into a temporary database, signs in a test
+H01-H40 were written by a separate agent that read only the problem statement, the KB PDFs and the
+stand-in workbook. H41-H60 are the team's live-audit regression cases (15 December 2026), not independent. This runner loads the stand-in workbook into a temporary database, signs in a test
 user paired to each item's customer, plays each turn through /api/start and /api/turn (language
 auto-detect on, exactly like the desk's default) and checks the reply against the item's expectations.
 
@@ -33,6 +33,7 @@ BASE = dict(base_url="http://127.0.0.1:5000", headers={"Origin": "http://127.0.0
 MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
              "November", "December"]
 MONTHS_HI = ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"]
+MONTHS_MR = ["जानेवारी", "फेब्रुवारी", "मार्च", "एप्रिल", "मे", "जून", "जुलै", "ऑगस्ट", "सप्टेंबर", "ऑक्टोबर", "नोव्हेंबर", "डिसेंबर"]
 OUTCOMES = {  # agent intent -> benchmark outcome
     "clarify": "clarify", "confirm": "confirm", "handoff": "transfer", "denied": "refuse", "refused": "refuse",
     "fraud_warning": "refuse",
@@ -65,7 +66,8 @@ def date_forms(iso):
     d = date.fromisoformat(iso)
     forms = {iso, f"{d.day} {MONTHS_EN[d.month - 1]} {d.year}", f"{d.day} {MONTHS_EN[d.month - 1][:3]} {d.year}",
              f"{d.day} {MONTHS_HI[d.month - 1]} {d.year}", f"{d.day:02d}/{d.month:02d}/{d.year}",
-             f"{d.day:02d}-{d.month:02d}-{d.year}", f"{d.day} {MONTHS_HI[d.month - 1].replace('़', '')} {d.year}"}
+             f"{d.day:02d}-{d.month:02d}-{d.year}", f"{d.day} {MONTHS_HI[d.month - 1].replace('़', '')} {d.year}",
+             f"{d.day} {MONTHS_MR[d.month - 1]} {d.year}"}
     return forms
 
 

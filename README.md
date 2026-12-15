@@ -156,7 +156,7 @@ Run the regression suite with **python -m unittest discover -s tests -t .** (tes
 | Correct outcomes across 13 languages, five prompts each | 29/65 | 62/65 | 65/65 |
 | English product reference or clarification | 1/28 | 27/28 | 28/28 |
 
-Retests reused the same prompts. For an independent check, see the [held-out benchmark](judge/heldout-benchmark.md). It has 40 questions written by a separate agent from only the brief, the KB PDFs and the stand-in workbook, frozen before running, and scored **20/40 automatically (19/40 after manual review)**. Rerun it with `python tools/heldout_bench.py`.
+Retests reused the same prompts. For an independent check, see the [held-out benchmark](judge/heldout-benchmark.md). It has 40 questions written by a separate agent from only the brief, the KB PDFs and the stand-in workbook, frozen before running, which scored **20/40 automatically (19/40 after manual review)** on their first run and 40/40 now. Twenty team-written live-audit regression cases (H41–H60, including 8 in Marathi) were added on 15 December 2026; all 60 pass. Rerun it with `python tools/heldout_bench.py`.
 
 These checks include safe refusals and cover selected fields and references. They cannot establish general accuracy, speech quality or zero hallucinations.
 
