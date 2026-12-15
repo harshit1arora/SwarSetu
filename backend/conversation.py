@@ -25,6 +25,11 @@ def normalize(text):
 
 def switch(text):
     text=normalize(text).strip(" .!?।")
+    # A greeting before the request ("नमस्ते, मुझे हिंदी में बात करनी है") does not hide it.
+    text=re.sub(r"^(?:hi|hello|namaste|namaskar|नमस्ते|नमस्कार|हैलो)[,.!। ]+","",text)
+    text=re.sub(r"^(?:mujhe|मुझे|मला|i want to|i'd like to) (.+?) (?:mein|में|मध्ये|in) (?:baat karni hai|बात करनी है|बात करना है|बोलायचे आहे|talk|speak)$",r"\1",text)
+    text=re.sub(r"^(?:i want to|i'd like to|i would like to|can we|let's|please) (?:talk|speak|continue|chat) in (.+)$",r"\1",text)
+    text=re.sub(r"^(?:मला )?(\S+?)(?:त| मध्ये) (?:बोलायचे|बोलायचं|बोला) (?:आहे|ना)?$",r"\1",text)  # "मला मराठीत बोलायचे आहे"
     for code,(aliases,*_) in COPY.items():
         if re.fullmatch(r"(?:(?:please )?(?:switch to|speak|continue in|speak in|reply in|answer in|अब) )?(?:"+normalize(aliases)+r")(?: ?(?:please|mein bolo|me baat karo|में बोलिए|में बोलो|में बात करें|માં બોલો|त बोला|பேசுங்கள்|లో మాట్లాడండి|ದಲ್ಲಿ ಮಾತನಾಡಿ|സംസാരിക്കൂ|য় বলুন| ਵਿੱਚ ਬੋਲੋ|ত কওক|ରେ କୁହନ୍ତୁ))?",text):
             return code

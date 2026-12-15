@@ -49,12 +49,17 @@ class ConversationQuality(unittest.TestCase):
             self.assertIn("₹20,000", out["text"])
             self.assertNotRegex(out["text"], r"can't verify|would require assumptions")
 
-    def test_two_failed_clarifications_offer_a_transfer(self):
+    def test_two_failed_turns_in_a_row_transfer_with_context(self):
+        # Brief Task 6: low confidence or repeated failure -> transfer. Two failed turns in a row now transfer
+        # directly (with the context packet) instead of offering a transfer and waiting for a third turn.
         cid = self.api("start", lang="en")["call"]
-        self.assertNotIn("connect you", self.turn(cid, "blah blah purple")["text"])
+        first = self.turn(cid, "blah blah purple")
+        self.assertEqual(first["intent"], "clarify")
+        self.assertNotIn("connect you", first["text"])
         second = self.turn(cid, "what about the thing")
-        self.assertIn("connect you", second["text"])
-        self.assertEqual(self.turn(cid, "yes")["intent"], "handoff")
+        self.assertEqual(second["intent"], "handoff")
+        self.assertEqual(second["handoff"]["reason"], "repeated clarifications")
+        self.assertIn("I'm sorry this has been difficult", second["text"])
 
     def test_already_off_and_ambiguous_never_create_requests(self):
         for request in ("block online payments on my digital card",

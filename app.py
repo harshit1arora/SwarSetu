@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from flask import Flask, Response, request
 import os
 from dotenv import load_dotenv
+import server
 from server import Handler, init, ROOT
 from backend import mobile_auth
 from backend import registration
@@ -25,9 +26,31 @@ from backend import hindi_asr
 hindi_asr.install(app)
 
 
+_ANCHORS = {}
+
+
+def sqlite_anchor():
+    """Under `flask run` on local SQLite, keep one connection open to the database, as server.py's HTTP server does.
+
+    Without it every request closes the last connection to the WAL database, which makes SQLite checkpoint and fsync
+    on each turn (about half of a local turn's time). Requests are already serialised for SQLite (storage._writer).
+    Not used on Vercel, with DATABASE_URL (Postgres) or outside `flask run` (tests keep their own temporary databases).
+    """
+    if os.getenv("DATABASE_URL") or os.getenv("VERCEL") or os.getenv("FLASK_RUN_FROM_CLI") != "true":
+        return None
+    import sqlite3
+    path = str(server.DB)
+    if path not in _ANCHORS:
+        anchor = sqlite3.connect(path, check_same_thread=False)
+        anchor.row_factory = sqlite3.Row
+        anchor.execute("PRAGMA synchronous=NORMAL")
+        _ANCHORS[path] = anchor
+    return _ANCHORS[path]
+
+
 class RequestAdapter(Handler):
     def __init__(self):
-        self.server = SimpleNamespace(server_port=int(request.environ.get('SERVER_PORT',5000)))
+        self.server = SimpleNamespace(server_port=int(request.environ.get('SERVER_PORT',5000)), anchor=sqlite_anchor())
         self.path = request.path
         self.headers = Message()
         for key, value in request.headers:

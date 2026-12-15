@@ -45,6 +45,7 @@ class ThreadingHTTPServer(BaseHTTPServer):
         if not os.getenv("DATABASE_URL"):
             self.anchor = sqlite3.connect(DB, check_same_thread=False)
             self.anchor.row_factory = sqlite3.Row
+            self.anchor.execute("PRAGMA synchronous=NORMAL")  # WAL mode: see storage.connect
             self.anchor.execute("SELECT count(*) FROM sqlite_master").fetchone()
 
     def server_close(self):

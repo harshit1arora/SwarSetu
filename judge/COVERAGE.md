@@ -1,5 +1,91 @@
 # Challenge coverage
 
+## UC3 brief, bullet by bullet (16 December 2026)
+
+Every bullet of Tasks 1–6 and every step of the minimum MVP journey, with the code that implements it and the tests that check it.
+
+**Status key**
+- **Covered:** an automated test checks the behaviour; all tests pass (`python -m unittest discover -s tests -t .`).
+- **Partial:** part of the bullet needs live audio, a carrier, keys or deployment, so a local test cannot check it.
+
+**Languages.** Unless a row says otherwise, the conversation behaviours are tested in English, Hindi, Hinglish and Marathi. The main suites for that are `tests/test_brief_sweep.py` and `tests/test_live_audit.py`.
+
+### Task 1: real-time voice pipeline
+
+| Bullet | Code | Tests | Status |
+|---|---|---|---|
+| Accept an inbound call and establish the caller's language | `inbound.py` (signed webhook), `language.py` (detection, sticky language, note only on a switch), `conversation.switch` ("नमस्ते, मुझे हिंदी में बात करनी है") | `test_inbound`, `test_voice_providers`, `test_language`, `test_live_audit` (language note, sticky Marathi), `test_brief_sweep` (greeting + language request) | Covered for text and the simulated webhook. A real carrier call is not tested. |
+| Speech to text in English, Hindi, Hinglish and code-mixed speech, with accents and noise | `cloud_speech.py`, `hindi_asr.py` (Groq Whisper or local Vosk), `cloud-voice.js` | `test_voice_providers`, `test_local_speech` (mocked providers) | **Partial.** No recogniser could run in the review environment (no keys; model download blocked). See `RECORDINGS.md`. Earlier synthetic-audio results are in `HINDI-MIC.md`. |
+| Natural voice that does not imitate a person | `neural_voice.py`, `voices/`, `speak.py` (spoken amounts and dates) | `test_voices`, `test_conversation_quality` (spoken forms) | **Partial.** Naturalness needs human listening. |
+| Turn-taking, barge-in and mid-sentence corrections with little delay | `app.js`, `cloud-voice.js` (barge-in, endpointing); `judge_bank.handle` corrections in all four languages, which keep the on/off direction and the named card | `test_brief_sweep` (corrections), `test_live_audit` (corrections), `test_conversation_quality`; `tests/*.cjs` browser harness (Windows Edge, run by hand); `tools/latency_bench.py` | Corrections are covered. **Barge-in is partial:** only the browser harness checks it, and it was not run here. |
+
+### Task 2: conversation understanding and dialogue management
+
+| Bullet | Code | Tests | Status |
+|---|---|---|---|
+| Intent and entities from incomplete or corrected speech; context across turns ("how much will I receive from it?") | `judge_bank.handle`, `meaning.py`, `slots.py`, `marathi.py` (rules first), `judge_router` (optional fallback) | `test_call_journeys` 07–12, `test_live_audit` (FD estimate after the offer), `test_brief_sweep` ("not that, FD"), held-out benchmark 60/60 | Covered |
+| Ask instead of guessing which account or card | Account and card clarification in `judge_bank`, `card_dialog` | `test_call_journeys` 07, `test_live_audit` (Marathi which-account), `test_brief_sweep` (a specific question is not a failed turn) | Covered |
+| Fallback for low confidence and unavailable services | Low-confidence clarify (`chats.dispatch`); spoken fallback for any failed turn (`server.turn_fallback`); model outage falls back to rules; two failed turns in a row transfer | `test_judge` (uncertain speech), `test_brief_sweep` (two low-confidence turns, two failed turns), `test_live_audit` (exception fallback), `test_llm_controls` (model outage), `test_judge` (storage error) | Covered |
+| Close every call with an answer, a completed request or a transfer | Every turn returns one of a fixed set of outcomes; closing summary in all four languages | `test_brief_sweep` (every turn has an outcome; closing in four languages), `test_conversation_quality` (closing) | Covered |
+
+### Task 3: knowledge base question answering
+
+| Bullet | Code | Tests | Status |
+|---|---|---|---|
+| Answer product, policy, FAQ, eligibility, rate and card-benefit questions from the KB | `kb.py`, `data/kb/au_kb_facts.json` (fact IDs), `grounding.py` | `test_kb_cards` (all 32 KB5 facts in three languages), held-out informational 10/10, `journey_bench` KB rates | Covered on the team-compiled KB from the KB PDFs |
+| Accurate, concise, grounded; no invented rates or charges | Every sentence is built from a fact ID; `not_in_kb`; `meaning.invented`; `meaning.verified_figures` | `test_kb_cards` (numbers only from their facts; charges never quoted), `test_rehearsal_guardrails`, `test_llm_controls` (invented model text blocked) | Covered |
+| Recommend suitable products; say terms depend on the profile | `kb.recommend`; `on_behalf.py` (an FD or account for a relative: KB answer plus a Deposits offer) | `test_kb_cards` (profile caveat), `test_call_journeys` 06, `test_brief_sweep` (FD for a relative in four languages) | Covered |
+
+### Task 4: mock bank integration and banking journeys
+
+| Bullet | Code | Tests | Status |
+|---|---|---|---|
+| Secure mock bank interface over the dummy data, clearly identified as simulated | `judge_bank.load`; `sample.py` ("Sandbox only"); dataset kind and row in every source label | `test_judge_workbook`, `test_sample_customers` (notice), `test_standin_all_customers` | Covered |
+| Balances, FDs, loans and EMIs, credit cards, debit-card controls, transactions, relationship summary | `judge_bank.handle`, `describe`, `relationship_summary` (+ Marathi) | `test_standin_all_customers` (every journey for all 100 stand-in customers), `test_call_journeys`, `test_live_audit` | Covered |
+| Fetch only the data the interaction needs | Per-topic queries scoped to the signed-in customer | `test_brief_sweep` (SQL trace: a balance reads no FD or ledger rows, and no whole-table reads) | Covered |
+| Card block (temporary or permanent) and e-commerce/POS/ATM on or off; never claim success without a system outcome | Spoken read-back, then a wallet request, then MPIN approval (`judge_bank.approve`), then a receipt | `test_judge` (each channel), `test_call_journeys` 13–14, `test_card_security`, `test_brief_sweep` (success only after the wallet outcome; no success wording in any journey) | Covered |
+
+### Task 5: authentication, controls and data protection
+
+| Bullet | Code | Tests | Status |
+|---|---|---|---|
+| Authenticate before personal data or actions; explicit confirmation before sensitive actions | Signed-in session linked to the CIF (`mobile_auth`, `registration`); simulated SMS OTP and MPIN; spoken yes, then wallet MPIN | `test_call_journeys` 01–03 and 14, `test_sms_login`, `test_customer_registration`, `test_brief_sweep` (signed-out caller refused; unlinked caller gets no data) | Covered (simulated authentication) |
+| A control layer the AI cannot bypass; unauthorised requests handled safely | `policy.py`, `caller_scope.py` (another person's data refused before any lookup), server-side wallet approval; the model may only pick a read-only topic | `test_llm_controls` (bad or invented model output, action requests and third-party requests all blocked), `test_card_security`, `test_live_audit` (third party) | Covered |
+| Never request, expose or store a PIN, password, CVV or OTP; masking; encryption; data minimisation | Spoken secrets withheld from the transcript (`chats.SECRET`); last four digits only; MPIN and passwords stored as salted digests; phone numbers stored as keyed hashes | `test_call_journeys` 16–17, `test_brief_sweep` (no reply asks for a secret; no full numbers across all journeys), `test_customer_registration` | **Partial.** Database encryption at rest is left to the host (Postgres provider); the app does not encrypt rows itself. |
+
+### Task 6: human escalation, audit trail and reporting
+
+| Bullet | Code | Tests | Status |
+|---|---|---|---|
+| Recognise when a person is needed and transfer to the right team with a summary | `judge_bank.transfer` and `handoff_packet` (masked CIF, verified, language, intents, request, summary); covers frustration (four languages), two failed turns, unsupported requests and open disputes | `test_call_journeys` 19, `test_live_audit` (packet), `test_brief_sweep` (frustration; two failed turns; Disputes after a dispute), held-out transfers 16/16 | Covered. A live agent bridge is not tested. |
+| A unique record per interaction: timestamps, intents, confirmations, system calls, outcomes, errors, escalations | `bank_event`, `policy.log` decisions, `cases`, `case_routing` | `test_call_journeys` 21 (audit log), `test_card_security` (private decision feed), `test_live_audit` (failed turn logged) | Covered |
+| Reporting database and analytics on unresolved needs and high-friction journeys | `friction.py`, `/api/friction`, operator inbox | `test_call_journeys` (friction report) | Covered |
+
+### Minimum MVP journey (brief section 4)
+
+| Step | Tests |
+|---|---|
+| Accept a call and establish the language | `test_inbound`, `test_brief_sweep` (greeting + language), `test_live_audit` (auto-detect) |
+| Understand the request; clarify where needed | `test_call_journeys` 07, `test_brief_sweep` |
+| Authenticate for personal information or actions | `test_call_journeys` 01–03, `test_brief_sweep` (signed-out, unlinked) |
+| Fetch information or start a permitted action | `test_standin_all_customers`, `test_judge` (channels) |
+| Explicit confirmation before sensitive actions | `test_call_journeys` 13–14, `test_live_audit` (read-back wording) |
+| Outcome and next step, or transfer to the right team | `test_conversation_quality` (next step), `test_live_audit` and `test_brief_sweep` (transfers) |
+| An auditable record of the interaction | `test_call_journeys` 21 |
+| Demo: informational, personalised, controlled action and human transfer | `test_judge` (four journeys), held-out benchmark (all four journeys), `tools/recording_scripts.py` (text replay of the three sample-recording scripts, 21/21) |
+
+### Evaluation evidence
+
+| Area | Where |
+|---|---|
+| Benchmark across languages and journeys | `judge/heldout-benchmark.md` (60 calls in four languages), `tools/journey_bench.py` (50 checks) |
+| Latency | `judge/heldout-benchmark.md` (time to first response, before and after) |
+| Failures and limitations | `judge/heldout-benchmark.md`, `judge/RECORDINGS.md` |
+
+## Earlier evidence notes
+
+These notes predate the bullet map and are kept as written.
+
 | Requirement | Implementation | Evidence and current status |
 |---|---|---|
 | Inbound call and authentication | inbound.py, phone_identity.py, mobile_auth.py | Signed webhook replay and simulated OTP/MPIN exercised. The phone menu offers English, Hindi and Hinglish. Real carrier connection, SMS and caller accents need a configured number and human callers. |
