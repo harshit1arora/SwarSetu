@@ -123,6 +123,19 @@ def setup(models=False):
                 "SELECT c.block,c.ecommerce,c.pos,c.atm FROM bank_card c JOIN bank_account a ON a.id=c.account WHERE a.customer=?",
                 (CIF,))]
 
+    with closing(storage.connect(server.DB)) as db:
+        baseline = [tuple(row) for row in db.execute(
+            "SELECT c.account,c.block,c.ecommerce,c.pos,c.atm FROM bank_card c JOIN bank_account a ON a.id=c.account "
+            "WHERE a.customer=?", (CIF,))]
+
+    def reset():
+        """Put the customer's cards back to the imported settings (between takes of the same script)."""
+        with closing(storage.connect(server.DB)) as db, db:
+            storage.begin_write(db)
+            for account, *values in baseline:
+                db.execute("UPDATE bank_card SET block=?,ecommerce=?,pos=?,atm=? WHERE account=?", (*values, account))
+
+    card_settings.reset = reset
     return client, record, card_settings
 
 

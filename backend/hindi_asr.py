@@ -76,9 +76,23 @@ def groq_transcribe(pcm, lang, timeout=(3, 12)):
     uncertain = any(s.get("no_speech_prob", 0) > 0.65 or s.get("avg_logprob", 0) < -1.0
                     or s.get("compression_ratio", 0) > 2.4 for s in segments)
     response = {"text": payload["text"].strip()}
-    if uncertain:
+    if uncertain or prompt_echo(response["text"]):
         response["confidence"] = 0
     return response
+
+
+GLOSSARY = ("emi", "due date", "balance", "instalment", "debit card")
+
+
+def prompt_echo(text):
+    """Whisper sometimes returns its prompt for unclear audio. Treat that as no speech, never as the caller's words:
+    "शब्दावली और EMI, due date, balance..." would otherwise be read as a loan question."""
+    low = (text or "").casefold()
+    if "शब्दावली" in low or "बैंकिंग बातचीत" in low:
+        return True
+    positions = [low.find(term) for term in GLOSSARY]
+    found = [p for p in positions if p >= 0]
+    return len(found) >= 3 and found == sorted(found)
 
 
 def install(app):

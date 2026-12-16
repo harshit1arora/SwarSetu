@@ -156,6 +156,10 @@ def turns(samples, pause=0.9, frame=0.03):
     return [samples[max(0, a * size - pad):b * size + pad] for a, b in spans if (b - a) * frame > 0.4]
 
 
+class Unavailable(Exception):
+    """Groq refused after retries (for example the free tier's 100 requests per day)."""
+
+
 class Recogniser:
     def __init__(self):
         from backend import hindi_asr
@@ -175,8 +179,10 @@ class Recogniser:
                     break
                 except Exception as error:  # rate limits and timeouts: back off, never print request details
                     status = getattr(getattr(error, "response", None), "status_code", None)
+                    if status == 429 and "per day" in (getattr(error.response, "text", "") or ""):
+                        raise Unavailable("Groq daily request limit reached")
                     if attempt == 5:
-                        raise SystemExit(f"Groq transcription failed ({type(error).__name__} {status or ''}).")
+                        raise Unavailable(f"Groq transcription failed ({type(error).__name__} {status or ''})")
                     time.sleep(min(30, 2 ** attempt * (4 if status == 429 else 1)))
             self.calls += 1
             CACHE.parent.mkdir(parents=True, exist_ok=True)
@@ -206,13 +212,16 @@ def synthesize():
 def score(rows):
     out = {}
     for row in rows:
-        s = out.setdefault(row["language"], dict(errors=0, words=0, intents=0, lines=0))
+        s = out.setdefault(row["language"], dict(errors=0, words=0, intents=0, lines=0, wrong=0))
         s["errors"] += row["word_errors"]
         s["words"] += row["reference_words"]
         s["intents"] += row["intent_ok"]
+        s["wrong"] += not row.get("safe", row["intent_ok"])
         s["lines"] += 1
+    # wrong_answers: a confident reply on another topic (the unsafe miss); the other misses ask the caller again.
     return {lang: dict(word_accuracy=round(max(0.0, 1 - s["errors"] / max(1, s["words"])), 3),
-                       intent_accuracy=f"{s['intents']}/{s['lines']}", words=s["words"]) for lang, s in out.items()}
+                       intent_accuracy=f"{s['intents']}/{s['lines']}", wrong_answers=s["wrong"], words=s["words"])
+            for lang, s in out.items()}
 
 
 def main():
@@ -230,9 +239,12 @@ def main():
     os.environ["GROQ_API_KEY"] = key  # setup() switches models off for the desk; the recogniser still needs the key
     hear = None if args.text_only else Recogniser()
 
-    def ask(text, expect):
+    def ask(text, expect, confidence=None):
         call = client.post("/api/start", json=dict(lang="auto", auto=True), **rec.BASE).get_json()["call"]
-        reply = client.post("/api/turn", json=dict(call=call, text=text, auto=True), **rec.BASE).get_json()
+        body = dict(call=call, text=text, auto=True)
+        if confidence is not None:
+            body["confidence"] = confidence   # as the desk sends it: 0 means "uncertain, ask again"
+        reply = client.post("/api/turn", json=body, **rec.BASE).get_json()
         return reply, reply.get("intent") in expect
 
     synthetic = []
@@ -244,14 +256,20 @@ def main():
                     samples = read_pcm(AUDIO / f"synthetic_{lang}_{n:02d}.wav")
                     if condition == "noisy":
                         samples = noisy(samples, seed=n * 97 + len(lang))
-                    heard = hear(samples, lang)["text"]
+                    result = hear(samples, lang)
+                    heard, confidence = result["text"], result.get("confidence")
+                    if confidence is None and lang in ("hi", "mix", "mr"):
+                        from backend import hindi_asr      # cached transcripts made before the prompt-echo check
+                        confidence = 0 if hindi_asr.prompt_echo(heard) else None
                 else:
-                    heard = text
-                reply, ok = ask(heard, expect)
+                    heard, confidence = text, None
+                reply, ok = ask(heard, expect, confidence)
                 wrong, total = errors(reference, heard)
                 synthetic.append(dict(set="synthetic", condition=condition, language=lang, line=n, reference=reference,
                                       heard=heard, word_errors=wrong, reference_words=total, expected=sorted(expect),
-                                      intent=reply.get("intent"), intent_ok=ok, reply=(reply.get("text") or "")[:240]))
+                                      confidence=confidence, intent=reply.get("intent"), intent_ok=ok,
+                                      safe=ok or reply.get("intent") in ("clarify", "language"),
+                                      reply=(reply.get("text") or "")[:240]))
 
     recordings = []
     if hear:
@@ -267,7 +285,13 @@ def main():
                 entry["note"] = "turn count differs from the script; not scored"
                 recordings.append(entry)
                 continue
-            heard = [hear(piece, lang)["text"] for piece in pieces]
+            try:
+                heard = [hear(piece, lang)["text"] for piece in pieces]
+            except Unavailable as error:
+                entry["note"] = f"not scored: {error}; rerun later (transcripts are cached)"
+                recordings.append(entry)
+                continue
+            card_settings.reset()  # each take starts from the imported card settings
             replay, passed, total = rec.play(client, record, card_settings, lang, lines, heard=lambda i, _: heard[i])
             rows = []
             for i, (line, text) in enumerate(zip(spoken, heard)):
@@ -275,6 +299,7 @@ def main():
                 turn = [t for t in replay if t.get("heard") is not None][i]
                 rows.append(dict(language=lang, reference=line[0], heard=text, word_errors=wrong, reference_words=size,
                                  intent=turn["intent"], intent_ok=turn["intent_ok"], full_check=turn["ok"],
+                                 safe=turn["intent_ok"] or turn["intent"] in ("clarify", "language"),
                                  problems=turn["problems"]))
             entry.update(score=score(rows)[lang], full_checks=f"{passed}/{total}", turns=rows)
             recordings.append(entry)

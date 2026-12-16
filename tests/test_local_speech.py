@@ -59,3 +59,24 @@ class LocalSpeech(unittest.TestCase):
                         ).json["text"],
                         "किस्त",
                     )
+
+
+class GroqPromptEcho(unittest.TestCase):
+    """Whisper can return its own prompt for unclear audio; that must never become a loan question."""
+
+    def test_prompt_echo_is_marked_uncertain(self):
+        from unittest.mock import patch, MagicMock
+        from backend import hindi_asr
+        for heard, echo in (("शब्दावली और EMI, due date, balance, instalment, debit card.", True),
+                            ("शब्दावली, बैंकिंग बातचीत।", True),
+                            ("EMI due date balance instalment", True),
+                            ("मेरी next EMI कब है", False),
+                            ("Debit card ka balance kitna hai", False)):
+            with self.subTest(heard=heard):
+                self.assertEqual(hindi_asr.prompt_echo(heard), echo)
+                response = MagicMock()
+                response.json.return_value = {"text": heard, "segments": []}
+                with patch.dict("os.environ", {"GROQ_API_KEY": "test-only"}), \
+                        patch("backend.hindi_asr.requests.post", return_value=response):
+                    result = hindi_asr.groq_transcribe(b"\0\0" * 1600, "mix")
+                self.assertEqual(result.get("confidence") == 0, echo)

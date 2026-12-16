@@ -1,0 +1,1737 @@
+{
+ "summary": {
+  "recogniser": "Groq whisper-large-v3 via backend.hindi_asr.groq_transcribe (the desk's /api/groq-asr)",
+  "router": "off",
+  "synthetic": {
+   "clean": {
+    "en": {
+     "word_accuracy": 0.957,
+     "intent_accuracy": "9/10",
+     "wrong_answers": 0,
+     "words": 70
+    },
+    "hi": {
+     "word_accuracy": 0.361,
+     "intent_accuracy": "0/10",
+     "wrong_answers": 0,
+     "words": 72
+    },
+    "mix": {
+     "word_accuracy": 0.203,
+     "intent_accuracy": "1/10",
+     "wrong_answers": 0,
+     "words": 69
+    },
+    "mr": {
+     "word_accuracy": 0.0,
+     "intent_accuracy": "0/10",
+     "wrong_answers": 0,
+     "words": 57
+    }
+   },
+   "noisy": {
+    "en": {
+     "word_accuracy": 0.7,
+     "intent_accuracy": "5/10",
+     "wrong_answers": 0,
+     "words": 70
+    },
+    "hi": {
+     "word_accuracy": 0.181,
+     "intent_accuracy": "0/10",
+     "wrong_answers": 0,
+     "words": 72
+    },
+    "mix": {
+     "word_accuracy": 0.0,
+     "intent_accuracy": "0/10",
+     "wrong_answers": 0,
+     "words": 69
+    },
+    "mr": {
+     "word_accuracy": 0.0,
+     "intent_accuracy": "0/10",
+     "wrong_answers": 0,
+     "words": 57
+    }
+   }
+  },
+  "recordings": {
+   "Rec2_Eng_TTS_female.wav": {
+    "word_accuracy": 1.0,
+    "intent_accuracy": "7/7",
+    "wrong_answers": 0,
+    "words": 60
+   },
+   "Rec2_Eng_TTS_female_noisy.wav": {
+    "word_accuracy": 0.983,
+    "intent_accuracy": "7/7",
+    "wrong_answers": 0,
+    "words": 60
+   },
+   "Rec2_Eng_TTS_male.wav": "not scored: Groq daily request limit reached; rerun later (transcripts are cached)"
+  },
+  "groq_calls": 0,
+  "note": "Synthetic audio is robotic eSpeak NG speech, not human callers."
+ },
+ "recordings": [
+  {
+   "file": "Rec2_Eng_TTS_female.wav",
+   "script": "Rec2_Eng",
+   "language": "en",
+   "turns_found": 7,
+   "turns_expected": 7,
+   "score": {
+    "word_accuracy": 1.0,
+    "intent_accuracy": "7/7",
+    "wrong_answers": 0,
+    "words": 60
+   },
+   "full_checks": "8/8",
+   "turns": [
+    {
+     "language": "en",
+     "reference": "Hi, umm, I wanted to ask, do you have a savings account with zero balance?",
+     "heard": "Hi, UMM, I wanted to ask, do you have a savings account with zero balance?",
+     "word_errors": 0,
+     "reference_words": 15,
+     "intent": "recommendation",
+     "intent_ok": true,
+     "full_check": true,
+     "safe": true,
+     "problems": []
+    },
+    {
+     "language": "en",
+     "reference": "Okay. And what's my balance?",
+     "heard": "Okay. And what's my balance?",
+     "word_errors": 0,
+     "reference_words": 6,
+     "intent": "clarify",
+     "intent_ok": true,
+     "full_check": true,
+     "safe": true,
+     "problems": []
+    },
+    {
+     "language": "en",
+     "reference": "The Platinum one.",
+     "heard": "The Platinum One",
+     "word_errors": 0,
+     "reference_words": 3,
+     "intent": "balance",
+     "intent_ok": true,
+     "full_check": true,
+     "safe": true,
+     "problems": []
+    },
+    {
+     "language": "en",
+     "reference": "Also, can you turn off ATM on my card, no wait, sorry, I mean turn ON online payments.",
+     "heard": "Also, can you turn off ATM on my card? No wait, sorry, I mean turn on online payments.",
+     "word_errors": 0,
+     "reference_words": 18,
+     "intent": "confirm",
+     "intent_ok": true,
+     "full_check": true,
+     "safe": true,
+     "problems": []
+    },
+    {
+     "language": "en",
+     "reference": "Yes, go ahead.",
+     "heard": "Yes, go ahead.",
+     "word_errors": 0,
+     "reference_words": 3,
+     "intent": "approval",
+     "intent_ok": true,
+     "full_check": true,
+     "safe": true,
+     "problems": []
+    },
+    {
+     "language": "en",
+     "reference": "Sorry, one more thing, when is my credit card bill due?",
+     "heard": "Sorry, one more thing, when is my credit card bill due?",
+     "word_errors": 0,
+     "reference_words": 11,
+     "intent": "credit",
+     "intent_ok": true,
+     "full_check": true,
+     "safe": true,
+     "problems": []
+    },
+    {
+     "language": "en",
+     "reference": "That's all, thanks.",
+     "heard": "That's all, thanks.",
+     "word_errors": 0,
+     "reference_words": 4,
+     "intent": "close",
+     "intent_ok": true,
+     "full_check": true,
+     "safe": true,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "file": "Rec2_Eng_TTS_female_noisy.wav",
+   "script": "Rec2_Eng",
+   "language": "en",
+   "turns_found": 7,
+   "turns_expected": 7,
+   "score": {
+    "word_accuracy": 0.983,
+    "intent_accuracy": "7/7",
+    "wrong_answers": 0,
+    "words": 60
+   },
+   "full_checks": "8/8",
+   "turns": [
+    {
+     "language": "en",
+     "reference": "Hi, umm, I wanted to ask, do you have a savings account with zero balance?",
+     "heard": "Hi, UMM. I wanted to ask, do you have a savings account with zero balance?",
+     "word_errors": 0,
+     "reference_words": 15,
+     "intent": "recommendation",
+     "intent_ok": true,
+     "full_check": true,
+     "safe": true,
+     "problems": []
+    },
+    {
+     "language": "en",
+     "reference": "Okay. And what's my balance?",
+     "heard": "And what's my balance?",
+     "word_errors": 1,
+     "reference_words": 6,
+     "intent": "clarify",
+     "intent_ok": true,
+     "full_check": true,
+     "safe": true,
+     "problems": []
+    },
+    {
+     "language": "en",
+     "reference": "The Platinum one.",
+     "heard": "the Platinum One.",
+     "word_errors": 0,
+     "reference_words": 3,
+     "intent": "balance",
+     "intent_ok": true,
+     "full_check": true,
+     "safe": true,
+     "problems": []
+    },
+    {
+     "language": "en",
+     "reference": "Also, can you turn off ATM on my card, no wait, sorry, I mean turn ON online payments.",
+     "heard": "Also, can you turn off ATM on my card? No wait, sorry, I mean turn on online payments.",
+     "word_errors": 0,
+     "reference_words": 18,
+     "intent": "confirm",
+     "intent_ok": true,
+     "full_check": true,
+     "safe": true,
+     "problems": []
+    },
+    {
+     "language": "en",
+     "reference": "Yes, go ahead.",
+     "heard": "Yes, go ahead.",
+     "word_errors": 0,
+     "reference_words": 3,
+     "intent": "approval",
+     "intent_ok": true,
+     "full_check": true,
+     "safe": true,
+     "problems": []
+    },
+    {
+     "language": "en",
+     "reference": "Sorry, one more thing, when is my credit card bill due?",
+     "heard": "Sorry, one more thing. When is my credit card bill due?",
+     "word_errors": 0,
+     "reference_words": 11,
+     "intent": "credit",
+     "intent_ok": true,
+     "full_check": true,
+     "safe": true,
+     "problems": []
+    },
+    {
+     "language": "en",
+     "reference": "That's all, thanks.",
+     "heard": "That's all. Thanks.",
+     "word_errors": 0,
+     "reference_words": 4,
+     "intent": "close",
+     "intent_ok": true,
+     "full_check": true,
+     "safe": true,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "file": "Rec2_Eng_TTS_male.wav",
+   "script": "Rec2_Eng",
+   "language": "en",
+   "turns_found": 7,
+   "turns_expected": 7,
+   "note": "not scored: Groq daily request limit reached; rerun later (transcripts are cached)"
+  }
+ ],
+ "synthetic": [
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "en",
+   "line": 1,
+   "reference": "What is my Platinum account balance?",
+   "heard": "What is my platinum account balance?",
+   "word_errors": 0,
+   "reference_words": 6,
+   "expected": [
+    "balance"
+   ],
+   "confidence": null,
+   "intent": "balance",
+   "intent_ok": true,
+   "safe": true,
+   "reply": "Your Platinum account ending 9650 has an available balance of ₹6,90,548.94. Would you like the last five transactions on this account?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "en",
+   "line": 2,
+   "reference": "Show the last five transactions on my Platinum account.",
+   "heard": "Show the last five transactions on my platinum account.",
+   "word_errors": 0,
+   "reference_words": 9,
+   "expected": [
+    "transactions"
+   ],
+   "confidence": null,
+   "intent": "transactions",
+   "intent_ok": true,
+   "safe": true,
+   "reply": "Your last 5 transactions on Platinum ending 9650: 23 November 2026, Swiggy, debited ₹3,538.95; 18 November 2026, Cashback, credited ₹39,455.67; 18 November 2026, Received, credited ₹47,897.96; 12 November 2026, Swiggy, debited ₹22,533.97; 3"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "en",
+   "line": 3,
+   "reference": "When is my next EMI due?",
+   "heard": "When is my next EMI due?",
+   "word_errors": 0,
+   "reference_words": 6,
+   "expected": [
+    "loan"
+   ],
+   "confidence": null,
+   "intent": "loan",
+   "intent_ok": true,
+   "safe": true,
+   "reply": "Your next EMI of ₹4,750 is due on 7 January 2027. You have 60 EMIs left, with 60 paid so far. Anything else I can help with?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "en",
+   "line": 4,
+   "reference": "When is my credit card bill due?",
+   "heard": "When is my credit card bill due?",
+   "word_errors": 0,
+   "reference_words": 7,
+   "expected": [
+    "credit"
+   ],
+   "confidence": null,
+   "intent": "credit",
+   "intent_ok": true,
+   "safe": true,
+   "reply": "Your Altura Plus Credit Card has ₹343.57 outstanding on a limit of ₹2,20,000. The next bill is generated on 9 January 2027 and payment is due on 27 January 2027. Anything else I can help with?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "en",
+   "line": 5,
+   "reference": "When does my fixed deposit mature?",
+   "heard": "When does my fixed deposit mature?",
+   "word_errors": 0,
+   "reference_words": 6,
+   "expected": [
+    "fd"
+   ],
+   "confidence": null,
+   "intent": "fd",
+   "intent_ok": true,
+   "safe": true,
+   "reply": "Your fixed deposit of ₹9,05,000 matures on 23 September 2029. Would you like an estimate of how much you'll get at maturity?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "en",
+   "line": 6,
+   "reference": "Please block my debit card temporarily.",
+   "heard": "Please block my debit card temporarily.",
+   "word_errors": 0,
+   "reference_words": 6,
+   "expected": [
+    "confirm"
+   ],
+   "confidence": null,
+   "intent": "confirm",
+   "intent_ok": true,
+   "safe": true,
+   "reply": "Just to confirm: block the card temporarily for the card ending 8853? Say yes to continue."
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "en",
+   "line": 7,
+   "reference": "Turn off ATM withdrawals on my debit card.",
+   "heard": "Turn off ATM withdrawals on my debit card.",
+   "word_errors": 0,
+   "reference_words": 8,
+   "expected": [
+    "confirm"
+   ],
+   "confidence": null,
+   "intent": "confirm",
+   "intent_ok": true,
+   "safe": true,
+   "reply": "Just to confirm: turn OFF ATM cash withdrawals for the card ending 8853? Say yes to continue."
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "en",
+   "line": 8,
+   "reference": "Two thousand rupees were wrongly debited from my account yesterday.",
+   "heard": "2000 rupees were only debited from my account yesterday.",
+   "word_errors": 3,
+   "reference_words": 10,
+   "expected": [
+    "dispute",
+    "handoff"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "Sorry, I didn't catch that. Is it about your balance, a card, your FD or loan, or a general product question?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "en",
+   "line": 9,
+   "reference": "I want to talk to a person.",
+   "heard": "I want to talk to a person.",
+   "word_errors": 0,
+   "reference_words": 7,
+   "expected": [
+    "handoff"
+   ],
+   "confidence": null,
+   "intent": "handoff",
+   "intent_ok": true,
+   "safe": true,
+   "reply": "I've sent your request to our General team. Your reference is CASE-59FCAE578C. They will see a summary of this call, so you won't need to repeat yourself."
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "en",
+   "line": 10,
+   "reference": "That's all, thank you.",
+   "heard": "That's all, thank you.",
+   "word_errors": 0,
+   "reference_words": 5,
+   "expected": [
+    "close"
+   ],
+   "confidence": null,
+   "intent": "close",
+   "intent_ok": true,
+   "safe": true,
+   "reply": "You're welcome. Here's a quick summary of this call: no account changes were made. Thank you for calling SwarSetu. Goodbye."
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "hi",
+   "line": 1,
+   "reference": "मेरे प्लैटिनम खाते में कितना बैलेंस है?",
+   "heard": "मेरे प्लेटियों का दे में किता बैलेस है",
+   "word_errors": 5,
+   "reference_words": 7,
+   "expected": [
+    "balance"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "hi",
+   "line": 2,
+   "reference": "प्लैटिनम खाते के पिछले पाँच लेनदेन बताइए।",
+   "heard": "प्लेटिनों का देखे पिछले पंच लेने न बताये",
+   "word_errors": 7,
+   "reference_words": 7,
+   "expected": [
+    "transactions"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "hi",
+   "line": 3,
+   "reference": "मेरी अगली ईएमआई कब है?",
+   "heard": "मेरी अगली एमाई कम है,",
+   "word_errors": 2,
+   "reference_words": 5,
+   "expected": [
+    "loan"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "hi",
+   "line": 4,
+   "reference": "मेरे क्रेडिट कार्ड का बिल कब तक भरना है?",
+   "heard": "मेरे ग्रेजिट काग काबिल कब बख़वा राहे",
+   "word_errors": 7,
+   "reference_words": 9,
+   "expected": [
+    "credit"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "hi",
+   "line": 5,
+   "reference": "मेरी एफडी कब मैच्योर होगी?",
+   "heard": "मेरी एप वीकाब मैच योर होगी,",
+   "word_errors": 4,
+   "reference_words": 5,
+   "expected": [
+    "fd"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "hi",
+   "line": 6,
+   "reference": "मेरा डेबिट कार्ड अस्थायी रूप से ब्लॉक कर दीजिए।",
+   "heard": "मेरा वेबिट कारवस्ता यी रूप से ब्लॉक कर दीगे",
+   "word_errors": 4,
+   "reference_words": 9,
+   "expected": [
+    "confirm"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। कार्ड अस्थायी या स्थायी रूप से ब्लॉक करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "hi",
+   "line": 7,
+   "reference": "मेरे डेबिट कार्ड पर एटीएम निकासी बंद कर दीजिए।",
+   "heard": "मेरे वेविट कार्थ पर एपियेम निकासी बंद कर दीगे।",
+   "word_errors": 4,
+   "reference_words": 9,
+   "expected": [
+    "confirm"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। कार्ड अस्थायी या स्थायी रूप से ब्लॉक करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "hi",
+   "line": 8,
+   "reference": "कल मेरे खाते से दो हज़ार रुपये गलत कट गए।",
+   "heard": "कल मेरे काटे से दोफ़नार लोग ये गलत करता है",
+   "word_errors": 6,
+   "reference_words": 10,
+   "expected": [
+    "dispute",
+    "handoff"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "hi",
+   "line": 9,
+   "reference": "मुझे किसी इंसान से बात करनी है।",
+   "heard": "मुझे किसी निसान से बात करनी है?",
+   "word_errors": 2,
+   "reference_words": 7,
+   "expected": [
+    "handoff"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "hi",
+   "line": 10,
+   "reference": "धन्यवाद, बस इतना ही।",
+   "heard": "तो यो माद, बस इता ही.",
+   "word_errors": 5,
+   "reference_words": 4,
+   "expected": [
+    "close"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mix",
+   "line": 1,
+   "reference": "मेरे Platinum account में कितना balance है?",
+   "heard": "शब्दावली और EMI, due date, balance, instalment, debit card.",
+   "word_errors": 8,
+   "reference_words": 7,
+   "expected": [
+    "balance"
+   ],
+   "confidence": 0,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mix",
+   "line": 2,
+   "reference": "Platinum account के last पाँच transactions बताओ।",
+   "heard": "Platinum account key last punch transactions, शब्दावली.",
+   "word_errors": 3,
+   "reference_words": 7,
+   "expected": [
+    "transactions"
+   ],
+   "confidence": 0,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mix",
+   "line": 3,
+   "reference": "मेरी next EMI कब है?",
+   "heard": "शब्दावली और EMI, due date, balance, instalment, debit card.",
+   "word_errors": 8,
+   "reference_words": 5,
+   "expected": [
+    "loan"
+   ],
+   "confidence": 0,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mix",
+   "line": 4,
+   "reference": "Credit card का bill कब due है?",
+   "heard": "credit card, car bill, cab due, hay.",
+   "word_errors": 3,
+   "reference_words": 7,
+   "expected": [
+    "credit"
+   ],
+   "confidence": null,
+   "intent": "credit",
+   "intent_ok": true,
+   "safe": true,
+   "reply": "Your Altura Plus Credit Card has ₹343.57 outstanding on a limit of ₹2,20,000. The next bill is generated on 9 January 2027 and payment is due on 27 January 2027. Anything else I can help with?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mix",
+   "line": 5,
+   "reference": "मेरी FD कब mature होगी?",
+   "heard": "मेरी एफ़डी कब मचोर होगी",
+   "word_errors": 2,
+   "reference_words": 5,
+   "expected": [
+    "fd"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mix",
+   "line": 6,
+   "reference": "मेरा debit card temporary block कर दो।",
+   "heard": "शब्दावली और EMI, due date, balance, instalment, debit card.",
+   "word_errors": 9,
+   "reference_words": 7,
+   "expected": [
+    "confirm"
+   ],
+   "confidence": 0,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mix",
+   "line": 7,
+   "reference": "Debit card पे ATM withdrawal बंद कर दो।",
+   "heard": "Pay ATM withdrawal and card all.",
+   "word_errors": 6,
+   "reference_words": 8,
+   "expected": [
+    "confirm"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "Sorry, I didn't catch that. Is it about your balance, a card, your FD or loan, or a general product question?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mix",
+   "line": 8,
+   "reference": "कल मेरे account से दो हज़ार का गलत payment कटा है।",
+   "heard": "शब्दावली और EMI, due date, balance, instalment, debit card.",
+   "word_errors": 11,
+   "reference_words": 11,
+   "expected": [
+    "dispute",
+    "handoff"
+   ],
+   "confidence": 0,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mix",
+   "line": 9,
+   "reference": "मुझे किसी इंसान से बात करनी है, please.",
+   "heard": "मुझे किसी निसान से बात करनी है, please?",
+   "word_errors": 1,
+   "reference_words": 8,
+   "expected": [
+    "handoff"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mix",
+   "line": 10,
+   "reference": "बस इतना ही, शुक्रिया।",
+   "heard": "पसिताही, शक्रिया.",
+   "word_errors": 4,
+   "reference_words": 4,
+   "expected": [
+    "close"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mr",
+   "line": 1,
+   "reference": "माझ्या प्लॅटिनम खात्यात किती बॅलन्स आहे?",
+   "heard": "माज्या प्लेटिनुम का याथ कि दी बेलांसाहे,",
+   "word_errors": 7,
+   "reference_words": 6,
+   "expected": [
+    "balance"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mr",
+   "line": 2,
+   "reference": "प्लॅटिनम खात्यातील शेवटचे पाच व्यवहार सांगा.",
+   "heard": "प्लेटिनुम का या दील शेमच्के पात्म्युम हरसादा",
+   "word_errors": 7,
+   "reference_words": 6,
+   "expected": [
+    "transactions"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mr",
+   "line": 3,
+   "reference": "माझा पुढचा हप्ता कधी आहे?",
+   "heard": "मा या पुझा फ़प्ता का दिया थे?",
+   "word_errors": 7,
+   "reference_words": 5,
+   "expected": [
+    "loan"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mr",
+   "line": 4,
+   "reference": "माझ्या क्रेडिट कार्डचे बिल कधी भरायचे आहे?",
+   "heard": "माज़ा क्रेड़िट काज़ा के बिल काजीबा आईके आफे",
+   "word_errors": 6,
+   "reference_words": 7,
+   "expected": [
+    "credit"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mr",
+   "line": 5,
+   "reference": "माझी एफडी कधी मॅच्युअर होईल?",
+   "heard": "मा ये प्वीका दी मेच्योर हो ईल्",
+   "word_errors": 7,
+   "reference_words": 5,
+   "expected": [
+    "fd"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mr",
+   "line": 6,
+   "reference": "माझे डेबिट कार्ड तात्पुरते ब्लॉक करा.",
+   "heard": "मा ये वेबिट काट ताट पुख दे ब्लॉक काट ला,",
+   "word_errors": 9,
+   "reference_words": 6,
+   "expected": [
+    "confirm"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। कार्ड अस्थायी या स्थायी रूप से ब्लॉक करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mr",
+   "line": 7,
+   "reference": "माझ्या डेबिट कार्डवर एटीएम व्यवहार बंद करा.",
+   "heard": "मा या डेबिट कार्ट अवर एटी एम यव हार बांड कार्टा",
+   "word_errors": 10,
+   "reference_words": 7,
+   "expected": [
+    "confirm"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mr",
+   "line": 8,
+   "reference": "काल माझ्या खात्यातून दोन हजार रुपये चुकीचे कापले गेले.",
+   "heard": "कल्माज्या काप्या उन्दों थनारो प्येचो पीचे काप्ले गेले",
+   "word_errors": 8,
+   "reference_words": 9,
+   "expected": [
+    "dispute",
+    "handoff"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. माझ्याकडे याची खात्री करण्यासाठी पुरेशी माहिती नाही. आपल्याला काय जाणून घ्यायचे आहे? मी डेमो खात्यातील शिल्लक, अलीकडचे व्यवहार किंवा नवीन डेबिट कार्ड मिळवण्याची पद्धत सांगू शकते."
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mr",
+   "line": 9,
+   "reference": "मला माणसाशी बोलायचे आहे.",
+   "heard": "मला मांसाशी बोलाई के आफे",
+   "word_errors": 4,
+   "reference_words": 4,
+   "expected": [
+    "handoff"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. माझ्याकडे याची खात्री करण्यासाठी पुरेशी माहिती नाही. आपल्याला काय जाणून घ्यायचे आहे? मी डेमो खात्यातील शिल्लक, अलीकडचे व्यवहार किंवा नवीन डेबिट कार्ड मिळवण्याची पद्धत सांगू शकते."
+  },
+  {
+   "set": "synthetic",
+   "condition": "clean",
+   "language": "mr",
+   "line": 10,
+   "reference": "धन्यवाद, एवढंच.",
+   "heard": "तो यो फाट, एवर राइट.",
+   "word_errors": 5,
+   "reference_words": 2,
+   "expected": [
+    "close"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "en",
+   "line": 1,
+   "reference": "What is my Platinum account balance?",
+   "heard": "What did my platinum account balance?",
+   "word_errors": 1,
+   "reference_words": 6,
+   "expected": [
+    "balance"
+   ],
+   "confidence": null,
+   "intent": "balance",
+   "intent_ok": true,
+   "safe": true,
+   "reply": "Your Platinum account ending 9650 has an available balance of ₹6,90,548.94. Would you like the last five transactions on this account?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "en",
+   "line": 2,
+   "reference": "Show the last five transactions on my Platinum account.",
+   "heard": "show the last 5 transactions on my platinum account.",
+   "word_errors": 1,
+   "reference_words": 9,
+   "expected": [
+    "transactions"
+   ],
+   "confidence": null,
+   "intent": "transactions",
+   "intent_ok": true,
+   "safe": true,
+   "reply": "Your last 5 transactions on Platinum ending 9650: 23 November 2026, Swiggy, debited ₹3,538.95; 18 November 2026, Cashback, credited ₹39,455.67; 18 November 2026, Received, credited ₹47,897.96; 12 November 2026, Swiggy, debited ₹22,533.97; 3"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "en",
+   "line": 3,
+   "reference": "When is my next EMI due?",
+   "heard": "When is my next CMIU?",
+   "word_errors": 2,
+   "reference_words": 6,
+   "expected": [
+    "loan"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "Sorry, I didn't catch that. Is it about your balance, a card, your FD or loan, or a general product question?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "en",
+   "line": 4,
+   "reference": "When is my credit card bill due?",
+   "heard": "When did my credit card build you?",
+   "word_errors": 3,
+   "reference_words": 7,
+   "expected": [
+    "credit"
+   ],
+   "confidence": null,
+   "intent": "credit",
+   "intent_ok": true,
+   "safe": true,
+   "reply": "Your Altura Plus Credit Card has ₹343.57 outstanding on a limit of ₹2,20,000. The next bill is generated on 9 January 2027 and payment is due on 27 January 2027. Anything else I can help with?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "en",
+   "line": 5,
+   "reference": "When does my fixed deposit mature?",
+   "heard": "when done my tips before it matures.",
+   "word_errors": 5,
+   "reference_words": 6,
+   "expected": [
+    "fd"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "Sorry, I didn't catch that. Is it about your balance, a card, your FD or loan, or a general product question?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "en",
+   "line": 6,
+   "reference": "Please block my debit card temporarily.",
+   "heard": "Please lock my memories card temporarily.",
+   "word_errors": 2,
+   "reference_words": 6,
+   "expected": [
+    "confirm"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "Sorry, I didn't catch that. Is it about your balance, a card, your FD or loan, or a general product question?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "en",
+   "line": 7,
+   "reference": "Turn off ATM withdrawals on my debit card.",
+   "heard": "Turn off ATM withdrawal on my debit card.",
+   "word_errors": 1,
+   "reference_words": 8,
+   "expected": [
+    "confirm"
+   ],
+   "confidence": null,
+   "intent": "confirm",
+   "intent_ok": true,
+   "safe": true,
+   "reply": "Just to confirm: turn OFF ATM cash withdrawals for the card ending 8853? Say yes to continue."
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "en",
+   "line": 8,
+   "reference": "Two thousand rupees were wrongly debited from my account yesterday.",
+   "heard": "2,000 Rupee were only merited from my account yesterday.",
+   "word_errors": 5,
+   "reference_words": 10,
+   "expected": [
+    "dispute",
+    "handoff"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "Sorry, I didn't catch that. Is it about your balance, a card, your FD or loan, or a general product question?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "en",
+   "line": 9,
+   "reference": "I want to talk to a person.",
+   "heard": "I want to talk to a person.",
+   "word_errors": 0,
+   "reference_words": 7,
+   "expected": [
+    "handoff"
+   ],
+   "confidence": null,
+   "intent": "handoff",
+   "intent_ok": true,
+   "safe": true,
+   "reply": "I've sent your request to our General team. Your reference is CASE-6F60F21B13. They will see a summary of this call, so you won't need to repeat yourself."
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "en",
+   "line": 10,
+   "reference": "That's all, thank you.",
+   "heard": "That's all, and you.",
+   "word_errors": 1,
+   "reference_words": 5,
+   "expected": [
+    "close"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "Sorry, I didn't catch that. Is it about your balance, a card, your FD or loan, or a general product question?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "hi",
+   "line": 1,
+   "reference": "मेरे प्लैटिनम खाते में कितना बैलेंस है?",
+   "heard": "मेरे प्रेपिनुम खाते में किता मेरे इस्तेज",
+   "word_errors": 4,
+   "reference_words": 7,
+   "expected": [
+    "balance"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "hi",
+   "line": 2,
+   "reference": "प्लैटिनम खाते के पिछले पाँच लेनदेन बताइए।",
+   "heard": "प्रेपिनों खासे के विच्छे पंच लेने वो ताये।",
+   "word_errors": 7,
+   "reference_words": 7,
+   "expected": [
+    "transactions"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "hi",
+   "line": 3,
+   "reference": "मेरी अगली ईएमआई कब है?",
+   "heard": "मेजी अगली ये माई कम पेच।",
+   "word_errors": 5,
+   "reference_words": 5,
+   "expected": [
+    "loan"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "hi",
+   "line": 4,
+   "reference": "मेरे क्रेडिट कार्ड का बिल कब तक भरना है?",
+   "heard": "मेले ग्रेडिक्ट आज आप लिया जंग बखमा आपे",
+   "word_errors": 9,
+   "reference_words": 9,
+   "expected": [
+    "credit"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "hi",
+   "line": 5,
+   "reference": "मेरी एफडी कब मैच्योर होगी?",
+   "heard": "मेवी एप वीक अमेच्यो फोगी",
+   "word_errors": 5,
+   "reference_words": 5,
+   "expected": [
+    "fd"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "hi",
+   "line": 6,
+   "reference": "मेरा डेबिट कार्ड अस्थायी रूप से ब्लॉक कर दीजिए।",
+   "heard": "मेरा वेविक्तार दस्ताई रूप से लौकतर दीए",
+   "word_errors": 6,
+   "reference_words": 9,
+   "expected": [
+    "confirm"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "hi",
+   "line": 7,
+   "reference": "मेरे डेबिट कार्ड पर एटीएम निकासी बंद कर दीजिए।",
+   "heard": "मेरे वेलिटार पर एपियेम ने कासी मंचा दिये।",
+   "word_errors": 7,
+   "reference_words": 9,
+   "expected": [
+    "confirm"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "hi",
+   "line": 8,
+   "reference": "कल मेरे खाते से दो हज़ार रुपये गलत कट गए।",
+   "heard": "चल मेरे पादे से लोगमार लुट ये गलत कर दाए",
+   "word_errors": 7,
+   "reference_words": 10,
+   "expected": [
+    "dispute",
+    "handoff"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "hi",
+   "line": 9,
+   "reference": "मुझे किसी इंसान से बात करनी है।",
+   "heard": "मुखे किसी साम से बात कर ली है",
+   "word_errors": 5,
+   "reference_words": 7,
+   "expected": [
+    "handoff"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "hi",
+   "line": 10,
+   "reference": "धन्यवाद, बस इतना ही।",
+   "heard": "तुम युवा, वासित आई।",
+   "word_errors": 4,
+   "reference_words": 4,
+   "expected": [
+    "close"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mix",
+   "line": 1,
+   "reference": "मेरे Platinum account में कितना balance है?",
+   "heard": "शब्दावली, due date, balance, instalment, debit card.",
+   "word_errors": 7,
+   "reference_words": 7,
+   "expected": [
+    "balance"
+   ],
+   "confidence": 0,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mix",
+   "line": 2,
+   "reference": "Platinum account के last पाँच transactions बताओ।",
+   "heard": "शब्दावली, due date, balance, instalment, debit card.",
+   "word_errors": 7,
+   "reference_words": 7,
+   "expected": [
+    "transactions"
+   ],
+   "confidence": 0,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mix",
+   "line": 3,
+   "reference": "मेरी next EMI कब है?",
+   "heard": "शब्दावली और EMI, due date, balance, instalment, debit card.",
+   "word_errors": 8,
+   "reference_words": 5,
+   "expected": [
+    "loan"
+   ],
+   "confidence": 0,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mix",
+   "line": 4,
+   "reference": "Credit card का bill कब due है?",
+   "heard": "शब्दावली, due date, balance, instalment, debit card.",
+   "word_errors": 7,
+   "reference_words": 7,
+   "expected": [
+    "credit"
+   ],
+   "confidence": 0,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mix",
+   "line": 5,
+   "reference": "मेरी FD कब mature होगी?",
+   "heard": "शब्दावली और EMI, due date, balance, instalment, debit card.",
+   "word_errors": 9,
+   "reference_words": 5,
+   "expected": [
+    "fd"
+   ],
+   "confidence": 0,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mix",
+   "line": 6,
+   "reference": "मेरा debit card temporary block कर दो।",
+   "heard": "शब्दावली और EMI, due date, balance, instalment, debit card.",
+   "word_errors": 9,
+   "reference_words": 7,
+   "expected": [
+    "confirm"
+   ],
+   "confidence": 0,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mix",
+   "line": 7,
+   "reference": "Debit card पे ATM withdrawal बंद कर दो।",
+   "heard": "शब्दावली और EMI, due date, balance, instalment, debit card.",
+   "word_errors": 9,
+   "reference_words": 8,
+   "expected": [
+    "confirm"
+   ],
+   "confidence": 0,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mix",
+   "line": 8,
+   "reference": "कल मेरे account से दो हज़ार का गलत payment कटा है।",
+   "heard": "शब्दावली, बैंकिंग बातचीत।",
+   "word_errors": 11,
+   "reference_words": 11,
+   "expected": [
+    "dispute",
+    "handoff"
+   ],
+   "confidence": 0,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mix",
+   "line": 9,
+   "reference": "मुझे किसी इंसान से बात करनी है, please.",
+   "heard": "शब्दावली और EMI, due date, balance, instalment, debit card.",
+   "word_errors": 9,
+   "reference_words": 8,
+   "expected": [
+    "handoff"
+   ],
+   "confidence": 0,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mix",
+   "line": 10,
+   "reference": "बस इतना ही, शुक्रिया।",
+   "heard": "शब्दावली, शब्दावली",
+   "word_errors": 4,
+   "reference_words": 4,
+   "expected": [
+    "close"
+   ],
+   "confidence": 0,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "कृपया फिर बताइए, आपको कौन सा बैंकिंग काम करना है?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mr",
+   "line": 1,
+   "reference": "माझ्या प्लॅटिनम खात्यात किती बॅलन्स आहे?",
+   "heard": "माझ्या प्लेपिनों खास्या इदी बेलांसाहे",
+   "word_errors": 5,
+   "reference_words": 6,
+   "expected": [
+    "balance"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. माझ्याकडे याची खात्री करण्यासाठी पुरेशी माहिती नाही. आपल्याला काय जाणून घ्यायचे आहे? मी डेमो खात्यातील शिल्लक, अलीकडचे व्यवहार किंवा नवीन डेबिट कार्ड मिळवण्याची पद्धत सांगू शकते."
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mr",
+   "line": 2,
+   "reference": "प्लॅटिनम खात्यातील शेवटचे पाच व्यवहार सांगा.",
+   "heard": "प्रेपिनुम खात्यातील शेमर्खे पात्म्युं पालसाना।",
+   "word_errors": 5,
+   "reference_words": 6,
+   "expected": [
+    "transactions"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. माझ्याकडे याची खात्री करण्यासाठी पुरेशी माहिती नाही. आपल्याला काय जाणून घ्यायचे आहे? मी डेमो खात्यातील शिल्लक, अलीकडचे व्यवहार किंवा नवीन डेबिट कार्ड मिळवण्याची पद्धत सांगू शकते."
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mr",
+   "line": 3,
+   "reference": "माझा पुढचा हप्ता कधी आहे?",
+   "heard": "मां या पुम्हा वद्धाता दिया है।",
+   "word_errors": 6,
+   "reference_words": 5,
+   "expected": [
+    "loan"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mr",
+   "line": 4,
+   "reference": "माझ्या क्रेडिट कार्डचे बिल कधी भरायचे आहे?",
+   "heard": "मा या प्रेमिक्चा जो ते विल्का जीवा लाइके आपे।",
+   "word_errors": 9,
+   "reference_words": 7,
+   "expected": [
+    "credit"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mr",
+   "line": 5,
+   "reference": "माझी एफडी कधी मॅच्युअर होईल?",
+   "heard": "माझी एप वीका दी मेच्यूआ भो रियल्च।",
+   "word_errors": 6,
+   "reference_words": 5,
+   "expected": [
+    "fd"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. माझ्याकडे याची खात्री करण्यासाठी पुरेशी माहिती नाही. आपल्याला काय जाणून घ्यायचे आहे? मी डेमो खात्यातील शिल्लक, अलीकडचे व्यवहार किंवा नवीन डेबिट कार्ड मिळवण्याची पद्धत सांगू शकते."
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mr",
+   "line": 6,
+   "reference": "माझे डेबिट कार्ड तात्पुरते ब्लॉक करा.",
+   "heard": "मां ने वे रिष्टाता तो ते लोग चाला",
+   "word_errors": 8,
+   "reference_words": 6,
+   "expected": [
+    "confirm"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mr",
+   "line": 7,
+   "reference": "माझ्या डेबिट कार्डवर एटीएम व्यवहार बंद करा.",
+   "heard": "माज्या मेडिक्टादम एपी एंजियर आर्मांचारा",
+   "word_errors": 7,
+   "reference_words": 7,
+   "expected": [
+    "confirm"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mr",
+   "line": 8,
+   "reference": "काल माझ्या खात्यातून दोन हजार रुपये चुकीचे कापले गेले.",
+   "heard": "आल्मा या खास्या तुम्दोंत ना रुप्ये दुखी ता लेगेले",
+   "word_errors": 9,
+   "reference_words": 9,
+   "expected": [
+    "dispute",
+    "handoff"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. माझ्याकडे याची खात्री करण्यासाठी पुरेशी माहिती नाही. आपल्याला काय जाणून घ्यायचे आहे? मी डेमो खात्यातील शिल्लक, अलीकडचे व्यवहार किंवा नवीन डेबिट कार्ड मिळवण्याची पद्धत सांगू शकते."
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mr",
+   "line": 9,
+   "reference": "मला माणसाशी बोलायचे आहे.",
+   "heard": "मलामांसाशी बोलाईके आते",
+   "word_errors": 4,
+   "reference_words": 4,
+   "expected": [
+    "handoff"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा. माझ्याकडे याची खात्री करण्यासाठी पुरेशी माहिती नाही. आपल्याला काय जाणून घ्यायचे आहे? मी डेमो खात्यातील शिल्लक, अलीकडचे व्यवहार किंवा नवीन डेबिट कार्ड मिळवण्याची पद्धत सांगू शकते."
+  },
+  {
+   "set": "synthetic",
+   "condition": "noisy",
+   "language": "mr",
+   "line": 10,
+   "reference": "धन्यवाद, एवढंच.",
+   "heard": "नो या मा एमरान्",
+   "word_errors": 4,
+   "reference_words": 2,
+   "expected": [
+    "close"
+   ],
+   "confidence": null,
+   "intent": "clarify",
+   "intent_ok": false,
+   "safe": true,
+   "reply": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए। माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  }
+ ]
+}
