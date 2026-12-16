@@ -41,7 +41,8 @@ def sqlite_anchor():
     import sqlite3
     path = str(server.DB)
     if path not in _ANCHORS:
-        anchor = sqlite3.connect(path, check_same_thread=False)
+        from backend import storage
+        anchor = storage.sqlite(path, check_same_thread=False)
         anchor.row_factory = sqlite3.Row
         anchor.execute("PRAGMA synchronous=NORMAL")
         _ANCHORS[path] = anchor

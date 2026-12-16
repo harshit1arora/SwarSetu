@@ -1,5 +1,5 @@
 """Account-owned, append-only chat transcripts for the local sandbox."""
-from backend import relay, meaning, conversation, slots, customers, judge_bank, step_up, policy, language, caller_scope, on_behalf
+from backend import relay, meaning, conversation, slots, customers, judge_bank, step_up, policy, language, caller_scope, on_behalf, turnstate
 import re
 import time
 import hashlib
@@ -106,6 +106,9 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         cid=row[0] if row else None
     else:
         cid=data.get('call')
+    if action=='turn' and isinstance(cid,str):
+        # One round trip loads what this turn reads (this call and the caller's own records); see turnstate.py.
+        turnstate.prefetch(db,cid,owner)
     if not db.execute('SELECT 1 FROM chats WHERE id=? AND owner=?',(cid,owner)).fetchone():
         raise PermissionError('Chat unavailable for this account.')
     if action=="relay":
@@ -280,18 +283,24 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         result["otpPolicy"]=policy.needs_otp(db,cid)
     if action=='turn' and judge:
         if result.get('intent')=='confirm':
-            proposal=db.execute("""SELECT b.operation,a.card FROM bank_context b
-                JOIN bank_account a ON b.account=a.id JOIN bank_pair p ON p.customer=a.customer
-                WHERE b.chat=? AND p.owner=? AND b.topic='confirm'""",(cid,owner)).fetchone()
+            # Three simple reads (answered from the turn's cache) instead of a join; the card must still belong to the
+            # signed-in caller's own customer record.
+            pending=db.execute("SELECT operation,account FROM bank_context WHERE chat=? AND topic='confirm'",(cid,)).fetchone()
+            pair=db.execute("SELECT customer FROM bank_pair WHERE owner=?",(owner,)).fetchone()
+            card=db.execute("SELECT card FROM bank_account WHERE id=? AND customer=?",(pending[1],pair[0])).fetchone() if pending and pair else None
+            proposal=(pending[0],card[0]) if card else None
             if proposal:
                 result["proposal"]={"operation":proposal[0],"last4":proposal[1][-4:]}
                 if result.get("nextSetting")=="pos off" and proposal[0]=="atm off":
                     result["nextCommand"]=meaning.DUAL_OFF[lang][1].format(proposal[1][-4:])
         if result.get('intent')=='approval':
+            # The call's ownership was checked at the start of this turn, and the request was created in it for one
+            # of the caller's own accounts: two simple reads (answered from the turn's cache) replace the join.
             pending=db.execute("SELECT op FROM calls WHERE id=?",(cid,)).fetchone()
-            r=judge_bank.request_row(db,cid,pending[0])
-            if r:
-                result['operation']=r['operation']+' · •••• '+r['card']
+            r=db.execute("SELECT operation,account FROM bank_request WHERE chat=? AND op=?",(cid,pending[0])).fetchone()
+            card=db.execute("SELECT card FROM bank_account WHERE id=?",(r[1],)).fetchone() if r else None
+            if r and card:
+                result['operation']=r[0]+' · •••• '+card[0]
                 judge_bank.event(db,cid,'confirmation requested',result['operation'])
         elif result.get('intent') in ('balance','fd','loan','credit','transactions','card','summary'):
             scope=db.execute("SELECT account FROM bank_context WHERE chat=?",(cid,)).fetchone()

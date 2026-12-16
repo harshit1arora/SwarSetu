@@ -292,6 +292,9 @@ CLOSING = re.compile(
     r"(?:(?:thanks|thank you|thank u|thx|धन्यवाद|शुक्रिया|shukriya|dhanyavaad|dhanyawad|that'?s all|that is all|that'?s it"
     r"|nothing else|no more questions|i'?m done|bas itna hi|bas itna|bas|बस इतना ही|बस|aur kuch nahi|और कुछ नहीं|kuch nahi)"
     r"(?: so much| a lot| bahut)?[,.! ।]*){1,4}(?:bye|goodbye|alvida|नमस्ते)?[.! ।]*")
+# "the other card/account" (en, hi, Hinglish, mr); "ek doosri baat" (one more thing) is not a card choice.
+OTHER_CARD = re.compile(r"\bother (?:one|card|account|debit card)\b|\bthe other\b"
+                        r"|(?:doosr|dusr|दूसर|दुसर|दुसऱ)\S*\s+(?:account|card|wal|खात|कार्ड|वाल)")
 YES = re.compile(r"(?:yes|yeah|yep|yes please|haan|haa|han|ha|हाँ|हां|ji|जी|ji haan|जी हाँ|haan ji|ok(?:ay)?|confirm|confirmed"
                  r"|kar do|kardo|do it|go ahead|sure|bhej do|भेज दो|हाँ भेज दो)[.!। ]*")
 NO = re.compile(r"(?:no|nope|nahi|nahin|na|नहीं|ना|mat|मत|no thanks|rehne do|रहने दो)[.!। ]*")
@@ -425,8 +428,8 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
         team = "Disputes" if dispute or (reason == "frustration" and open_dispute(db, cid)) else team_for(db, cid, previous, t)
         issue = "Transaction dispute review" if dispute else f"{team} · {previous or 'general enquiry'}"
         # Failed clarifications so far (specific questions such as "which account?" are not counted).
-        clarifications = db.execute("SELECT count(*) FROM bank_event WHERE chat=? AND event='unresolved' AND detail LIKE 'clarify%'",
-                                    (cid,)).fetchone()[0]
+        clarifications = sum(1 for (detail,) in db.execute("SELECT detail FROM bank_event WHERE chat=? AND event='unresolved'", (cid,))
+                             if str(detail).startswith("clarify"))
         asked = text
         if text in (TRANSFER_REPLAY, DISPUTE_REPLAY) or YES.fullmatch(text.casefold().strip()):
             # The caller said yes to a transfer offer: show what they had actually asked.
@@ -441,10 +444,8 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
         )
         db.execute("""INSERT INTO case_routing VALUES(?,?,?) ON CONFLICT(ref) DO UPDATE
             SET team=excluded.team,summary=excluded.summary""", (case, team, summary))
-        db.execute(
-            "UPDATE calls SET case_id=?,misses=0,state=CASE WHEN state='pending' THEN 'cancelled' ELSE state END WHERE id=?",
-            (case, cid),
-        )
+        db.execute("UPDATE calls SET case_id=?,misses=0 WHERE id=?", (case, cid))
+        db.execute("UPDATE calls SET state='cancelled' WHERE id=? AND state='pending'", (cid,))
         event(db, cid, "transfer", team + " · " + reason)
         name = TEAMS[team][{"hi": 1, "mix": 2}.get(lang, 0)]
         sorry = reason in ("frustration", "repeated clarifications")
@@ -494,7 +495,11 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
         return reply("clarify", languages[lang]["agentHelp"])
     # Distinguish rejection of just the first card from refusal of the entire change.
     replace_first = previous=="control" and re.search(
-        r"(?:doosr|dusre|दूसर|\bother\b).{0,45}(?:pehl|pahl|पहल|first).{0,18}(?:mat |मत |don.t|do not)", t)
+        r"(?:doosr|dusre|दूसर|दुसऱ|\bother\b).{0,45}(?:pehl|pahl|पहल|first).{0,18}(?:mat |मत |don.t|do not)", t)
+    # "Nahi, doosre account wala" while a change is being read back: the same change on the caller's other card,
+    # not a refusal of the change.
+    other_card = previous == "confirm" and operation and OTHER_CARD.search(t) and not re.search(r"cancel|रद्द|mat karo|मत करो|don.?t", t)
+    replace_first = replace_first or other_card
     if not replace_first and meaning.NEGATIVE.search(t) and (bank_language.channel(t,lang) or
             previous in ("control","confirm","block_credit","block_debit") or c["state"]=="pending" or
             re.search(r"block|freeze|disable|enable|ब्लॉक|बंद|બંધ|தடை|ఆప|ಬ್ಲಾಕ್|ബ്ലോക്ക്|বন্ধ|ਬੰਦ|ବନ୍ଦ",t)):
@@ -537,7 +542,11 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
                                              + re.escape(same[0]) + "|" + re.escape(str(same[1]).lower()) + r")(?:\s*(?:card|कार्ड|wala|wali|वाला|वाले|one))*[.?!। ]*", t.strip()):
             # The caller repeats the card being confirmed ("4102"): read the same confirmation back, keep it pending.
             return reply("confirm", confirmation(operation, same[0], lang) or operation_label(operation, lang) + " · •••• " + same[0] + "?")
-        context(account, None)
+        if other_card:
+            previous = "control"  # keep the pending change; the card selection below picks the other card
+        else:
+            context(account, None)
+    if previous == "confirm" and operation and account:
         if NO.fullmatch(t) or re.search(r"cancel|रद्द|mat karo|मत करो|don.?t", t):
             return reply("cancelled", {
                 "en": "Okay, I won't make that change. Your card stays as it is.",
@@ -575,7 +584,7 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
         return transfer("frustration")
     if UNSUPPORTED.search(t):
         return transfer("unsupported request")
-    correction = bool(re.search(r"sorry|instead|\bother\b|doosr|dusre|दूसर|नहीं वो|no[, ]+wait|i mean", t))
+    correction = bool(re.search(r"sorry|instead|\bother\b|doosr|dusre|दूसर|दुसऱ|नहीं वो|no[, ]+wait|i mean", t))
     # A spoken correction can name both targets. Match the last explicit clause.
     corrected = re.split(r"(?:\bi mean\b|\bsorry\b|\bactually\b|\bno[,.]? wait\b|\bwait[,.]? no\b|\bscratch that\b"
                          r"|\bmatlab\b|मतलब|म्हणजे|\bnahi[, ]+|नहीं[, ]+|नाही[, ]+)", t)[-1].strip(" ,.")
@@ -926,7 +935,7 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
     if topic == "summary":
         return reply(topic, relationship_summary(db, customer, lang))
     if topic == "control":
-        if correction and operation and re.search(r"doosr|dusre|दूसर", t):
+        if correction and operation and re.search(r"doosr|dusre|दूसर|दुसऱ", t):
             # The second clause explicitly excludes the previously selected card.
             t = re.sub(r"[.,।]?\s*(?:pehl[ae] wal[ae] (?:ko )?mat block karna|पहल[ेा] वाल[ेा] (?:को )?ब्लॉक मत करना)[.!।]?\s*$", "", t)
         revised = re.split(r"\b(?:sorry|actually|instead|no,|nahi)\b|नहीं,", t)
@@ -966,17 +975,18 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
                            specific=True)
         if channel and re.search(r"enable|disable", t):
             operation = channel + (" off" if "disable" in t else " on")
-        elif re.search(r"temporary|temporarily|अस्थायी|अस्थाई|कुछ (?:समय|दिन) के लिए", t):
+        elif re.search(r"temporary|temporarily|अस्थायी|अस्थाई|कुछ (?:समय|दिन) के लिए|तात्पुरत", t):
             operation = "temporary block"
-        elif re.search(r"permanent|(?<!अ)स्थायी|हमेशा के लिए", t):
+        elif re.search(r"permanent|(?<!अ)स्थायी|हमेशा के लिए|कायम", t):
             operation = "permanent block"
         elif re.search(r"block|freeze|ब्लॉक", t) or not operation:
             context(account, topic, None)
             return clarify(
                 "Should the debit card block be temporary or permanent?",
                 "कार्ड अस्थायी या स्थायी रूप से ब्लॉक करना है?",
-                "Card ko temporary block karna hai ya permanent?", specific=True)
-    if correction and topic == "control" and not selected and not re.search(r"other|doosr|dusre|दूसर|temporary|permanent|enable|disable|स्थायी", t):
+                "Card ko temporary block karna hai ya permanent?", specific=True,
+                mr="डेबिट कार्ड तात्पुरते ब्लॉक करायचे की कायमचे?")
+    if correction and topic == "control" and not selected and not re.search(r"other|doosr|dusre|दूसर|दुसऱ|temporary|permanent|enable|disable|स्थायी|तात्पुरत|कायम", t):
         context(None, topic, operation)
         return clarify("Which card should I use? Please say the account type or the card's last four digits.",
                        "कृपया कार्ड का खाता प्रकार या अंतिम चार अंक बताइए।",
@@ -993,7 +1003,7 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
             context(None, topic, operation)
             return reply("unavailable", msg("No linked debit card is available for that account.", "इस खाते के लिए कोई जुड़ा हुआ डेबिट कार्ड उपलब्ध नहीं है।"))
         selected = [a for a in selected if a in acs]
-        if correction and not selected and re.search(r"other|doosr|dusre|दूसर", t):
+        if correction and not selected and re.search(r"other|doosr|dusre|दूसर|दुसऱ", t):
             alternatives = [a for a in acs if a[0] != account]
             if not alternatives:
                 context(None, topic, operation)
@@ -1005,9 +1015,9 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
             selected = alternatives
     if selected and len(selected) == 1:
         account = selected[0][0]
-    elif re.search(r"other|doosr|dusre|दूसर", t) and len(acs) == 2 and account:
+    elif re.search(r"other|doosr|dusre|दूसर|दुसऱ", t) and len(acs) == 2 and account:
         account = next(a[0] for a in acs if a[0] != account)
-    elif re.search(r"second|doosr|dusre|दूसर", t) and len(acs) >= 2:
+    elif re.search(r"second|doosr|dusre|दूसर|दुसऱ", t) and len(acs) >= 2:
         account = acs[1][0]
     elif re.search(r"first|पहला", t) and acs:
         account = acs[0][0]
@@ -1510,9 +1520,13 @@ STRONG_DISPUTE = re.compile(r"dispute|chargeback|didn.?t|did not|don.?t recogni|
 
 def open_dispute(db, cid):
     """A wrong debit was reported in this call (dispute intake) and no transfer has happened since."""
-    last = db.execute("""SELECT max(CASE WHEN event='dispute intake' THEN seq END), max(CASE WHEN event='transfer' THEN seq END)
-        FROM bank_event WHERE chat=?""", (cid,)).fetchone()
-    return bool(last and last[0] and (not last[1] or last[1] < last[0]))
+    intake = transfer = 0
+    for seq, name in db.execute("SELECT seq,event FROM bank_event WHERE chat=? ORDER BY seq", (cid,)):
+        if name == "dispute intake":
+            intake = seq
+        elif name == "transfer":
+            transfer = seq
+    return bool(intake and transfer < intake)
 
 
 def intake_first(t):

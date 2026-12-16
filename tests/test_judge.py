@@ -153,6 +153,30 @@ class JudgeJourney(unittest.TestCase):
             ):
                 self.assertIn(event, events)
 
+    def test_other_card_correction_during_the_read_back(self):
+        # Fixture customer 0001 has two debit cards: Digital 4101 and 4102. Correcting to "the other one" before saying
+        # yes re-reads the same change for 4102; nothing reaches the wallet until the yes.
+        for lang, first, correction, yes in (
+                ("en", "temporarily block my Digital card", "Sorry, the other card", "yes"),
+                ("mix", "temporary block Digital", "Sorry, doosre account ka", "haan"),
+                ("hi", "डिजिटल कार्ड अस्थायी रूप से ब्लॉक करो", "नहीं, दूसरे खाते वाला कार्ड", "हाँ"),
+                ("mr", "डिजिटल कार्ड तात्पुरते ब्लॉक करा", "नाही, दुसऱ्या खात्याचे कार्ड", "हो")):
+            with self.subTest(lang=lang):
+                cid = self.api("start", lang=lang)["call"]
+                read_back = self.api("turn", call=cid, text=first)
+                self.assertEqual(read_back["intent"], "confirm", read_back["text"])
+                self.assertIn("4101", read_back["text"])
+                corrected = self.api("turn", call=cid, text=correction)
+                self.assertEqual(corrected["intent"], "confirm", corrected["text"])
+                self.assertIn("4102", corrected["text"])
+                self.assertNotIn("4101", corrected["text"])
+                self.assertEqual(self.api("status", call=cid)["state"], "idle")  # nothing sent to the wallet yet
+                sent = self.api("turn", call=cid, text=yes)
+                self.assertEqual(sent["intent"], "approval", sent["text"])
+                wallet = self.api("wallet", session=self.api("wallet-open", call=cid)["session"])
+                self.assertEqual(wallet["target"], "4102")
+                self.api("end", call=cid)
+
     def test_control_corrections_and_concurrency(self):
         a = self.api("start", lang="mix")["call"]
         b = self.api("start", lang="en")["call"]

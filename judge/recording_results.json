@@ -16,7 +16,7 @@
      "lang": "hi",
      "team": null,
      "reply": "जी, अब मैं हिंदी में बात करूँगी। बताइए, क्या मदद करूँ?",
-     "ms": 14.2,
+     "ms": 12.0,
      "ok": true,
      "problems": []
     },
@@ -26,7 +26,7 @@
      "lang": "hi",
      "team": null,
      "reply": "आपकी एफडी ₹9,05,000 की है, 7.25% सालाना ब्याज पर, और 23 सितंबर 2029 को परिपक्व होगी। क्या मैं बताऊँ कि परिपक्वता पर लगभग कितना मिलेगा?",
-     "ms": 29.3,
+     "ms": 23.2,
      "ok": true,
      "problems": []
     },
@@ -40,7 +40,7 @@
      "lang": "hi",
      "team": null,
      "reply": "आपकी ₹9,05,000 की एफडी 23 सितंबर 2029 को परिपक्व होगी। क्या मैं बताऊँ कि परिपक्वता पर लगभग कितना मिलेगा?",
-     "ms": 10.9,
+     "ms": 9.4,
      "ok": true,
      "problems": []
     },
@@ -50,7 +50,7 @@
      "lang": "hi",
      "team": null,
      "reply": "अनुमानित परिपक्वता राशि: लगभग ₹9,72,417.99, 23 सितंबर 2029 को। यानी ₹9,05,000 और 7.25% पर लगभग ₹67,417.99 ब्याज। यह अनुमान है: आपके रिकॉर्ड में एफडी शुरू होने की तारीख नहीं है, इसलिए मैंने एक साल की एफडी और तिमाही चक्रवृद्धि मानी है। सटीक राशि आपकी एफडी रसीद में है। और कुछ मदद करूँ?",
-     "ms": 18.4,
+     "ms": 12.0,
      "ok": true,
      "problems": []
     },
@@ -60,7 +60,7 @@
      "lang": "hi",
      "team": null,
      "reply": "एयू की सामान्य एफडी दरें 30 महीने 1 दिन से 36 महीने की अवधि के लिए सालाना 7.40% तक हैं, और इसी अवधि में वरिष्ठ नागरिकों को 7.90% तक मिलता है। ये दरें ₹3 करोड़ से कम की जमा के लिए 1 सितंबर 2026 से लागू हैं। अवधि बताइए, मैं सटीक दर बताऊँगी। और कुछ मदद करूँ?",
-     "ms": 13.9,
+     "ms": 9.2,
      "ok": true,
      "problems": []
     },
@@ -70,7 +70,7 @@
      "lang": "hi",
      "team": null,
      "reply": "जी, धन्यवाद। इस कॉल का सारांश: एफडी की जानकारी ली; प्रकाशित ब्याज दरें जानीं। स्वरसेतु को कॉल करने के लिए धन्यवाद। नमस्ते।",
-     "ms": 10.2,
+     "ms": 7.3,
      "ok": true,
      "problems": []
     }
@@ -86,7 +86,7 @@
      "lang": "en",
      "team": null,
      "reply": "Based on what you told me, you could look at the AU Digital Savings Account or the BSBDA basic savings account. The AU Digital Savings Account is a zero balance account. The BSBDA basic savings account has no average monthly balance requirement. Final terms depend on your profile. Anything else I can help with?",
-     "ms": 14.1,
+     "ms": 8.3,
      "ok": true,
      "problems": []
     },
@@ -96,7 +96,7 @@
      "lang": "en",
      "team": null,
      "reply": "Which account do you mean: Platinum ending 9650, Vikaas ending 5515 or Digital ending 4397?",
-     "ms": 13.0,
+     "ms": 9.0,
      "ok": true,
      "problems": []
     },
@@ -110,7 +110,7 @@
      "lang": "en",
      "team": null,
      "reply": "Your Platinum account ending 9650 has an available balance of ₹6,90,548.94. Would you like the last five transactions on this account?",
-     "ms": 18.0,
+     "ms": 9.8,
      "ok": true,
      "problems": []
     },
@@ -120,7 +120,7 @@
      "lang": "en",
      "team": null,
      "reply": "Just to confirm: turn ON online payments for the card ending 8853? Say yes to continue.",
-     "ms": 29.0,
+     "ms": 11.6,
      "ok": true,
      "problems": []
     },
@@ -130,14 +130,15 @@
      "lang": "en",
      "team": null,
      "reply": "Thank you. I've sent it to your wallet: turn on online payments on the card ending 8853. Approve it there with your MPIN to finish. Nothing changes until you do.",
-     "ms": 11.9,
+     "ms": 7.8,
      "ok": true,
      "problems": []
     },
     {
      "say": "[wallet approval with MPIN]",
      "ok": true,
-     "result": "receipt 8A801F8D7FCF"
+     "problems": [],
+     "result": "before MPIN: pending, card unchanged; after MPIN: succeeded, receipt DFF95101F11C, card changed"
     },
     {
      "say": "Sorry, one more thing, when is my credit card bill due?",
@@ -145,7 +146,7 @@
      "lang": "en",
      "team": null,
      "reply": "Your Altura Plus Credit Card has ₹343.57 outstanding on a limit of ₹2,20,000. The next bill is generated on 9 January 2027 and payment is due on 27 January 2027. Anything else I can help with?",
-     "ms": 14.0,
+     "ms": 11.0,
      "ok": true,
      "problems": []
     },
@@ -154,8 +155,8 @@
      "intent": "close",
      "lang": "en",
      "team": null,
-     "reply": "You're welcome. Here's a quick summary of this call: got a product suggestion; checked an account balance; requested a card change; checked the credit card; card change completed, receipt 8A801F8D7FCF for card •••• 8853. Thank you for calling SwarSetu. Goodbye.",
-     "ms": 10.1,
+     "reply": "You're welcome. Here's a quick summary of this call: got a product suggestion; checked an account balance; requested a card change; checked the credit card; card change completed, receipt DFF95101F11C for card •••• 8853. Thank you for calling SwarSetu. Goodbye.",
+     "ms": 7.8,
      "ok": true,
      "problems": []
     }
@@ -171,7 +172,7 @@
      "lang": "mix",
      "team": null,
      "reply": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye. Card ko temporary block karna hai ya permanent?",
-     "ms": 13.4,
+     "ms": 9.2,
      "ok": true,
      "problems": []
     },
@@ -185,7 +186,7 @@
      "lang": "mix",
      "team": null,
      "reply": "Confirm kar loon: 8853 wale card par card ko permanently block karna? Aage badhne ke liye haan boliye.",
-     "ms": 10.9,
+     "ms": 9.0,
      "ok": true,
      "problems": []
     },
@@ -195,14 +196,15 @@
      "lang": "mix",
      "team": null,
      "reply": "Thank you. Maine ise aapke wallet mein bhej diya hai: 8853 wale card par card ko permanently block karna. Complete karne ke liye wahan apne MPIN se approve kijiye. Tab tak kuch change nahi hoga.",
-     "ms": 11.6,
+     "ms": 7.8,
      "ok": true,
      "problems": []
     },
     {
      "say": "[wallet approval with MPIN]",
      "ok": true,
-     "result": "receipt C62640BBD925"
+     "problems": [],
+     "result": "before MPIN: pending, card unchanged; after MPIN: succeeded, receipt 4056AC3209D2, card changed"
     },
     {
      "say": "Achha aur meri EMI kab due hai?",
@@ -210,7 +212,7 @@
      "lang": "mix",
      "team": null,
      "reply": "Aapki next EMI ₹4,750 ki hai aur 7 January 2027 ko due hai. Abhi 60 EMIs baaki hain. Aur kuch help karoon?",
-     "ms": 13.2,
+     "ms": 33.2,
      "ok": true,
      "problems": []
     },
@@ -220,7 +222,7 @@
      "lang": "mix",
      "team": null,
      "reply": "Sorry, aapko dikkat hui. ₹2,000 ke aas-paas ke recent debits: 13 November 2026, Big Bazaar, ₹2,173.30 Digital account (ending 4397) se; 15 October 2026, Rent, ₹2,195.49 Platinum account (ending 9650) se. Kya main dispute raise karke aapko hamari Disputes team se connect kar doon? Aage badhne ke liye haan boliye.",
-     "ms": 11.5,
+     "ms": 9.1,
      "ok": true,
      "problems": []
     },
@@ -229,8 +231,8 @@
      "intent": "handoff",
      "lang": "mix",
      "team": "Disputes",
-     "reply": "Sorry, aapko dikkat hui. Maine aapki request hamari Disputes team ko bhej di hai. Aapka reference CASE-021D847952 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
-     "ms": 16.5,
+     "reply": "Sorry, aapko dikkat hui. Maine aapki request hamari Disputes team ko bhej di hai. Aapka reference CASE-36C58D9809 hai. Team ko is call ka summary dikhega, aapko baat repeat nahi karni padegi.",
+     "ms": 9.9,
      "ok": true,
      "problems": []
     }

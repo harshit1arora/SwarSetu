@@ -7,7 +7,7 @@ No Postgres server is needed. Advisory-lock statements are accepted and ignored 
 """
 import re
 import sqlite3
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from unittest.mock import patch
 
 from backend import storage
@@ -19,6 +19,7 @@ class _Cursor:
     def __init__(self, cursor):
         self._cursor = cursor
         self.rowcount = cursor.rowcount if cursor else 0
+        self.description = cursor.description if cursor else None
 
     def _row(self, row):
         names = [d[0] for d in self._cursor.description]
@@ -61,13 +62,28 @@ class _Connection:
     def __init__(self, path):
         self.db = sqlite3.connect(path, timeout=8)
 
+    autocommit = False
+
     def execute(self, sql, params=None):
         if "pg_advisory" in sql:
+            return _Cursor(None)
+        command = sql.strip().upper()
+        if command in ("BEGIN", "COMMIT", "ROLLBACK"):   # explicit transaction statements (storage.Postgres.batched)
+            if command == "BEGIN" and not self.db.in_transaction:
+                self.db.execute("BEGIN")
+            elif command == "COMMIT":
+                self.db.commit()
+            elif command == "ROLLBACK":
+                self.db.rollback()
             return _Cursor(None)
         return _Cursor(self.db.execute(_translate(sql, params), params or ()))
 
     def cursor(self):
         return _Cursor(self.db.cursor())
+
+    def pipeline(self):
+        # psycopg pipeline mode batches round trips; SQLite has no network, so statements simply run in order.
+        return nullcontext()
 
     def commit(self):
         self.db.commit()

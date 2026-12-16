@@ -58,7 +58,8 @@ def scripts(r):
             ("The Platinum one.", {"balance"}, [platinum, "9650"], [str(r["SA3_Account_Number"])]),
             ("Also, can you turn off ATM on my card, no wait, sorry, I mean turn ON online payments.", {"confirm"},
              ["turn ON online payments", str(r["Debit_Card_Last4"])], ["ATM"]),
-            ("Yes, go ahead.", {"approval"}, ["wallet", "Nothing changes until you do"], ["are now on", "has been"]),
+            ("Yes, go ahead.", {"approval"}, ["sent it to your wallet", "Nothing changes until you do"],
+             ["are now on", "is now on", "has been", "done", "completed"]),
             ("[approve]", None, [], []),
             ("Sorry, one more thing, when is my credit card bill due?", {"credit"},
              [rupees(r["CC_Outstanding"]), spoken_date(r["CC_Due_Date"])], []),
@@ -68,7 +69,8 @@ def scripts(r):
             ("Hello, mera debit card kho gaya hai, please usko block kar do.", {"clarify"}, ["temporary", "permanent"], []),
             ("[keypad]", None, [], []),
             ("Permanent kar do, haan wahi 8853 wala.", {"confirm"}, [str(r["Debit_Card_Last4"]), "permanently"], []),
-            ("Haan, confirm.", {"approval"}, ["wallet"], ["block ho gaya"]),
+            ("Haan, confirm.", {"approval"}, ["wallet mein bhej diya", "Tab tak kuch change nahi hoga"],
+             ["block ho gaya", "ho gaya hai", "done", "complete ho"]),
             ("[approve]", None, [], []),
             ("Achha aur meri EMI kab due hai?", {"loan"}, [rupees(r["EMI_Amount"]), spoken_date(r["EMI_Due_Date"]), str(r["EMIs_Left"])], []),
             ("Aur mere account se ek galat payment kata hai, 2000 ka, kal raat.", {"dispute", "handoff"}, ["₹2,000", "Disputes"], []),
@@ -106,6 +108,12 @@ def main():
         registration.save_mpin(db, "recordings", MPIN)
         session = server.issue_session(db, "recordings", "")[1].split(";")[0].split("=", 1)[1]
     client = app.test_client()
+
+    def card_settings():
+        with closing(storage.connect(server.DB)) as db:
+            return [tuple(row) for row in db.execute(
+                "SELECT c.block,c.ecommerce,c.pos,c.atm FROM bank_card c JOIN bank_account a ON a.id=c.account WHERE a.customer=?",
+                (CIF,))]
     client.set_cookie("sw_session", session, domain="127.0.0.1")
     report, passed, total = [], 0, 0
     for name, lang, lines in scripts(record):
@@ -116,14 +124,28 @@ def main():
                 turns.append(dict(say=say, result="simulated: caller already verified (signed-in session)"))
                 continue
             if say == "[approve]":
+                # Never early success: until the MPIN is entered the request is not succeeded and the card is unchanged.
+                status = lambda: client.post("/api/status", json=dict(call=call), **BASE).get_json()
+                before, card_before = status(), card_settings()
                 wallet_session = client.post("/api/wallet-open", json=dict(call=call), **BASE).get_json()["session"]
                 wallet = client.post("/api/wallet", json=dict(session=wallet_session), **BASE).get_json()
                 card = wallet.get("last4") or wallet.get("target") or str(record["Debit_Card_Last4"])
                 approved = client.post("/api/approve", json=dict(session=wallet_session, op=wallet["op"], card=card, mpin=MPIN), **BASE).get_json()
-                ok = bool(approved.get("receipt"))
-                turns.append(dict(say="[wallet approval with MPIN]", ok=ok, result="receipt " + str(approved.get("receipt"))))
+                after, card_after = status(), card_settings()
+                problems = []
+                if before.get("state") == "succeeded" or before.get("receipt"):
+                    problems.append("request already succeeded before the MPIN")
+                if not approved.get("receipt"):
+                    problems.append("no receipt after the MPIN")
+                if after.get("state") != "succeeded" or after.get("receipt") != approved.get("receipt"):
+                    problems.append(f"status after the MPIN is {after.get('state')}, not succeeded with the receipt")
+                if card_after == card_before:
+                    problems.append("card settings unchanged after the MPIN")
                 total += 1
-                passed += ok
+                passed += not problems
+                turns.append(dict(say="[wallet approval with MPIN]", ok=not problems, problems=problems,
+                                  result=f"before MPIN: {before.get('state')}, card unchanged; after MPIN: "
+                                         f"{after.get('state')}, receipt {approved.get('receipt')}, card changed"))
                 continue
             started = time.perf_counter()
             reply = client.post("/api/turn", json=dict(call=call, text=say, auto=True), **BASE).get_json()
