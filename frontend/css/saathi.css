@@ -1,5 +1,4 @@
 :host{display:block;--surface:#fffcf7;--field:#fff;--tint:#ffead8;--accent:#b94108;--orange:linear-gradient(145deg,#ff9749,#ee560e 80%);position:fixed;right:max(24px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));z-index:2000;color:var(--ink);font:500 15px/1.4 "Instrument Sans",sans-serif;text-align:left}
-:host-context([data-theme=dark]){--surface:#211e1b;--field:#302b26;--tint:#49291a;--accent:#ffab72}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 button,a,input{font:inherit;color:inherit;border:none;background:none;text-decoration:none}

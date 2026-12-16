@@ -35,6 +35,17 @@ body:is(.home,.workspace) {
   --nav-bg:#1D1A17;
   --tone-1:#3A2A1F; --tone-2:#27302A; --tone-3:#222C34; --tone-4:#2D2735; --tone-5:#332C21; --tone-6:#372729;
 }
+/* Set the shadow host palette here so theme changes work without :host-context. */
+html[data-theme=dark] #saathi {
+  color-scheme:dark;
+  --surface:#1d1a17; --field:#2d2824; --bg:#302b26; --line:#615348;
+  --ink:#fff7ed; --muted:#d1c4b6; --accent:#ffad72; --tint:#54301d;
+  color:var(--ink);
+}
+html.senior[data-theme=dark] #saathi {
+  --surface:#080808; --field:#151515; --bg:#181818; --line:#aaa;
+  --ink:#fff; --muted:#eee; --accent:#ffbf88;
+}
 html:has(body:is(.home,.workspace)) {background:#F6F2EA}
 html[data-theme=dark]:has(body:is(.home,.workspace)) {background:#141210}
 body:is(.home,.workspace) :focus-visible {outline:2px solid var(--accent);outline-offset:4px}
