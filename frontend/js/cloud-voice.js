@@ -65,7 +65,7 @@ const CloudVoice=(()=>{
           const score=JSON.parse(detail).NBest?.[0]?.Confidence;
           if(Number.isFinite(score))confidence=Math.min(confidence??1,score);
         }catch{}
-        clearTimeout(silence);silence=setTimeout(finish,950);
+        clearTimeout(silence);silence=setTimeout(finish,typeof LocalHindiMic==='undefined'?950:LocalHindiMic.finalDelay(result,confidence,950));
       }
     };
     rec.canceled=()=>{if(!closed){close(false);error();}};

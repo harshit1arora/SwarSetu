@@ -295,6 +295,9 @@ class LiveAuditOnPostgres(LiveAudit):
 
     def setUp(self):
         super().setUp()
+        # Close the SQLite handle before switching adapters so Windows can remove test.db.
+        if self.http.anchor is not None:
+            self.http.anchor.close()
         self.http.anchor = None  # use storage.connect for every request, i.e. the Postgres adapter
         emulation = pg_emulation.postgres(__import__("server").DB)
         emulation.__enter__()

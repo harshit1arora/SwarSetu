@@ -27,12 +27,34 @@ class CallJourneys(RegistrationBase):
             judge_bank.link_phone(db, "0001", ALICE, "tester")
 
     # --- helpers -------------------------------------------------------------------
+
+    def test_live_hindi_followups(self):
+        client=self.customer()
+        cid=self.call(client,'hi')
+        self.assertEqual(self.say(client,cid,'मेरा कार्ड ब्लॉक कर दीजिए।')['intent'],'clarify')
+        r=self.say(client,cid,'स्थाई रूप से।')
+        self.assertIn(r['intent'], ('approval','clarify'), r)
+        if r['intent']=='clarify':
+            r=self.say(client,cid,'4101')
+        self.assertEqual(r['intent'],'confirm',r)
+        self.assertEqual(r['proposal']['operation'],'permanent block')
+        for lang,closing in [('hi','नहीं, थैंक यू सो मच।'),('mix','Nahi, thank you so much.'),('en','No, thank you so much.')]:
+            cid=self.call(client,lang)
+            self.assertEqual(self.say(client,cid,'EMI')['intent'],'loan')
+            self.assertTrue(self.say(client,cid,closing).get('end'))
+        cid=self.call(client,'hi')
+        self.say(client,cid,'xyzxyz')
+        self.assertNotIn('case',self.say(client,cid,'हाँ।'))
+
     def register_by_mobile(self, phone=ALICE, card="4101", name="alice"):
         client = self.app.test_client()
         self.msg91_answers(phone)
         for action, data in (("start", dict(phone=phone, card=card)), ("send", dict(phone=phone)),
-                             ("verify", dict(phone=phone, proof=self.proof())),
+                             ("verify", dict(phone=phone)),
                              ("finish", dict(name=name, password=PASSWORD, mpin=MPIN))):
+            # Mint the simulated proof after the challenge has actually started.
+            if action == "verify":
+                data["proof"] = self.proof()
             result = self.post("/api/mobile/register/" + action, client, **data)
             if result.status_code != 200:
                 return client, result

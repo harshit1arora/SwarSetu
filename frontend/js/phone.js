@@ -21,7 +21,7 @@
     $('browser-talk').textContent=$('qr-open').textContent=talk;
     $('scan-call').textContent=$('qr-title').textContent=scan;
     $('qr-help').textContent=help;
-    $('qr-call').querySelector('button').setAttribute('aria-label',close);
+    $('qr-call').querySelector('button').setAttribute('aria-label',SiteUI.get($('site-language').value).close);
   }
   translate();
   $('site-language')?.addEventListener('change',translate);

@@ -1,5 +1,6 @@
 (() => {
   const el=id=>document.getElementById(id);
+  const t=SiteUI.get(),p=SWAR_LANGUAGES[SiteUI.code()];
   const form=el('settings'), display=el('display'), fields=el('numbers'), change=el('change');
   const save=el('save'), status=el('status');
   let original='', busy=false;
@@ -10,17 +11,17 @@
   function update(){
     el('avatar').textContent=display.value.trim().split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]).join('').toUpperCase()||'S';
     save.disabled=busy||!display.value.trim()||(fields.hidden&&display.value.trim()===original);
-    save.textContent=busy?'Saving…':fields.hidden?'Save changes':'Verify both numbers & save';
+    save.textContent=busy?p.ui.processing:fields.hidden?t.save:t.verify;
   }
   function toggle(open){
     fields.hidden=fields.disabled=!open;
     change.setAttribute('aria-expanded',String(open));
-    change.textContent=open?'Cancel change':'Change number';
+    change.textContent=open?p.home.cancel:t.change;
     if(!open) fields.querySelectorAll('input').forEach(i=>i.value='');
     update();
   }
   function showPhone(suffix){
-    el('mobile').textContent=suffix?'Verified · +91 •••••• '+suffix:'No verified number';
+    el('mobile').textContent=suffix?t.verified+' · +91 •••••• '+suffix:'— '+p.otpButton;
   }
   change.onclick=()=>{notify('');toggle(fields.hidden);};
   form.oninput=()=>{notify('');update();};
@@ -48,7 +49,7 @@
         let config=await accountRequest('profile-phone',{...data,mpin:el('pin').value});
         el('pin').value='';
         for(const phone of [data.current,data.phone]){
-          notify('Verify the number ending in '+phone.slice(-4)+' in the SMS window.');
+          notify('SMS · •••• '+phone.slice(-4)+' · '+t.verify);
           const accessToken=await verify(config,phone);
           config=await accountRequest('profile-confirm',{...data,challenge:config.challenge,accessToken});
         }
@@ -57,7 +58,7 @@
         toggle(false);
       }
       original=display.value=result.displayName;
-      notify('Saved. Your greeting is now “Hi '+original.split(' ')[0]+'”.');
+      notify('✓ '+t.hello+' '+original.split(' ')[0]);
     }catch(e){notify(e.message,true);}
     finally{
       el('pin').value='';

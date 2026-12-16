@@ -17,7 +17,7 @@ function countdown(until) {
 function callDesk() {
   let lastReply, operation, awaitingAgent=false, hangup;
   const join=document.createElement('button');
-  join.hidden=true;join.type='button';join.textContent='Join live support audio';
+  join.hidden=true;join.type='button';
   el('end').after(join);
   async function pollAgent(id){
     const send=payload=>api('relay',{call:id,...payload});
@@ -29,10 +29,10 @@ function callDesk() {
       if(call!==id||busy||closing||hangup||!invite.sdp)return;
       cancelMic();stopAudio();busy=true;setPhase('waiting');
       select.disabled=el('replay').disabled=el('send').disabled=el('words').disabled=true;
-      join.textContent='Leave live support';
-      el('voice-status').textContent='Live support · microphone shared';
+      join.textContent=SiteUI.get(current()).leave;
+      el('voice-status').textContent=SiteUI.get(current()).shared;
       hangup=startRelay(send,false,invite,()=>{
-        hangup=null;join.hidden=true;join.textContent='Join live support audio';
+        hangup=null;join.hidden=true;join.textContent=SiteUI.get(current()).join;
         if(call!==id)return;
         busy=false;select.disabled=el('replay').disabled=el('send').disabled=el('words').disabled=false;
         setPhase('ready');scheduleListening();
@@ -57,13 +57,65 @@ function callDesk() {
   let closing=false, phase='idle', micEpoch=0, statusEpoch=0, statusApplied=0, lastStatus, inlineCard;
   const ui=()=>pack().ui;
   let restartTimer, micUnavailable=false, speechRetries=0, cloudPauseUntil=0;
+  const senior=document.createElement('button');
+  senior.type='button';senior.id='desk-senior';
+  const simple=document.createElement('p');
+  el('lang').after(senior,simple);
+  senior.onclick=Assistance.toggle;
+  function accessible(){
+    const a=Assistance.labels(current());
+    senior.textContent='Aa · '+a[0];
+    senior.setAttribute('aria-pressed',String(Assistance.senior()));
+    simple.hidden=!Assistance.senior()||!!call;
+    simple.textContent=a[8];
+  }
+  const emiPrompt={
+    en:'When is my next EMI due?',hi:'मेरी अगली ईएमआई कब है?',mix:'Meri next EMI kab due hai?',
+    mr:'माझा पुढचा हप्ता कधी आहे?',gu:'મારો આગામી હપ્તો ક્યારે છે?',ta:'எனது அடுத்த தவணை எப்போது?',
+    te:'నా తదుపరి వాయిదా ఎప్పుడు?',kn:'ನನ್ನ ಮುಂದಿನ ಕಂತು ಯಾವಾಗ?',ml:'എന്റെ അടുത്ത ഗഡു എപ്പോഴാണ്?',
+    bn:'আমার পরের কিস্তি কবে?',as:'মোৰ পৰৱৰ্তী কিস্তি কেতিয়া?',pa:'ਮੇਰੀ ਅਗਲੀ ਕਿਸ਼ਤ ਕਦੋਂ ਹੈ?',or:'ମୋର ପରବର୍ତ୍ତୀ କିସ୍ତି କେବେ?'
+  };
+  const guided=document.createElement('button');
+  guided.id='saathi-continue';
+  guided.type='button';
+  guided.hidden=true;
+  el('start').after(guided);
+  let handoff;
+  try{
+    const raw=sessionStorage.getItem('saathi-topic');
+    sessionStorage.removeItem('saathi-topic');
+    const value=JSON.parse(raw);
+    if(value&&value.lang===current()&&['emi','balance','transactions'].includes(value.topic))handoff=value;
+  }catch{/* Storage is optional. */}
+  function guidedQuestion(){
+    if(!handoff||handoff.lang!==current()||!Number.isFinite(handoff.at)||
+      Date.now()<handoff.at||Date.now()-handoff.at>300000)return '';
+    return handoff.topic==='emi'?emiPrompt[current()]:pack().suggestions.examples[handoff.topic==='balance'?1:2];
+  }
+  guided.onclick=()=>{
+    const question=guidedQuestion();
+    if(question&&!call&&!busy)startCall(null,question);
+    else guided.hidden=true;
+  };
   function renderPrimary() {
+    accessible();
     el('voice-wave').hidden=!call;
     el('voice-wave').dataset.phase=phase;
     for(const button of el('suggest-list').children)button.disabled=!call||busy||phase==='waiting';
+    const question=guidedQuestion();
+    guided.hidden=!!call||!question;
+    guided.disabled=phase==='waiting';
+    if(question){
+      const label=document.createElement('strong');
+      label.textContent='Saathi · '+pack().start;
+      const prompt=document.createElement('span');
+      prompt.textContent=question;
+      guided.replaceChildren(label,prompt);
+    }
     el('start').hidden=Boolean(call);
     el('start').disabled=phase==='waiting';
     el('start').textContent=pack().start;
+    if(!call&&phase==='idle')Assistance.point(guided.hidden?el('start'):guided);
     el('voice-status').textContent=call?({listen:ui().listen,speaking:ui().speaking,waiting:ui().processing})[phase]||'':'';
   }
   function scheduleListening(delay=0){
@@ -91,9 +143,26 @@ function callDesk() {
     wave.tabIndex=value==='speaking'?0:-1;
     wave.setAttribute('aria-hidden',String(value!=='speaking'));
     wave.setAttribute('role','button');
-    wave.title=wave.ariaLabel='Interrupt reply';el('voice-wave').style.removeProperty('--amplitude');renderPrimary();
+    wave.title=wave.ariaLabel=SiteUI.get(current()).interrupt;el('voice-wave').style.removeProperty('--amplitude');renderPrimary();
   }
   const originals=new Map();
+  let subject='';
+  function suggest(){
+    const labels=pack().suggestions;
+    const [card,balance,transactions]=labels.examples;
+    const loan=emiPrompt[current()],left=Assistance.labels(current())[7];
+    const options=({loan:[left,balance,transactions],balance:[transactions,loan,card],
+      transactions:[balance,loan,card],confirm:[],approval:[],approval_wait:[],fraud_warning:[],close:[]})[subject]||labels.examples;
+    el('voice-suggestions').hidden=!options.length;
+    el('suggest-label').textContent=labels.label;
+    el('suggest-list').replaceChildren(...options.map(text=>{
+      const button=document.createElement('button');
+      button.type='button';button.textContent=text;
+      button.disabled=!call||busy;
+      button.onclick=()=>{if(call&&!busy)turn(text);};
+      return button;
+    }));
+  }
   function localize(){
     for(const id of ['end','replay','send','bank','retry']){
       const node=id==='bank'?document.querySelector('a.link'):el(id);
@@ -109,14 +178,7 @@ function callDesk() {
       pa:'ਤੇਜ਼ ਜਵਾਬ ਲਈ ਫ਼ੋਨ ਦੀ ਆਵਾਜ਼ ਵਰਤੋ',as:'দ্ৰুত উত্তৰৰ বাবে ফোনৰ কণ্ঠ ব্যৱহাৰ কৰক',
       or:'ଶୀଘ୍ର ଉତ୍ତର ପାଇଁ ଫୋନର ସ୍ୱର ବ୍ୟବହାର କରନ୍ତୁ'
     })[current()];
-    const suggestions=pack().suggestions;
-    el('suggest-label').textContent=suggestions.label;
-    el('suggest-list').replaceChildren(...suggestions.examples.map(text=>{
-      const button=document.createElement('button');
-      button.type='button';button.textContent=text;
-      button.onclick=()=>{if(call&&!busy)turn(text);};
-      return button;
-    }));
+    suggest();
     renderPrimary();
     if(lastStatus)renderStatus(lastStatus);else el('state').textContent=ui().ready;
     if(!call){el('hint').textContent='';const empty=el('log').querySelector('.muted');if(empty)empty.textContent=ui().ready;}
@@ -126,11 +188,28 @@ function callDesk() {
     el('words').placeholder=pack().placeholder || 'Type a message';
     el('new-chat').textContent='＋ '+pack().newChat;
     document.querySelector('.chat-actions a').textContent=pack().history+' ↗';
+    document.documentElement.lang=current()==='mix'?'hi-Latn':current();
+    SiteUI.render(current());
+    if(!hangup)join.textContent=SiteUI.get(current()).join;
+    el('words').setAttribute('aria-label',pack().placeholder);
+    const labels=pack();
+    document.title=labels.desk+' · SwarSetu';
+    for(const [selector,text] of [
+      ['.desk-title h1',labels.desk],['.intro p',labels.home.heroLede],
+      ['.bar h2',labels.conversation],['aside h2',labels.cardApproval],
+      ['.audio-tools summary',labels.audioTools],['#sample',labels.sampleLabel],
+      ['#testmic',labels.testLabel],['#launch-status',labels.ui.processing]
+    ]){
+      const node=document.querySelector(selector);
+      if(node&&text)node.textContent=text;
+    }
+    select.setAttribute('aria-label',labels.home.navLanguage);
     el('log').lang=locale();
     localStorage.setItem('swarsetu-call-language',select.value);
   }
   localize();
   select.addEventListener('change',()=>{
+    handoff=null;
     if(select.value==='auto')detected='en';
     cancelMic();stopAudio();lastReply=null;el('replay').disabled=true;
     if(call){micUnavailable=false;setPhase(busy?'waiting':'ready');scheduleListening();}
@@ -144,10 +223,11 @@ function callDesk() {
   // Warm handoff: show the caller what the human team will see. Text only (never innerHTML).
   function handoffCard(packet,ref) {
     const box=document.createElement('div');box.className='handoff';
-    const title=document.createElement('strong');title.textContent='Handoff to '+(packet.team||'our team')+(ref?' · '+ref:'');
+    const t=SiteUI.get(current());
+    const title=document.createElement('strong');title.textContent=pack().home.topicHuman+' · '+(packet.team||pack().home.footHelp)+(ref?' · '+ref:'');
     const list=document.createElement('dl');
-    for(const [name,value] of [['Customer',packet.customer],['Verified',packet.verifiedBy||(packet.verified?'Yes':'No')],
-        ['Language',packet.language],['Intents',(packet.intents||[]).join(', ')],['Request',packet.request],['Summary',packet.summary]]){
+    for(const [name,value] of [[t.customer,packet.customer],[t.verified,packet.verifiedBy||(packet.verified?'✓':'✗')],
+        [pack().home.navLanguage,packet.language],[pack().home.tagIntent,(packet.intents||[]).join(', ')],[t.request,packet.request],[t.summary,packet.summary]]){
       if(!value)continue;
       const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=name;dd.textContent=value;list.append(dt,dd);
     }
@@ -197,55 +277,58 @@ function callDesk() {
     const m=/^(.{12,}?[.!?।])\s+(\S[\s\S]*)$/.exec(text);
     return m?[m[1],m[2]]:[text];
   }
-  async function audioFor(part,language,rate,code,provider,signal){
-    const body=JSON.stringify({text:part,language,rate,code});
-    if(provider?.sarvam&&code!=='as'){
-      try{
-        const audio=await fetch('/api/voice/speak?lang='+encodeURIComponent(code),
-          {method:'POST',headers:{'Content-Type':'application/json'},body,signal});
-        if(audio.ok)return context.decodeAudioData(await audio.arrayBuffer());
-      }catch(e){if(e.name==='AbortError')throw e;}
-    }
-    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body))),n=>n.toString(16).padStart(2,'0')).join('');
-    let cache;
-    try{cache=await caches.open('swarsetu-public-audio-v1');}catch{}
-    const key='/offline-audio/'+hash;
-    let response=await cache?.match(key);
-    if(!response){
-      response=await fetch('/api/speech',{method:'POST',headers:{'Content-Type':'application/json'},body,signal});
-      if(!response.ok)throw Error('Recording unavailable.');
-      if(cache&&response.headers.get('X-SwarSetu-Public-Audio')==='1')void cache.put(key,response.clone()).catch(()=>{});
-    }
-    return context.decodeAudioData(await response.arrayBuffer());
-  }
   async function localPlayback(text,language,rate,id,code,started){
     if(id!==generation)return;
-    let begun=false;
     try{
       prepareAudio();
       if(!context)throw Error('Audio playback is unavailable in this browser.');
       pending=new AbortController();
       const signal=pending.signal;
-      const provider=await CloudVoice.ready().catch(()=>null);
-      if(id!==generation)return;
-      const parts=firstSentence(text);
-      let buffers=parts.map(part=>audioFor(part,language,rate,code,provider,signal));
-      buffers.forEach(b=>b.catch(()=>{}));   // a failed later part is handled when its turn comes
-      for(let i=0;i<buffers.length;i++){
-        let buffer;
-        try{buffer=await buffers[i];}
-        catch(e){
-          if(e.name==='AbortError')throw e;
-          if(i===0&&buffers.length>1){
-            // No audio for the sentence alone (e.g. prerecorded clips cover whole replies): play the reply whole.
-            buffers=[audioFor(text,language,rate,code,provider,signal)];
-            try{buffer=await buffers[0];}catch(again){throw again;}
-          }else if(i===0)throw e;
-          else break;   // the rest failed: stop after what was said
+      async function loadReply(text){
+        const body=JSON.stringify({text,language,rate,code});
+        // Never persist private replies or reuse a buffer across turns, calls or speeds.
+        const reply=lastReply;
+        let buffer=reply?.audioKey===body?reply.audioBuffer:null;
+        if(!buffer){
+          const provider=await CloudVoice.ready().catch(()=>null);
+          if(id!==generation)return;
+          let response;
+          if(provider?.sarvam&&code!=='as'){
+            try{
+              const audio=await (typeof JourneyStats==='undefined'?fetch:JourneyStats.provider)('/api/voice/speak?lang='+encodeURIComponent(code),
+                {method:'POST',headers:{'Content-Type':'application/json'},body,signal:signal});
+              if(audio.ok)response=audio;
+            }catch{}
+            if(id!==generation)return;
+          }
+
+          if(!response){
+            const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body))),n=>n.toString(16).padStart(2,'0')).join('');
+            let cache;
+            try{cache=await caches.open('swarsetu-public-audio-v1');}catch{}
+            const key='/offline-audio/'+hash;
+            if(id!==generation)return;
+            response=await cache?.match(key);
+            if(!response){
+              response=await fetch('/api/speech',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:signal});
+              if(!response.ok)throw Error('Recording unavailable.');
+              if(cache&&response.headers.get('X-SwarSetu-Public-Audio')==='1')void cache.put(key,response.clone()).catch(()=>{});
+            }
+          }
+          buffer=await context.decodeAudioData(await response.arrayBuffer());
+          if(id!==generation)return;
+          if(call&&reply&&reply===lastReply&&reply.code===code){
+            reply.audioKey=body;
+            reply.audioBuffer=buffer;
+          }
         }
-        if(id!==generation)return;
+        return buffer;
+      }
+      function startBuffer(buffer,local,done){
+        if(id!==generation||signal.aborted)return;
         if(context.state!=='running')throw Error('Tap Replay or Play sample to enable sound.');
         const next=context.createBufferSource();next.buffer=buffer;
+        if(local)next.playbackRate.value=rate/1.05;
         const analyser=context.createAnalyser();
         analyser.fftSize=256;
         next.connect(analyser);analyser.connect(context.destination);
@@ -256,18 +339,92 @@ function callDesk() {
           showMicLevel(Math.sqrt(samples.reduce((sum,v)=>sum+v*v,0)/samples.length));
           requestAnimationFrame(meter);
         }
-        const done=new Promise(resolve=>{next.onended=()=>{next.disconnect();analyser.disconnect();resolve(source===next);};});
-        source=next;next.start();
-        if(!begun){begun=true;started();}
-        meter();
-        if(!await done)return;   // interrupted: stopAudio owns what happens next
-        source=null;
+        next.onended=()=>{next.disconnect();analyser.disconnect();if(source===next){source=null;done();}};
+        source=next;
+        // Measure the first voiced sample on the output clock, not the time
+        // the request returned or the time playback was queued.
+        const channel=buffer.getChannelData?.(0);
+        const first=channel?.findIndex(x=>Math.abs(x)>.01)??-1;
+        const at=context.currentTime;
+        next.start();meter();
+        if(first>=0){
+          const onset=at+first/buffer.sampleRate/(local?rate/1.05:1);
+          const observe=()=>{
+            if(id!==generation||source!==next)return;
+            const stamp=context.getOutputTimestamp?.();
+            if(stamp?.performanceTime>0&&stamp.contextTime>=onset){
+              started(stamp.performanceTime-(stamp.contextTime-onset)*1000,'output clock');
+            }else if(context.currentTime>onset+.35){
+              started(performance.now()+(onset-context.currentTime+(context.outputLatency||0))*1000,'render estimate');
+            }else requestAnimationFrame(observe);
+          };
+          requestAnimationFrame(observe);
+        }
       }
-      completeAudio(id);
-    }catch(e){if(id===generation && e.name!=='AbortError' && !begun){
+      const finish=()=>completeAudio(id);
+      // Only split an exact server-rendered phrase. The amount, dates and
+      // remaining words always come from this turn, never a predicted intent.
+      const phrases={
+        hi:['आपकी अगली ईएमआई','आपके लोन पर','कार्ड अस्थायी या स्थायी रूप से ब्लॉक करना है?','जी, धन्यवाद। इस कॉल का सारांश:'],
+        en:['Your next EMI of','Your loan has','Should the debit card block be temporary or permanent?', "You're welcome. Here's a quick summary of this call:"],
+        mix:['Aapki next EMI','Aapke loan par','Card ko temporary block karna hai ya permanent?', 'Shukriya. Is call ka summary:']
+      }[code];
+      const index=phrases?.findIndex(prefix=>text===prefix||text.startsWith(prefix+' '))??-1;
+      if(index>=0){
+        const tag=['emi','loan','duration','closing'][index];
+        const tail=text.slice(phrases[index].length).trim();
+        const lead=await fetch('/api/voice/phrase/'+code+'/'+tag,{signal})
+          .then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&context.decodeAudioData(b)).catch(()=>null);
+        if(id!==generation)return;
+        if(lead){
+          const rest=tail?loadReply(tail).catch(()=>null):null;
+          let release;
+          const played=new Promise(resolve=>{release=resolve;});
+          signal.addEventListener('abort',release,{once:true});
+          startBuffer(lead,true,release);
+          await played;
+          signal.removeEventListener('abort',release);
+          if(id!==generation)return;
+          if(!rest){finish();return;}
+          text=tail;
+          const buffer=await rest;
+          if(!buffer)throw Error('Reply unavailable');
+          startBuffer(buffer,false,finish);
+          return;
+        }
+      }
+      // Otherwise synthesise the first sentence and the rest in parallel, and start speaking as soon as the first
+      // sentence is ready (tests/first-sentence.cjs). With no audio for the sentence alone, play the reply whole.
+      const parts=firstSentence(text);
+      if(parts.length>1){
+        const first=loadReply(parts[0]);   // requested first, so the opening audio is never queued behind the rest
+        const rest=loadReply(parts[1]);
+        rest.catch(()=>{});
+        let head=null;
+        try{head=await first;}catch(e){if(e.name==='AbortError')throw e;}
+        if(id!==generation)return;
+        if(head){
+          let release;
+          const played=new Promise(resolve=>{release=resolve;});
+          signal.addEventListener('abort',release,{once:true});
+          startBuffer(head,false,release);
+          await played;
+          signal.removeEventListener('abort',release);
+          if(id!==generation)return;
+          text=parts[1];   // a later failure falls back to speaking only what is left
+          let tail=null;
+          try{tail=await rest;}catch(e){if(e.name==='AbortError')return;}
+          if(id!==generation)return;
+          if(!tail){finish();return;}   // the rest failed: stop after what was said
+          startBuffer(tail,false,finish);
+          return;
+        }
+      }
+      startBuffer(await loadReply(text),false,finish);
+    }catch(e){if(id===generation && e.name!=='AbortError'){
       if(speech){const utterance=new SpeechSynthesisUtterance(text);utterance.lang=language;const voice=indianVoice(language);if(voice)utterance.voice=voice;utterance.onstart=started;utterance.rate=rate;utterance.onend=utterance.onerror=()=>completeAudio(id);speech.speak(utterance);}
       else {el('hint').textContent=ui().again;completeAudio(id);}
-    }else if(id===generation && begun)completeAudio(id);}
+    }}
   }
   function completeAudio(id){
     if(id!==generation||phase!=='speaking')return;
@@ -295,10 +452,21 @@ function callDesk() {
       if(id===generation)interrupt();
     });
     let recorded=false;
-    const started=()=>{
+    const started=(when,method='speech start event')=>{
       if(recorded||id!==generation||!Number.isFinite(endedAt))return;
       recorded=true;
-      performance.measure('swarsetu.voice.response',{start:endedAt,end:performance.now()});
+      const end=Number.isFinite(when)?when:performance.now();
+      if(end<endedAt)return;
+      JourneyStats.mark('audio',end-endedAt);
+      performance.measure('swarsetu.voice.response',{start:endedAt,end,detail:{code,method}});
+      if(['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).has('voicecheck')){
+        let readout=el('voicecheck');
+        if(!readout){
+          readout=document.createElement('output');readout.id='voicecheck';
+          el('voice-status').parentElement.after(readout);
+        }
+        readout.textContent=pack().name+' · '+Math.round(end-endedAt)+' ms · '+method;
+      }
       if(performance.getEntriesByName('swarsetu.voice.response').length>100)
         performance.clearMeasures('swarsetu.voice.response');
     };
@@ -336,6 +504,14 @@ function callDesk() {
   for(const speed of ['1.25','0.91','0.78'])pace.add(new Option(speed+'×',speed));
   pace.value=localStorage.getItem('voiceSpeed')||'1.25';
   if(!pace.value)pace.value='1.25';
+  function updateMode(){
+    pace.disabled=Assistance.senior();
+    pace.value=pace.disabled?'0.78':localStorage.getItem('voiceSpeed')||'1.25';
+    if(!pace.value)pace.value='1.25';
+    accessible();
+  }
+  updateMode();
+  document.addEventListener('senior-change',updateMode);
   pace.onchange=()=>localStorage.setItem('voiceSpeed',pace.value);
   el('replay').after(pace);
   el('replay').onclick=()=>{if(lastReply)play(lastReply.text,lastReply.language,Number(pace.value),lastReply.code);};
@@ -346,7 +522,7 @@ function callDesk() {
     prepareAudio();
     const text=pack().sample || phrase('Namaste. Can you hear my voice clearly?', 'नमस्ते। क्या मेरी आवाज़ साफ़ सुनाई दे रही है?', 'नमस्ते। मेरी voice clear सुनाई दे रही है?');
     el('audio-result').textContent=text;
-    play(text,locale(),1.25);
+    play(text,locale(),Number(pace.value));
   };
   el('retry').onclick=async()=>{
     el('retry').disabled=true;
@@ -355,7 +531,7 @@ function callDesk() {
     finally{el('retry').disabled=false;}
   };
   function controls(active) {
-    if(!active){lastReply=null;el('replay').disabled=true;el('retry').hidden=true;countdown(null);}
+    if(!active){subject='';suggest();lastReply=null;el('replay').disabled=true;el('retry').hidden=true;countdown(null);}
     document.querySelector('.audio-tools').hidden=active;
     setPhase(active?'ready':'idle');el('end').disabled=!active;
     el('words').disabled=!active;el('send').disabled=!active;
@@ -393,14 +569,16 @@ function callDesk() {
       el('wallet-close').onclick=()=>{panel.hidden=true;frame.removeAttribute('src');};
       panel.scrollIntoView({block:'nearest',behavior:'smooth'});
     };
+    Assistance.point(link);
     link.textContent=(s.requireOtp?pack().otpButton+' · ':'')+ui().review+' ↗';
   }
   function dashboard(s){
     const events=s.decisions||[];
-    el('audit-live').textContent=s.live?'Live':'Ended';
+    const copy=SiteUI.get(current());
+    el('audit-live').textContent=s.live?copy.live:copy.ended;
     const language=SWAR_LANGUAGES[s.lang]?.name||s.lang;
-    el('audit-info').textContent=[language,s.requireMpin?'MPIN required for changes':s.otpPolicy?'OTP required for changes':'Demo · OTP disabled',
-      s.state==='idle'?'No request':s.state,s.operationLabel,s.receipt].filter(Boolean).join(' · ');
+    el('audit-info').textContent=[language,s.requireMpin?copy.approve:s.otpPolicy?pack().otpButton:'OTP —',
+      ({idle:ui().ready,pending:ui().pending,succeeded:ui().receipt,declined:ui().same,expired:ui().same,cancelled:ui().same})[s.state]||s.state,s.operationLabel,s.receipt].filter(Boolean).join(' · ');
     const list=el('audit-events');
     if(list.dataset.latest===String(events[0]?.id))return;
     list.dataset.latest=events[0]?.id;
@@ -424,6 +602,7 @@ function callDesk() {
     if(s.state!==lastState) {
       lastState=s.state;
       if (s.state === 'succeeded') {
+        JourneyStats.count('approved');
         const digits = s.last4.split('').join(' ');
         const receipt = s.receipt.split('').join(' ');
         if(nextCard && s.last4===nextCard.last4 && s.operation==='atm off'){
@@ -462,25 +641,27 @@ function callDesk() {
   if(!recover.hidden)setTimeout(()=>recover.hidden=true,Math.min(900000,expires-Date.now()));
   recover.onclick=()=>startCall(sessionStorage.getItem(resumeKey));
   el('start').after(recover);
+  if(!recover.hidden&&!guidedQuestion())Assistance.point(recover);
   function logResume(){
     const line=document.createElement('p');
     line.className='source';
     line.textContent='✓ '+resumeLabel();
     el('log').append(line);
   }
-  async function startCall(resume){
+  async function startCall(resume,question){
     try{
       if(call||phase==='waiting')return;
-      cancelMic();stopAudio();micUnavailable=false;speechRetries=0;prepareAudio();CloudVoice.ready().catch(()=>{});setPhase('waiting');const requested=select.value;if(requested==='auto')detected='en';const s=await api('start',{resume,lang:requested,auto:requested==='auto'});call=s.call;recover.hidden=true;sessionStorage.removeItem(resumeKey);
+      cancelMic();stopAudio();micUnavailable=false;speechRetries=0;prepareAudio();CloudVoice.ready().catch(()=>{});setPhase('waiting');const requested=select.value;if(requested==='auto')detected='en';const s=await api('start',{resume,lang:requested,auto:requested==='auto'});call=s.call;handoff=null;recover.hidden=true;sessionStorage.removeItem(resumeKey);
 
       document.querySelector('a.link').href='/bank#'+encodeURIComponent(call);
-      el('audit-events').replaceChildren();el('audit-info').textContent='Connecting…';
+      el('audit-events').replaceChildren();el('audit-info').textContent=ui().processing;
       el('log').replaceChildren();inlineCard=null;lastStatus=null;lastState='idle';
-      controls(true);
+      JourneyStats.start();subject='';suggest();Assistance.point(null);controls(true);
       el('mic-name').textContent=ui().you;
       audioDesk?.begin();
       if(s.resumed)logResume();
-      if(requested===select.value)say(s.greeting);else scheduleListening();
+      if(question&&requested===select.value)await turn(question);
+      else if(requested===select.value)say(s.greeting);else scheduleListening();
       el('hint').textContent='';
       let polling=false;
       timer=setInterval(async()=>{
@@ -497,7 +678,11 @@ function callDesk() {
     if(!text.trim()||!call||busy)return;busy=true;const id=call;cancelMic();stopAudio();setPhase('waiting');line('Caller',text);
     const requested=select.value;
     const chosen=requested==='auto'?{auto:true}:{lang:requested};
+    const sentAt=performance.now();
     try{const r=await api('turn',{call:id,text,confidence,...chosen});if(id!==call||requested!==select.value)return;
+      JourneyStats.turn(r,performance.now()-sentAt);
+      if(requested==='auto'&&r.lang)JourneyStats.language(r.lang);
+      subject=r.intent;suggest();
       if(r.intent==='language'&&SWAR_LANGUAGES[r.lang]){
         select.value=r.lang;
         localize();
@@ -604,7 +789,7 @@ function callDesk() {
         }else partial+=best.transcript;
       }
       draft((words+' '+partial).trim());
-      if(!partial&&words)silence=setTimeout(()=>{if(stillActive())r.stop();},1500);
+      if(!partial&&words)silence=setTimeout(()=>{if(stillActive())r.stop();},LocalHindiMic.finalDelay(words,confidence,1500));
     };
     r.onerror=e=>{words='';clearTimeout(silence);failed(e.error);};
     r.onend=()=>{

@@ -19,7 +19,7 @@ SCRIPTS = (
     ("ml", r"[ഀ-ൿ]"),
 )
 BENGALI = re.compile(r"[ঀ-৿]")
-ASSAMESE = re.compile(r"[ৰৱ]|আপোনা|মোৰ|কিমান|নেকি")
+ASSAMESE = re.compile(r"[ৰৱ]|আপোনা|মোৰ|কিমান|নেকি|মই|মোক|খোলক|কৰক|পাতিব|চাওঁ|কওক|কেনেকৈ|কেতিয়া|বিচাৰ|লাগিব|বেলেঞ্চ|বাছি লৈ")
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 MARATHI = re.compile(r"आहे|आहेत|माझ[ाीे]|माझ्या|मला|काय |किती|नाही|करा\b|सांग|तुमच|कापल|झाल[ेा]|गेले|बोलायच|पाहिजे|हवे|कधी|खात्या|चुकीच|व्यवहार|हप्ता|भावाच|बॅलन्स|एवढ[ंे]|आभारी आहे|प्लॅटिनम|व्हॅल्यू")
 LATIN_WORD = re.compile(r"[a-z]+(?:'[a-z]+)?")
@@ -50,12 +50,16 @@ def detect(text):
     if devanagari >= 2:
         if MARATHI.search(t):
             return "mr"
+        if re.search(r"\b(please|voice|banking|call|desk|start|open|help|balance|card|block|show|check|history|payment|account|due|next)\b", t, re.I):
+            return "mix"
         # Mostly Latin words around a Devanagari term is still Hinglish; otherwise Hindi.
         return "mix" if len(words) > 2 * max(1, len(t.split()) - len(words)) else "hi"
     if not words:
         return None
     hindi = sum(w in HINGLISH for w in words)
     english = sum(w in ENGLISH for w in words)
+    if re.search(r"\b(mujhe|mera|meri|mere|batao|dikhao|karo|karna|khol\w*|chahiye|kab|kitna|kitni|kaise|baaki|agli|kardo|karna|kholo|dikha|bataiye|chalu|karni)\b", t):
+        return "mix"
     if hindi >= 2 or (hindi == 1 and english == 0 and len(words) >= 2):
         return "mix"
     if english >= 2 or (len(words) >= 3 and hindi == 0):

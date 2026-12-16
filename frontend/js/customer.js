@@ -3,21 +3,21 @@
   const params=new URLSearchParams(location.search);
   const message=$('account-message'), googleStatus=$('google-status');
   let signup=false, sms=false, busy=false, linkTicket;
+  const t=SiteUI.get(), pack=SWAR_LANGUAGES[SiteUI.code()];
   function render(){
     const pin=signup||!sms;
     $('signin').setAttribute('aria-pressed',String(!signup));
     $('signup').setAttribute('aria-pressed',String(signup));
-    $('account-title').textContent=signup?'Activate your account':'Welcome back';
-    $('hint').textContent=signup?'Use your registered number. Verify by SMS to finish.':
-      sms?'Use any Indian mobile number. Unlinked numbers get general banking help only.':'Use your registered mobile and MPIN.';
-    fields.phone.parentElement.firstChild.textContent=sms&&!signup?'Mobile number':'Registered mobile number';
+    $('account-title').textContent=signup?t.activate:t.welcome;
+    $('hint').textContent=signup?t.signupHint:sms?t.smsHint:t.authHint;
+    fields.phone.parentElement.firstChild.textContent=sms&&!signup?'+91 · '+pack.otpButton:t.mobile;
     $('verify').hidden=$('verify').disabled=!signup;
     $('pin-label').hidden=fields.mpin.disabled=!pin;
-    $('pin-label').querySelector('span').textContent=signup?'Set MPIN':'MPIN';
+    $('pin-label').querySelector('span').textContent=signup?t.set:'MPIN';
     fields.mpin.autocomplete=signup?'new-password':'current-password';
-    $('submit-account').textContent=signup?'Verify by SMS and sign up':sms?'Send OTP':'Sign in';
+    $('submit-account').textContent=signup?t.activate:sms?t.otp:pack.home.navSignIn;
     $('use-otp').hidden=signup||Boolean(linkTicket);
-    $('use-otp').textContent=sms?'Use MPIN instead':'Log in with OTP';
+    $('use-otp').textContent=sms?t.use:pack.home.navSignIn+' · OTP';
   }
   function mode(create,otp=false){
     if(busy)return;
@@ -30,7 +30,7 @@
   $('use-otp').onclick=()=>mode(false,!sms);
   mode(params.get('mode')==='signup',params.get('mode')==='otp');
   function enter(){
-    location.replace('/desk');
+    location.replace(SiteUI.destination());
   }
   function lock(value){
     busy=value;
@@ -50,7 +50,7 @@
     try{
       if(signup||sms){
         const {challenge,widgetId,tokenAuth}=await accountRequest('customer-otp',{phone,signup});
-        message.textContent='Complete SMS verification in the MSG91 window.';
+        message.textContent='MSG91 · '+pack.otpButton;
         let timer;
         try{
           data.accessToken=await Promise.race([smsWidget({widgetId,tokenAuth},phone),
@@ -59,7 +59,7 @@
         data.challenge=challenge;
         if(signup)data.proof=fields.proof.value.trim();
       }
-      message.textContent='Signing in…';
+      message.textContent=pack.ui.processing;
       await accountRequest(signup?'customer-enroll':sms?'customer-sms':'customer-login',data);
       enter();
     }catch(err){message.textContent=err.message;fields.mpin.value='';}
@@ -87,7 +87,7 @@
           }catch(err){googleStatus.textContent=err.message;}
           finally{lock(false);}
         }});
-      google.accounts.id.renderButton($('google-auth'),{theme:'outline',size:'large',text:'continue_with',shape:'pill'});
+      google.accounts.id.renderButton($('google-auth'),{locale:pack.locale,theme:'outline',size:'large',text:'continue_with',shape:'pill'});
     };
     document.head.append(script);
   }

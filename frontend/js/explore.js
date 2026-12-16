@@ -58,6 +58,9 @@ function renderExplore() {
     if (node) node.data = node.data.replace(/^(\s*)[\s\S]*?(\s*)$/, (_, before, after) => before + t(key) + after);
     else el.setAttribute(attr, t(key));
   }
+  const home=SWAR_LANGUAGES[picker.value].home;
+  document.querySelector('.intro p').textContent=[home.footProducts,home.footEmi,home.footFaq].join(' · ');
+  document.title=t('Explore')+' · SwarSetu';
   filterProducts(); estimate();
 }
 bindRoot(document.querySelector('#site-nav'));
