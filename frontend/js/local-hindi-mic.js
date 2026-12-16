@@ -3,6 +3,31 @@ const LocalHindiMic=(()=>{
   // Transfer the local interruption monitor to the next listening turn. No
   // playback samples are connected to the transcription worklet.
   let warm, expiry;
+  // The fast path is for complete, high-confidence read-only questions.
+  // It only adjusts silence timing. It never invokes a banking operation.
+  const short=/^(?:yes|no|yeah|yep|nope|haan|han|nahi|nahin|ji haan|हाँ|हां|जी हाँ|जी हां|नहीं|होय|नाही|હા|ના|ஆம்|இல்லை|అవును|కాదు|ಹೌದು|ಇಲ್ಲ|അതെ|ഇല്ല|হ্যাঁ|না|হয়|নহয়|ਹਾਂ|ਨਹੀਂ|ହଁ|ନା)[.!।,]*$/iu;
+  const read=/(?:balance|emi|instalments?|बैलेंस|बैलन्स|किस्त|ईएमआई|शिल्लक|બેલેન્સ|இருப்பு|బ్యాలెన్స్|బాలెన్స్|ಬ್ಯಾಲೆನ್ಸ್|ബാലൻസ്|ব্যালেন্স|বেলেঞ্চ|বেলেন্স|টকা|ਬੈਲੇਂਸ|ବାଲାନ୍ସ)/iu;
+  const question=/(?:what|when|how|कब|कितन|kab|kitn|कधी|किती|કેટલ|ક્યારે|எவ்வளவு|எப்போது|ఎంత|ఎప్పుడు|ಎಷ್ಟು|ಯಾವಾಗ|എത്ര|എപ്പോൾ|কত|কবে|কিমান|কেতিয়া|ਕਿੰਨ|ਕਦੋਂ|କେତେ|କେବେ)/iu;
+  const sensitive=/(?:card|block|cancel|pay|transfer|otp|pin|cvv|instead|actually|sorry|rather|correction|wait|nahi|नहीं|नाही|रुको|कार्ड|ब्लॉक|रोक|भेज|કાર્ડ|அட்டை|கார்டு|కార్డు|ಕಾರ್ಡ್|കാർഡ്|কার্ড|কাৰ্ড|ਕਾਰਡ|କାର୍ଡ|\p{N})/iu;
+  const complete=/(?:\?|है|हैं|hai|hain|due|left|balance|आहे|છે|இருக்கு|எவ்வளவு|ఉంది|ఎంత|ಇದೆ|ಎಷ್ಟು|ഉണ്ട്|എത്രയാണ്|আছে|কত|কিমান|ਹੈ|ଅଛି|କେତେ)[।.?]?$/iu;
+  function endpoint(text,confidence){
+    const q=text.trim();
+    if(confidence!=null&&confidence<.7)return null;
+    if(short.test(q))return 'short';
+    // Punctuation inserted by ASR does not make "meri next EMI" a complete question.
+    if(/(?:my next|मेरी अगली|meri next|मेरी next)[.।?]*$/iu.test(q))return 'unfinished';
+    if(/(?:emi|ईएमआई|ई एम आई)[.।?]*$/iu.test(q)&&!question.test(q))return 'unfinished';
+    if(/^(?:uh[, ]+)?(?:what(?:'s| is)|when is) my next emi[?.]*$/iu.test(q)||
+       /^(?:मेरी |meri )?(?:अगली |next )?(?:emi|ईएमआई) (?:कब|kab|किस तारीख को) (?:due )?(?:है|hai|कटेगी)[.।?]*$/iu.test(q)||
+       /^(?:loan|लोन) के बारे में[.।?]*$/iu.test(q)||
+       /^(?:no|नहीं|nahi)?[, ]*(?:थैंक यू|thank you|धन्यवाद|शुक्रिया|thanks|shukriya|dhanyavaad)(?: सो मच| so much)?[.।!]*$/iu.test(q))return 'fast';
+    return read.test(q)&&question.test(q)&&!sensitive.test(q)&&complete.test(q)?'fast':null;
+  }
+  function finalDelay(text,confidence,normal){
+    // Native engines have already waited for silence before a final segment.
+    const kind=endpoint(text,confidence);
+    return kind==='short'?150:kind==='fast'?350:normal;
+  }
   function discard(){
     clearTimeout(expiry);
     warm?.stream.getTracks().forEach(t=>t.stop());
@@ -24,7 +49,7 @@ const LocalHindiMic=(()=>{
         source.addEventListener('abort',abort,{once:true});
       }
       try{
-        const resp=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/octet-stream'},
+        const resp=await (typeof JourneyStats==="undefined"?fetch:JourneyStats.provider)(endpoint,{method:'POST',headers:{'Content-Type':'application/octet-stream'},
           signal:cancel.signal,body:data});
         if(!resp.ok)throw Error('Transcription unavailable');
         return await resp.json();
@@ -68,19 +93,8 @@ const LocalHindiMic=(()=>{
             const q=result.text.trim();
             ++previewGeneration;draft?.(q);
             // A draft only adjusts timing. The final turn still goes through the normal policy and wallet.
-            const short=/^(?:yes|no|yeah|yep|nope|haan|han|nahi|nahin|ji haan|हाँ|हां|जी हाँ|जी हां|नहीं|होय|नाही|હા|ના|ஆம்|இல்லை|అవును|కాదు|ಹೌದು|ಇಲ್ಲ|അതെ|ഇല്ല|হ্যাঁ|না|হয়|নহয়|ਹਾਂ|ਨਹੀਂ|ହଁ|ନା)[.!।,]*$/iu;
-            if(short.test(q)&&result.confidence!==0){
-              node.port.postMessage({short:data.sequence});
-              return;
-            }
-            const read=/(?:balance|emi|instalments?|बैलेंस|किस्त|ईएमआई|शिल्लक|બેલેન્સ|இருப்பு|బ్యాలెన్స్|ಬ್ಯಾಲೆನ್ಸ್|ബാലൻസ്|ব্যালেন্স|বেলেঞ্চ|ਬੈਲੇਂਸ|ବାଲାନ୍ସ)/iu;
-            const question=/(?:what|when|how|कब|कितन|kab|kitn|कधी|किती|કેટલ|ક્યારે|எவ்வளவு|எப்போது|ఎంత|ఎప్పుడు|ಎಷ್ಟು|ಯಾವಾಗ|എത്ര|എപ്പോൾ|কত|কবে|কিমান|কেতিয়া|ਕਿੰਨ|ਕਦੋਂ|କେତେ|କେବେ)/iu;
-            const sensitive=/(?:card|block|cancel|pay|transfer|otp|pin|cvv|कार्ड|ब्लॉक|रोक|भेज|કાર્ડ|கார்டு|కార్డు|ಕಾರ್ಡ್|കാർഡ്|কার্ড|ਕਾਰਡ|କାର୍ଡ|\p{N})/iu;
-            if(read.test(q)&&question.test(q)&&!sensitive.test(q)
-              && (result.confidence==null||result.confidence>=.7)
-              && /(?:\?|है[।]?|हैं[।]?|hai|hain|due|left|balance|आहे|છે|இருக்கு|ఉంది|ಇದೆ|ഉണ്ട്|আছে|ਹੈ|ଅଛି)[।.?]?$/iu.test(q)){
-              node.port.postMessage({fast:data.sequence});
-            }
+            const kind=endpoint(q,result.confidence);
+            if(kind)node.port.postMessage({[kind]:data.sequence});
             return;
           }
           if(data.preview){
@@ -157,5 +171,5 @@ const LocalHindiMic=(()=>{
     }
     start();return {abort,handoff};
   }
-  return {listen,monitor,discard};
+  return {listen,monitor,discard,finalDelay,endpoint};
 })();

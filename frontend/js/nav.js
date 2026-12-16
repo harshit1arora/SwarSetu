@@ -47,7 +47,7 @@ async function accountRequest(action, data={}) {
     signup.textContent = 'Sign up';
     actions.append(login, signup);
     document.addEventListener('swar-language', event => {
-      signup.textContent = event.detail.signup || 'Sign up';
+      signup.textContent = event.detail.signup || event.detail.auth?.register || 'Sign up';
     });
   }
   const picker=document.createElement('select');
@@ -63,11 +63,12 @@ async function accountRequest(action, data={}) {
     }
     applyLabels();
   };
-  const landing=Boolean(window.HOME_COPY);
-  const translate=key=>landing?(HOME_COPY[picker.value]?.[key]||key):key;
+  const landing=document.body.classList.contains('explore');
+  const translate=key=>window.HOME_COPY?(HOME_COPY[picker.value]?.[key]||key):key;
   const original=new WeakMap();
   function applyLabels(){
     const pack=SWAR_LANGUAGES[picker.value] || {};
+    if(pack.locale)document.documentElement.lang=picker.value==='mix'?'hi-Latn':picker.value;
     const targets=[
       ['.history-heading','history'],['.mainnav>a:nth-child(2)','desk'],['body:not(.landing) .mainnav summary','services'],
       ['a.account-link','signIn'],['.grid .bar h2','conversation'],['aside h2','cardApproval'],
@@ -119,12 +120,12 @@ async function accountRequest(action, data={}) {
       catch{profile.querySelector('[role=status]').textContent=translate('Could not sign out. Please try again.');button.disabled=false;}
     };
     const labels=()=>{
-      const pack=SWAR_LANGUAGES[picker.value];
-      profile.querySelector('b').textContent=displayName?translate('Hi')+' '+displayName.split(' ')[0]:translate('Hello');
+      const pack=SWAR_LANGUAGES[picker.value]||SWAR_LANGUAGES.en;
+      profile.querySelector('b').textContent=SiteUI.get(picker.value).hello+(displayName?' '+displayName.split(' ')[0]:'');
       profile.querySelector('summary').setAttribute('aria-label',translate('Profile menu'));
       profile.querySelector('summary').title=translate('Profile menu');
-      profile.querySelector('button').textContent=translate('Sign out');
-      const links=profile.querySelectorAll('a');
+      profile.querySelector('button').textContent=pack.home.navSignOut||translate('Sign out');
+      const links=profile.querySelectorAll('a');links[2].textContent=SiteUI.get(picker.value).edit;
       links[0].textContent=landing?translate('Call desk'):pack.desk||'Call desk';links[1].textContent=landing?translate('Chat history'):pack.history||'Chat history';
     };
     labels();document.addEventListener('swar-language',labels);
@@ -154,6 +155,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="footer-credit"><span>Multilingual financial assistant</span><a href="#">Back to top ↑</a></div>
     </div>`;
   document.body.append(footer);
+  SiteUI.render();
 });
 
 // A static audio ribbon scales with its panel and respects reduced-motion preferences.
@@ -219,9 +221,12 @@ async function installPhoneVerification(profile) {
   if(!state.enabled)return;
   const trigger=document.createElement('button');
   trigger.type='button';
-  const label=suffix=>trigger.textContent=suffix?'Verified •••• '+suffix:'Verify mobile';
+  const label=suffix=>{
+    const code=SiteUI.code(),t=SiteUI.get(code);
+    trigger.textContent=suffix?(state.bound?t.verified:SWAR_LANGUAGES[code].otpButton)+' •••• '+suffix:SWAR_LANGUAGES[code].otpButton;
+  };
   label(state.suffix);
-  if(state.suffix&&!state.bound)trigger.textContent='Reverify •••• '+state.suffix;
+
   profile.querySelector('.profile-options small').before(trigger);
   const dialog=document.createElement('dialog');
   dialog.className='phone-check';
@@ -238,14 +243,27 @@ async function installPhoneVerification(profile) {
   document.body.append(dialog);
   const form=dialog.querySelector('form');
   const {phone,otp}=form.elements;
+  const localizePhone=()=>{
+    const code=SiteUI.code(),t=SiteUI.get(code),pack=SWAR_LANGUAGES[code];
+    label(state.suffix);
+    dialog.querySelector('h2').textContent=pack.otpButton;
+    phone.parentElement.firstChild.textContent='+91 · '+t.mobile;
+    otp.parentElement.firstChild.textContent='OTP (6)';
+    const buttons=form.querySelectorAll('button');
+    buttons[0].textContent=otp.disabled?t.otp:pack.otpButton;
+    buttons[1].textContent=t.change+' / '+t.otp;
+    buttons[2].textContent=t.close;
+  };
+  localizePhone();
+  document.addEventListener('swar-language',localizePhone);
   const [submit,reset,close]=form.querySelectorAll('button');
   const status=form.querySelector('[role=status]');
   function step(sent){
     phone.readOnly=sent;
     otp.disabled=otp.parentElement.hidden=reset.hidden=!sent;
     otp.value='';
-    submit.textContent=sent?'Verify code':'Send code';
-    status.textContent=sent?'Code sent. Enter it within five minutes.':'';
+    submit.textContent=sent?SWAR_LANGUAGES[SiteUI.code()].otpButton:SiteUI.get().otp;
+    status.textContent=sent?SiteUI.get().sent:'';
     (sent?otp:phone).focus();
   }
   trigger.onclick=()=>{profile.open=false;form.reset();dialog.showModal();step(false);};
@@ -269,7 +287,7 @@ async function installPhoneVerification(profile) {
         profile.open=true;
         trigger.focus();
       }else if(sending)step(true);
-      else {label(result.suffix);dialog.close();profile.open=true;trigger.focus();}
+      else {state.suffix=result.suffix;state.bound=true;label(result.suffix);dialog.close();profile.open=true;trigger.focus();}
     }catch(error){
       if(!dialog.open){profile.open=true;profile.querySelector('[role=status]').textContent=error.message;}
       else status.textContent=error.message;

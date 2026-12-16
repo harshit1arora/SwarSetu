@@ -68,8 +68,11 @@ class RegistrationBase(unittest.TestCase):
         client = client or self.app.test_client()
         self.msg91_answers(phone)
         steps = [("start", dict(customer=customer, card=card)), ("send", dict(phone=phone)),
-                 ("verify", dict(phone=phone, proof=self.proof())), ("finish", dict(name=name, password=PASSWORD, mpin=MPIN))]
+                 ("verify", dict(phone=phone)), ("finish", dict(name=name, password=PASSWORD, mpin=MPIN))]
         for action, data in steps:
+            # Mint the simulated proof after the challenge has actually started.
+            if action == "verify":
+                data["proof"] = self.proof()
             result = self.post("/api/mobile/register/" + action, client, **data)
             if result.status_code != 200:
                 return result

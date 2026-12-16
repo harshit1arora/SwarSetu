@@ -1,5 +1,6 @@
 """Assemble neural recordings of sandbox prompts, including variable receipts."""
 import hashlib
+from backend.choice_voice import choice_digits
 import io
 import json
 import re
@@ -29,11 +30,19 @@ def segments(code,text):
     return []
 
 def render_recording(code,text,rate):
-    pieces=segments(code,text)
+    numbers=choice_digits(code,text)
+    pieces=segments(code,text) if not numbers else ['@choice']
+    for number in numbers:
+        pieces.extend('#'+digit for digit in number)
+        pieces.append('@pause')
     if not pieces:return None
     pcm=bytearray()
     for part in pieces:
-        with wave.open(str(clip(code,part)),'rb') as src:
+        if part=='@pause':
+            pcm.extend(bytes(9600))
+            continue
+        path=ROOT/code/'account-choice.wav' if part=='@choice' else clip(code,part)
+        with wave.open(str(path),'rb') as src:
             pcm.extend(src.readframes(src.getnframes()))
         pcm.extend(b'\x00\x00'*1200)
     if rate in (0.78,0.91,1.25):

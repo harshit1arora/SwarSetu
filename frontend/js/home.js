@@ -65,7 +65,7 @@
     setText(nav.querySelector('.drop a:nth-child(1)'), t('navReport'));
     setText(nav.querySelector('.drop a:nth-child(2)'), t('navApprove') + ' ↗');
     setText(nav.querySelector('a.account-link'), t('navSignIn'));
-    setText(document.querySelector('#closing-signup'), packs[code]?.signup || 'Create account');
+    setText(document.querySelector('#closing-signup'), packs[code]?.signup || packs[code]?.auth?.register || 'Create account');
     setText(nav.querySelector('.profile-menu button'), t('navSignOut'));
     const signOut = nav.querySelector('button.account-link');
     if (signOut) {
@@ -195,15 +195,17 @@
     probe.setAttribute('aria-hidden', 'true');
     probe.classList.remove('is-out');
     Object.assign(probe.style, {position: 'absolute', visibility: 'hidden', minHeight: '0', width: script.clientWidth + 'px'});
-    script.parentElement.append(probe);
-    const [q, a] = probe.querySelectorAll('.demo-text');
-    let tallest = 0;
-    for (const tab of caseTabs) {
-      q.textContent = t('q' + tab.dataset.case);
-      a.textContent = t('a' + tab.dataset.case);
-      tallest = Math.max(tallest, probe.offsetHeight);
-    }
-    probe.remove();
+    // Group writes before reading geometry to avoid one forced layout per tab.
+    const probes = Array.from(caseTabs,tab=>{
+      const node=probe.cloneNode(true);
+      const [q,a]=node.querySelectorAll('.demo-text');
+      q.textContent=t('q'+tab.dataset.case);
+      a.textContent=t('a'+tab.dataset.case);
+      return node;
+    });
+    script.parentElement.append(...probes);
+    const tallest=Math.max(0,...probes.map(node=>node.offsetHeight));
+    probes.forEach(node=>node.remove());
     if (tallest) script.style.minHeight = Math.ceil(tallest) + 'px';
   }
   rerenders.push(() => { showDemo(demoIndex, false); fitDemo(); });

@@ -117,11 +117,7 @@ def install(app):
         if server.customers.enabled() and request.path.startswith(("/api/mobile/login/","/phone/","/api/mobile/register","/api/mobile/send","/api/mobile/verify","/api/mobile/signin")):
             return jsonify(error="Use your registered mobile and MPIN."),403
         # These exact public static handlers never authenticate or call banking tools.
-        if request.method == "GET" and request.path in {
-            "/style.css", "/css/landing.css", "/nav.js", "/app.js", "/languages.js",
-            "/home.js", "/home-locales.js", "/swarsetu.svg", "/au-bank.png",
-            "/cloud-voice.js", "/speech-sdk.js", "/home-scene.js", "/three.module.min.js"
-        }:
+        if request.method == "GET" and (request.path in server.PUBLIC_FILES or request.path == "/languages.js"):
             return
         ip=(request.headers.get("X-Vercel-Forwarded-For") if os.getenv("VERCEL") else None) or request.remote_addr or "unknown"
         auth=request.path.startswith(("/api/account/","/api/mobile/","/phone/"))

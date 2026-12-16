@@ -1,5 +1,5 @@
 function afterLogin(){
-  return '/desk';
+  return SiteUI.destination();
 }
 const accountForm=document.querySelector('#account-form');
 const smsToggle=document.getElementById('sms-toggle');
@@ -74,7 +74,29 @@ let registration={enabled:false,otp:false,widget:false};
 function authText(){
   const language=localStorage.getItem('swarsetu-call-language')||'en';
   const pack=SWAR_LANGUAGES[language]||SWAR_LANGUAGES.en;
-  return Object.assign({},SWAR_LANGUAGES.en.auth,pack.auth||{});
+  if(pack.auth)return {...SWAR_LANGUAGES.en.auth,...pack.auth};
+  const t=SiteUI.get(language);
+  const [forgot,next,hint,again,characters,invalid,updated,or]={
+    mr:'पासवर्ड विसरलात?|पुढे|ग्राहक क्रमांक स्वागत संचात किंवा खाते विवरणात पहा.|पुन्हा|अक्षरे|जुळत नाही|बदलले|किंवा',
+    gu:'પાસવર્ડ ભૂલી ગયા?|આગળ|ગ્રાહક નંબર સ્વાગત કિટ કે ખાતાના પત્રકમાં જુઓ.|ફરી|અક્ષરો|મેળ નથી|બદલાયું|અથવા',
+    pa:'ਪਾਸਵਰਡ ਭੁੱਲ ਗਏ?|ਅੱਗੇ|ਗਾਹਕ ਨੰਬਰ ਸਵਾਗਤ ਕਿੱਟ ਜਾਂ ਖਾਤੇ ਦੇ ਵੇਰਵੇ ਵਿੱਚ ਵੇਖੋ।|ਦੁਬਾਰਾ|ਅੱਖਰ|ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ|ਬਦਲਿਆ|ਜਾਂ',
+    bn:'পাসওয়ার্ড ভুলেছেন?|এগিয়ে যান|স্বাগত কিট বা অ্যাকাউন্ট বিবরণীতে গ্রাহক নম্বর দেখুন।|আবার|অক্ষর|মিলছে না|বদলেছে|অথবা',
+    as:'পাছৱৰ্ড পাহৰিলে?|আগবাঢ়ক|স্বাগতম কিট বা একাউণ্টৰ বিৱৰণীত গ্ৰাহক নম্বৰ চাওক।|পুনৰ|আখৰ|মিলা নাই|সলনি হ’ল|অথবা',
+    or:'ପାସୱାର୍ଡ ଭୁଲିଗଲେ?|ଆଗକୁ|ସ୍ୱାଗତ କିଟ୍ ବା ଖାତା ବିବରଣୀରେ ଗ୍ରାହକ ନମ୍ବର ଦେଖନ୍ତୁ।|ପୁଣି|ଅକ୍ଷର|ମେଳ ଖାଉନାହିଁ|ବଦଳିଲା|ବା',
+    ta:'கடவுச்சொல் மறந்துவிட்டதா?|தொடர்க|வரவேற்புத் தொகுப்பு அல்லது கணக்கு அறிக்கையில் வாடிக்கையாளர் எண்ணைக் காணலாம்.|மீண்டும்|எழுத்துகள்|பொருந்தவில்லை|மாற்றப்பட்டது|அல்லது',
+    te:'పాస్‌వర్డ్ మర్చిపోయారా?|కొనసాగండి|స్వాగత కిట్ లేదా ఖాతా వివరాల్లో ఖాతాదారు సంఖ్య చూడండి.|మళ్లీ|అక్షరాలు|సరిపోలలేదు|మారింది|లేదా',
+    kn:'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?|ಮುಂದೆ|ಸ್ವಾಗತ ಕಿಟ್ ಅಥವಾ ಖಾತೆ ವಿವರದಲ್ಲಿ ಗ್ರಾಹಕ ಸಂಖ್ಯೆ ನೋಡಿ.|ಮತ್ತೆ|ಅಕ್ಷರಗಳು|ಹೊಂದುವುದಿಲ್ಲ|ಬದಲಾಗಿದೆ|ಅಥವಾ',
+    ml:'പാസ്‌വേഡ് മറന്നോ?|തുടരുക|സ്വാഗത കിറ്റിലോ അക്കൗണ്ട് സ്റ്റേറ്റ്മെന്റിലോ ഉപഭോക്തൃ നമ്പർ കാണാം.|വീണ്ടും|അക്ഷരങ്ങൾ|പൊരുത്തപ്പെടുന്നില്ല|മാറ്റി|അല്ലെങ്കിൽ'
+  }[language].split('|');
+  const card=t.proof.split(' '+or+' ')[0].split(/ বা | ବା /)[0];
+  return {login:pack.signIn,register:pack.signup,submitLogin:pack.signIn,username:pack.username,password:pack.password,
+    forgot,back:'← '+pack.signIn,customerId:t.customer,card,customerHint:hint,next,mobile:t.mobile,mobileHint:t.signupHint,sendOtp:t.otp,
+    otp:'OTP',verify:pack.otpButton,verified:t.verified,newUsername:pack.username,newPassword:pack.password,confirm:pack.password+' · '+again,
+    passwordHint:'10+ '+characters,mismatch:pack.password+' · '+invalid,finish:pack.signup,resetTitle:forgot,resetHint:t.signupHint,
+    resetDone:pack.password+' · '+updated,setPassword:pack.password+' · '+t.save,step:'{n} / 3',working:pack.ui.processing,
+    customerOrMobile:t.customer+' '+or+' '+t.mobile,mpin:t.set+' (6)',mpinConfirm:'MPIN · '+again,mpinHint:t.approve,
+    mpinMismatch:'MPIN · '+invalid,mpinLogin:'MPIN · '+pack.signIn,mpinEnter:'MPIN'};
+
 }
 function normalPhone(value){
   return value.replace(/[ ()-]/g,'').replace(/^(?:\+?91)?([6-9][0-9]{9})$/,'+91$1');
@@ -180,7 +202,7 @@ registerForm.onsubmit=event=>{
       if(f.mpin.value!==f.mpinConfirm.value)throw Error(t.mpinMismatch);
       await mobileRequest('register/finish',{name:f.username.value,password:f.password.value,mpin:f.mpin.value});
       f.password.value=f.confirm.value=f.mpin.value=f.mpinConfirm.value='';
-      location.replace('/desk');
+      location.replace(SiteUI.destination());
     }
   });
 };
@@ -306,6 +328,6 @@ mpinForm.onsubmit=event=>{
   busy(mpinForm,async()=>{
     const mpin=mpinForm.mpin.value;mpinForm.mpin.value='';
     await mobileRequest('mpin/login',{phone:normalPhone(mpinForm.phone.value),mpin});
-    location.assign('/desk');
+    location.assign(SiteUI.destination());
   });
 };

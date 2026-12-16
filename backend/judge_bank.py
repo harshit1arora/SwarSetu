@@ -1,6 +1,6 @@
 """Isolated judge datasets. Pairing is controlled by enrollment or an administrator, never a chat parameter."""
 
-from backend import bank_language, meaning
+from backend import bank_language, meaning, choice_voice
 from backend import grounding, slots
 from backend import judge_router
 from backend import regional_routing
@@ -289,7 +289,7 @@ DISPUTE = re.compile(
     r"|मैंने (?:यह|ये) (?:लेनदेन|भुगतान) नहीं|अनजान (?:लेनदेन|चार्ज)")
 CLOSING = re.compile(
     r"(?:(?:ok(?:ay)?|theek hai|ठीक है|bas|बस|no|nahi|नहीं|ji|जी)[,. ]*)?"
-    r"(?:(?:thanks|thank you|thank u|thx|धन्यवाद|शुक्रिया|shukriya|dhanyavaad|dhanyawad|that'?s all|that is all|that'?s it"
+    r"(?:(?:थैं?क[ ]?यू(?: सो मच)?|थैंक्स|thanks|thank you|thank u|thx|धन्यवाद|शुक्रिया|shukriya|dhanyavaad|dhanyawad|that'?s all|that is all|that'?s it"
     r"|nothing else|no more questions|i'?m done|bas itna hi|bas itna|bas|बस इतना ही|बस|aur kuch nahi|और कुछ नहीं|kuch nahi)"
     r"(?: so much| a lot| bahut)?[,.! ।]*){1,4}(?:bye|goodbye|alvida|नमस्ते)?[.! ।]*")
 YES = re.compile(r"(?:yes|yeah|yep|yes please|haan|haa|han|ha|हाँ|हां|ji|जी|ji haan|जी हाँ|haan ji|ok(?:ay)?|confirm|confirmed"
@@ -371,7 +371,7 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
             (r"ई[.\s]*एम[.\s]*आई", "emi"), (r"क़?िश्त|किश्त", "किस्त"),
             (r"लोन", "loan"), (r"डेबिट", "debit"), (r"डिजिटल", "digital"),
             (r"वैल्यू", "value"), (r"टेम्प(?:ररी|रेरी)|टेम्परेरी", "temporary"),
-            (r"परमानेंट", "permanent"), (r"ब्लाक", "ब्लॉक")
+            (r"स्थाई", "स्थायी"), (r"परमानेंट", "permanent"), (r"ब्लाक", "ब्लॉक")
         ):
             t=re.sub(pattern,term,t)
     if lang == "mr":
@@ -552,6 +552,10 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
                        "कृपया अस्थायी या स्थायी बोलिए। कार्ड अस्थायी या स्थायी रूप से ब्लॉक करना है?",
                        "Temporary ya permanent bataiye. Card ko temporary block karna hai ya permanent?", specific=True,
                        mr="कृपया तात्पुरते की कायमचे ते सांगा. डेबिट कार्ड तात्पुरते ब्लॉक करायचे की कायमचे?")
+    # An explicit offer is resolved by take_offer. A bare assent has no action of its own.
+    if YES.fullmatch(t) and not previous == "control":
+        return clarify("What else can I help you with?", "जी, बताइए, और क्या मदद करूँ?",
+                       "Ji, aur kya help karoon?", specific=True)
     if re.fullmatch(r"(hi|hello|नमस्ते|namaste|मुझे हिंदी में बात करनी है)[.! ।]*",t):
         return reply("greeting", languages[lang].get("greeting") or msg("How can I help?", "जी, बताइए मैं कैसे मदद कर सकती हूँ?"))
     dispute = DISPUTE.search(t)
@@ -561,9 +565,7 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
             return intake
     repeat_fail = c["misses"] >= 2
     if dispute or re.search(r"operator|representative|human|agent|insaan|इंसान|प्रतिनिधि|real person|customer care|kisi se baat"
-                            r"|(?:talk|speak) (?:to|with) (?:a |an |some)(?:person|one|body)|किसी व्यक्ति|व्यक्ति से बात|kisi (?:person|vyakti)", t) or (
-        repeat_fail and t.strip(" .?!।") in ("yes", "please do", "haan", "हाँ", "हां")
-    ):
+                            r"|(?:talk|speak) (?:to|with) (?:a |an |some)(?:person|one|body)|किसी व्यक्ति|व्यक्ति से बात|kisi (?:person|vyakti)", t):
         if not dispute and open_dispute(db, cid):
             dispute = True  # the caller's open issue is the disputed debit they just reported
         reason = ("dispute" if dispute and not FRUSTRATION.search(t) else "frustration" if FRUSTRATION.search(t)
@@ -1017,12 +1019,7 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
         account = acs[0][0]
     context(account, topic, operation if topic == "control" else None)
     if not account:
-        options = [msg(f"{a[1]} ending {d}", f"{a[1]} (अंतिम अंक {d})", f"{a[1]} ending {d}", f"{a[1]} (शेवटचे अंक {d})")
-                   for a in acs for d in [a[2] if topic in ("card", "control") and a[2] else a[0][-4:]]]
-        joined = (", ".join(options[:-1]) + msg(" or ", " या ", " ya ", " की ") + options[-1]) if len(options) > 1 else options[0]
-        noun = msg("card", "कार्ड", "card", "कार्ड") if topic in ("card", "control") else msg("account", "खाता", "account", "खाते")
-        return reply("clarify", msg(f"Which {noun} do you mean: {joined}?", f"कौन सा {noun}: {joined}?",
-                                    f"Kaun sa {noun}: {joined}?", f"कोणते {noun}: {joined}?"), specific=True)
+        return reply("clarify", choice_voice.choice(lang, acs, topic in ("card", "control")), specific=True)
     a = next((a for a in acs if a[0] == account), None)
     if not a:
         return reply("unavailable", unavailable)

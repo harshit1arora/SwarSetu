@@ -52,8 +52,8 @@ def route(db,cid,owner,lang,t,account,previous,operation,context,pack):
         # "Which card?" or "temporary or permanent?" is a targeted question, not a failed turn.
         return dict(text=text,intent=intent,specific=intent=="clarify")
     a,b=CHOICES[lang]
-    temporary=bool(re.search(r"temporar|temp\b|अस्थायी|फिलहाल|कुछ समय",t) or a.lower() in t)
-    permanent=bool(re.search(r"permanent|हमेशा|(?<!अ)स्थायी",t) or (b in t and a not in t))
+    temporary=bool(re.search(r"temporar|temp\b|अस्था(?:यी|ई)|फिलहाल|कुछ समय",t) or a.lower() in t)
+    permanent=bool(re.search(r"permanent|हमेशा|(?<!अ)स्था(?:यी|ई)",t) or (b in t and a not in t))
     digits=re.findall(r"(?<!\d)\d{4}(?!\d)",t)
     named=re.findall(r"\b(?:digital|value|royale|platinum|vikaas|bsbda)\b",t)
     if ongoing and re.search(r"balance|statement|बैलेंस|\bemi\b|bill due|खाते में",t) and not BLOCK.search(t):

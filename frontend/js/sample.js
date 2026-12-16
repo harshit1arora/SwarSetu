@@ -1,5 +1,6 @@
 (() => {
   // "Try a sample customer": shown only when the server offers sample customers (synthetic stand-in data).
+  const t=SiteUI.get(),pLang=SWAR_LANGUAGES[SiteUI.code()];
   const forms = document.querySelectorAll('.account-layout form');
   const form = forms[forms.length - 1];
   if (!form) return;
@@ -13,23 +14,24 @@
     .then(async r => ({ok: r.ok, data: await r.json()}));
   post('/api/sample/list').then(({ok, data}) => {
     if (!ok || !data.samples || !data.samples.length) return;
-    box.querySelector('.sample-note').textContent = data.notice;
+    box.querySelector('#sample-title').textContent=t.sample;
+    box.querySelector('.sample-note').textContent=t.notice;
     for (const s of data.samples) {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'light';
-      button.textContent = s.label + ' · ' + s.detail;
+      button.textContent = t.sample+' '+s.slot+' · '+s.detail.replace('savings',HOME_COPY[SiteUI.code()]['Savings accounts ↗'].replace('↗','')).replace('loan',HOME_COPY[SiteUI.code()].Loans).replace('credit card',HOME_COPY[SiteUI.code()].Cards);
       button.onclick = async () => {
         const status = box.querySelector('.sample-status');
-        status.textContent = 'Signing in…';
+        status.textContent = pLang.ui.processing;
         const {ok, data: out} = await post('/api/sample/login', {slot: s.slot});
         if (!ok) { status.textContent = out.error || 'Sample login unavailable.'; return; }
         status.textContent = '';
         const done = document.createElement('div');
         done.className = 'sample-done';
         const p = document.createElement('p');
-        p.textContent = out.label + ' is signed in. Sample MPIN for wallet approvals: ' + out.mpin.split('').join(' ') + '. ' + out.notice;
+        p.textContent = t.sample+' '+s.slot+' · '+pLang.cardApproval+' · MPIN '+out.mpin.split('').join(' ')+' · '+t.notice;
         const go = document.createElement('a');
-        go.href = '/desk';  go.textContent = 'Open the call desk';
+        go.href = SiteUI.destination(); go.textContent = ({'/history':pLang.history,'/profile':t.edit,'/bank':pLang.cardApproval})[SiteUI.destination()]||pLang.home.ctaDesk;
         done.append(p, go);
         box.querySelector('.sample-list').replaceChildren(done);
       };

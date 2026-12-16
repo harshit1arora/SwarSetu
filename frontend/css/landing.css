@@ -713,3 +713,43 @@ body.home .hero-actions:has(#scan-call){flex-wrap:wrap}
 #qr-call form button.phone-choice{position:absolute;right:10px;top:10px;padding:0;min-height:44px;width:44px;border:0;font-size:26px}
 #qr-call img{display:block;width:min(100%,246px);height:auto;margin:auto;border-radius:16px;image-rendering:pixelated}
 #qr-call p{line-height:1.5;margin:15px 0}
+
+/* Saathi's optional, one-turn voice desk shortcut */
+body.workspace #saathi-continue:not([hidden]) {
+  display:grid;
+  grid-column:1/-1;
+  gap:.25rem;
+  flex:1 1 17rem;
+  max-width:100%;
+  min-width:0;
+  text-align:start;
+  padding:.8rem 1rem;
+  border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);
+  border-radius:1rem;
+  background:color-mix(in srgb,var(--accent) 9%,transparent);
+  color:inherit;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+body.workspace #saathi-continue strong {font-size:.84rem;color:var(--accent)}
+body.workspace #saathi-continue span {font-size:1rem;line-height:1.45}
+body.workspace #saathi-continue:hover {border-color:var(--accent)}
+.saathi-next{outline:3px solid #e76b18!important;outline-offset:4px;scroll-margin-block:6rem}
+#desk-senior{font-size:.96rem;min-height:44px;padding:.5rem .85rem}
+#desk-senior[aria-pressed=true]{box-shadow:0 0 0 3px currentColor inset}
+html.senior{font-size:125%;--ink:#111;--muted:#252525;--accent:#953000;--on-accent:white}
+html.senior body{--ink:#111;--muted:#252525;--accent:#953000;--on-accent:white;--bg:#fff;--field:white;--surface:#fff}
+html.senior[data-theme=dark] body{--ink:#fff;--muted:#eee;--accent:#ffba77;--on-accent:#111;--bg:#000;--surface:#111;--field:#111}
+html.senior :is(button,select,input,.link,summary){min-height:48px;font-size:max(18px,1rem);white-space:normal}
+html.senior :is(p,label,li,#log,.muted){font-size:max(18px,1rem);line-height:1.55}
+html.senior :is(.controls,.chat-actions){flex-wrap:wrap}
+html.senior #voice-suggestions button{min-height:50px;font-size:1rem}
+#journey-stats{font-size:.9rem;margin:.9rem 0}
+#journey-stats details{padding:.8rem;border-radius:16px;border:1px solid var(--line)}
+#journey-stats summary{font-weight:700;cursor:pointer}
+#journey-stats p{font-size:.85rem;line-height:1.45}
+#journey-stats dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem;align-items:baseline}
+#journey-stats dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+#journey-stats .rating{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin:.6rem 0}
+#journey-stats button{padding:.45rem .8rem;min-height:44px}
+@media(max-width:430px){#journey-stats dl{grid-template-columns:1fr}#journey-stats dd{text-align:left}}
