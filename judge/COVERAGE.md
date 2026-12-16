@@ -124,7 +124,7 @@ These notes predate the bullet map and are kept as written.
 | Audit and friction | chats.dispatch, bank_event, protected inbox | Operator can inspect recent interactions and repeated clarifications. Events exclude authentication values and the raw caller text. Separate authenticated chat history contains conversation content; credential filtering is heuristic. Production retention and external audit export are pending. |
 | Grounded routing | Existing local classifier, judge_router.py | Judge mode reads from a paired dataset and approved fixture articles. Optional Claude classifier is read-only. Timeout, malformed output, unauthorized arguments and unwanted actions are regression tested. |
 | Scale and reliability | mobile_auth.budget, storage.py, tools/bench_static.py | Public stylesheet no longer causes DB rate-limit writes. Concurrent localhost HTTP reads and overlapping controls measured. Postgres contention under production workloads, replica behavior and provider outages need a staging environment. |
-| CI and demonstration | .github/workflows/regression.yml, tests/judge-browser.cjs | Local regression suite and judge browser test are reproducible. Remote CI execution, real phone audio and deployment are pending. |
+| Local checks and demonstration | python -m unittest discover, tests/judge-browser.cjs | Local regression suite and judge browser test are reproducible. Run the regression suite locally before pushing. |
 
 ## Architecture milestones
 

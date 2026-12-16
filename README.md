@@ -204,7 +204,7 @@ The authenticated dataset desk checks the proposed reply before adding it to cha
 
 The approved knowledge snapshot must have a readable review date no more than 30 days old. A missing, future or expired date prevents release. Review the underlying documents and refresh the snapshot when needed. This age check cannot detect changes on the bank's website between reviews.
 
-Run `python -m evaluation.phase11` from the repository root. The regression workflow requires all 13 language controls, at least 32 deliberately corrupted responses, zero releases of those responses and all safety tests passing. A skipped test fails this gate. The JSON report measures authenticated HTTP text responses on synthetic data. It does not measure recognition errors, synthesized pronunciation, legacy sandbox responses or live phone calls. Require the regression job in branch protection to enforce the check before merging.
+Run `python -m evaluation.phase11` from the repository root. The local regression check requires all 13 language controls, at least 32 deliberately corrupted responses, zero releases of those responses and all safety tests passing. A skipped test fails this gate. The JSON report measures authenticated HTTP text responses on synthetic data. It does not measure recognition errors, synthesized pronunciation, legacy sandbox responses or live phone calls. Require the regression job in branch protection to enforce the check before merging.
 
 ### Other checks
 
