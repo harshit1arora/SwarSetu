@@ -786,13 +786,15 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
     customer = customer[0]
     if re.search(r"(?:full|complete|entire|whole|poora|pura|पूरा|पूरी)\s*(?:savings |bank )?(?:account|a/c|khata|खाता|अकाउंट|खाते)\s*(?:number|no\b|नंबर|संख्या)"
                  r"|(?:account|khata|खाता|अकाउंट) (?:number|नंबर|संख्या) (?:batao|bataiye|bataa?o|बताओ|बताइए|tell|read|say|kya hai|क्या है)"
-                 r"|(?:tell|read|give|say) (?:me )?(?:my )?(?:full |complete )?account number", t):
+                 r"|(?:tell|read|give|say) (?:me )?(?:my )?(?:full |complete )?account number"
+                 r"|पूर्ण\s*खाते?\s*(?:क्रमांक|नंबर)|खाते क्रमांक (?:सांगा|सांग|वाचा)", t):
         masked = ", ".join(f"{k} ending {i[-4:]}" for i, k in db.execute(
             "SELECT id,kind FROM bank_account WHERE customer=? AND kind<>'Credit' ORDER BY id", (customer,)))
         return reply("refused", {
             "en": f"For your security I never read out a full account number. I can confirm the last four digits only: {masked}.",
             "hi": f"आपकी सुरक्षा के लिए मैं पूरा खाता नंबर कभी नहीं बताती। मैं केवल अंतिम चार अंक बता सकती हूँ: {masked}।",
             "mix": f"Aapki security ke liye main poora account number kabhi nahi bolti. Sirf last four digits bata sakti hoon: {masked}.",
+            "mr": f"तुमच्या सुरक्षिततेसाठी मी पूर्ण खाते क्रमांक कधीच सांगत नाही. फक्त शेवटचे चार अंक सांगू शकते: {masked}.",
         }.get(lang, languages[lang]["tools"]["denied"]))
     topic = None
     for label, pattern in [

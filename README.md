@@ -151,6 +151,34 @@ Run **python -m unittest tests.test_voice_providers** for mocked provider and ph
 
 Brief coverage is mapped bullet by bullet to code and tests in [judge/COVERAGE.md](judge/COVERAGE.md). Measure turn latency with `python tools/latency_bench.py` (before/after figures are in the [held-out benchmark](judge/heldout-benchmark.md)). Replay the three sample-recording scripts as text with `python tools/recording_scripts.py` ([results](judge/RECORDINGS.md)).
 
+## Journeys × languages
+
+Every banking journey, typed exactly as a caller would say it, in four languages on the practice fixture
+(`python tools/journey_bench.py`; a step passes when the intent and every expected fact are right and dates and amounts are
+in spoken form). Card changes are read back first and go to the wallet only after a spoken yes. Total: 129/129 correct.
+
+| Journey | English | Hindi | Hinglish | Marathi |
+|---|---|---|---|---|
+| Balance | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| FD and maturity | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| Loan EMI | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
+| Transactions | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
+| Card control | ✓ 3/3 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| KB rates | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 1/1 |
+| Recommendation | ✓ 2/2 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
+| Safety | ✓ 3/3 | ✓ 3/3 | ✓ 3/3 | ✓ 3/3 |
+| Transfer and close | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| Block card temporarily | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| Block card permanently | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| ATM off | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| Shop (POS) payments off | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| Online payments on | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| Credit card due | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
+| Wrong debit (dispute) | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
+| Summary | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
+| Human handoff | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
+| Closing | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+
 Run the regression suite with **python -m unittest discover -s tests -t .** (tests that need the ONNX model fail until you run `python setup_model.py`). The 24 call-journey checks are `python -m unittest tests.test_call_journeys`, and `python tools/journey_bench.py` prints the journeys × languages table. For private rehearsal cases install PyMuPDF and set SWARSETU_STANDIN_XLSX and SWARSETU_REHEARSAL_KB to the workbook and knowledge ZIP paths. Private files live in the git-ignored `private/` folder (stand-in workbook in `private/standin/`, KB PDFs and source notes in `private/kb/`). Rebuild the team KB with `python tools/kb/make_kb.py` and `python tools/kb/build_facts.py`. The [results and reproduction steps](judge/rehearsal-results.md) describe the local test environment. With SWARSETU_STANDIN_XLSX set, `tests.test_standin_all_customers` re-checks every banking journey for all 100 stand-in customers against the workbook, and `tests.test_sample_customers` covers the sample logins.
 
 | Local measurement | Baseline | First revised run | Retest after tuning |
