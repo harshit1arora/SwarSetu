@@ -80,6 +80,8 @@ body>main {width:100%}
 #history-log p {margin:6px 0}
 #google-auth {margin:12px 0;color:var(--ink);font-size:14px}
 
+/* Match Google's outline pill and keep its transparent iframe corners in dark mode. */
+#google-auth iframe {color-scheme:light;border-radius:999px;background:transparent}
 #google-auth small {display:block;letter-spacing:0;margin:6px 0}
 
 /* Shared visual system for the account, call desk and banking surfaces. */
