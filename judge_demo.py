@@ -5,6 +5,7 @@ from contextlib import closing
 import hashlib
 import json
 import os
+import sys
 from pathlib import Path
 from datetime import date, datetime
 
@@ -19,81 +20,19 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
-def workbook(path, mapping):
-    """A reviewed mapping names source headers. Never infer identities or monetary units."""
-    from openpyxl import load_workbook
+def workbook(path, mapping, report=None):
+    """The workbook as a dataset snapshot, read through the reviewed mapping (see backend/workbook_import.py).
 
-    book = load_workbook(path, read_only=True, data_only=True)
+    Header spelling, date and number formats, blank or "NA" cells, missing optional columns and extra sheets are
+    tolerated; rows that cannot be read are skipped. Pass report=[] to receive the import report. Never infers
+    identities or monetary units.
+    """
+    from backend import workbook_import
 
-    def rows(sheet):
-        it = iter(book[sheet].iter_rows())
-        header = [c.value for c in next(it)]
-        used = [h for h in header if h is not None]
-        if len(set(used)) != len(used):
-            raise ValueError("Duplicate headers in " + sheet)
-        for row in it:
-            if any(c.value is not None for c in row):
-                yield dict(zip(header, row))
-
-    def extract(row, spec):
-        result = {}
-        for key, column in spec.items():
-            cell = row[column]
-            v = cell.value
-            if isinstance(v, (datetime, date)):
-                v = v.strftime("%Y-%m-%d")
-            if key in ("id", "account", "card") and isinstance(v, int):
-                fmt = cell.number_format
-                if fmt and set(fmt) == {"0"}:
-                    v = str(v).zfill(len(fmt))
-                else:
-                    raise ValueError(
-                        "Numeric identifier without explicit zero format in " + column
-                    )
-            if key in judge_bank.CHANNELS and v is not None:
-                flags = mapping["flags"]
-                if str(v) not in flags:
-                    raise ValueError("Unmapped channel status")
-                v = flags[str(v)]
-            result[key] = v
-        return result
-
-    customers = []
-    for row in rows(mapping["customer_sheet"]):
-        person = extract(row, {"id": mapping["customer_id"]})
-        person["source_row"] = f"{mapping['customer_sheet']}!{row[mapping['customer_id']].row}"
-        if mapping.get("customer_mobile") and row[mapping["customer_mobile"]].value is not None:
-            person["mobile"] = str(row[mapping["customer_mobile"]].value)
-        person["accounts"] = []
-        for columns in mapping["accounts"]:
-            account = extract(row, columns)
-            if account["id"] is not None:
-                person["accounts"].append(account)
-            elif any(x is not None for x in account.values()):
-                raise ValueError("Account fields present without identifier")
-        for group, columns in mapping["products"].items():
-            product = extract(row, columns)
-            if any(x is not None for x in product.values()):
-                person[group] = product
-        customers.append(person)
-    tx = []
-    for row in rows(mapping["transaction_sheet"]):
-        entry = extract(row, mapping["transaction_columns"])
-        entry["direction"] = mapping["directions"][entry["direction"]]
-        if "id" not in entry:
-            entry["id"] = hashlib.sha256(
-                json.dumps(entry, sort_keys=True, default=str).encode()
-            ).hexdigest()
-        entry["source_row"] = f"{mapping['transaction_sheet']}!{row[mapping['transaction_columns']['account']].row}"
-        tx.append(entry)
-    book.close()
-    return dict(
-        version=mapping["version"],
-        kind="organizer",
-        customers=customers,
-        transactions=tx,
-        articles=mapping.get("reviewed_articles", []),
-    )
+    snapshot, found = workbook_import.read(path, mapping)
+    if report is not None:
+        report.append(found)
+    return snapshot
 
 
 def rehearsal_rate_articles(archive):
@@ -173,7 +112,12 @@ def main():
                 args.mapping = args.mapping or ROOT / "judge" / "standin_mapping.json"
                 if not args.workbook.is_file():
                     parser.error("Workbook unavailable at the supplied path")
-                data = workbook(args.workbook, read_json(args.mapping))
+                found = []
+                try:
+                    data = workbook(args.workbook, read_json(args.mapping), report=found)
+                except ValueError as problem:
+                    sys.exit(str(problem))
+                print(found[0].text())
                 data["kind"] = args.mode
                 print(json.dumps(dict(workbook_sha256=hashlib.sha256(args.workbook.read_bytes()).hexdigest(),
                                       mapping_sha256=hashlib.sha256(args.mapping.read_bytes()).hexdigest(),
@@ -189,7 +133,10 @@ def main():
             digest = hashlib.sha256(
                 json.dumps(data, sort_keys=True).encode()
             ).hexdigest()
-            judge_bank.load(db, data, digest)
+            try:
+                judge_bank.load(db, data, digest)
+            except ValueError as problem:
+                sys.exit(f"Import stopped: {problem}. Nothing was loaded.")
             print(
                 f"{args.mode} {data['version']} {digest[:12]}: {len(data['customers'])} customers, {len(data['transactions'])} transactions. Organizer reference: 100 / 1742."
             )

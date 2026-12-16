@@ -1125,8 +1125,8 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
                AND EXISTS (SELECT 1 FROM bank_account a JOIN bank_pair p ON p.customer=a.customer
                            WHERE a.id=t.account AND p.owner=?)
                ORDER BY day DESC,
-               CASE WHEN substr(s.location,1,20)='Last_5_Transactions!' THEN length(s.location) END,
-               CASE WHEN substr(s.location,1,20)='Last_5_Transactions!' THEN s.location END,
+               CASE WHEN s.location LIKE '%!%' THEN length(s.location) END,
+               CASE WHEN s.location LIKE '%!%' THEN s.location END,
                t.id DESC LIMIT 5""",
             (account,owner),
         ).fetchall()
