@@ -1,5 +1,7 @@
 """Issue short-lived Azure Speech access to signed-in callers."""
 import os
+import hashlib
+import time
 import re
 from contextlib import closing
 import requests
@@ -9,6 +11,13 @@ import server
 from backend import storage
 from backend.mobile_auth import limit
 
+def recognition_available(db,owner):
+    # Check before capturing a turn. The speech endpoint still reserves quota atomically.
+    keys=[hashlib.sha256(k.encode()).hexdigest() for k in ("sarvam-total","sarvam:"+owner)]
+    return not db.execute("""SELECT 1 FROM limits WHERE expires>? AND
+        ((bucket=? AND hits>=80) OR (bucket=? AND hits>=40))""",(time.time(),*keys)).fetchone()
+
+
 def install(app):
     @app.post("/api/cloud-speech")
     def speech_config():
@@ -17,7 +26,9 @@ def install(app):
         if not owner:return jsonify(error="Sign in first."),403
         from backend.voice import sarvam
         if sarvam():
-            return jsonify(enabled=False,sarvam=True,sarvamAsr=True,localHindi=hindi_asr.enabled(),groqSpeech=hindi_asr.groq_enabled())
+            with closing(storage.connect(server.DB)) as db:
+                available=recognition_available(db,owner)
+            return jsonify(enabled=False,sarvam=True,sarvamAsr=available,localHindi=hindi_asr.enabled(),groqSpeech=hindi_asr.groq_enabled())
         region=os.getenv("AZURE_SPEECH_REGION","")
         key=os.getenv("AZURE_SPEECH_KEY")
         if not key or not re.fullmatch(r"[a-z0-9]+",region):return jsonify(enabled=False,localHindi=hindi_asr.enabled(),groqSpeech=hindi_asr.groq_enabled())

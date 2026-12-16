@@ -392,6 +392,94 @@
   }
 
   // Play the walkthrough in place when it comes into view.
+  // The first row owns keyboard focus. Its visual copy closes the loop.
+  function setupLanguageBand() {
+    const band = document.querySelector('.language-band');
+    if (!band || !picker) return;
+    const view = band.querySelector('.language-window');
+    const row = view.firstElementChild;
+    const control = band.querySelector('.language-motion');
+    const labels = {
+      en:['Pause','Play'], mix:['Rokein','Chalayen'], hi:['रोकें','चलाएँ'],
+      mr:['थांबवा','सुरू करा'], gu:['રોકો','ચાલુ કરો'], pa:['ਰੋਕੋ','ਚਲਾਓ'],
+      bn:['থামান','চালান'], as:['ৰখাওক','চলাওক'], or:['ରୋକନ୍ତୁ','ଚଲାନ୍ତୁ'],
+      ta:['நிறுத்து','இயக்கு'], te:['ఆపండి','కొనసాగించండి'], kn:['ನಿಲ್ಲಿಸಿ','ಮುಂದುವರಿಸಿ'],
+      ml:['നിർത്തുക','തുടരുക']
+    };
+    for (const key of Object.keys(labels)) {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.lang = langTag(key);
+      item.dataset.locale = key;
+      item.textContent = nameOf(key);
+      row.append(item);
+    }
+    const copy = row.cloneNode(true);
+    copy.setAttribute('aria-hidden','true');
+    for (const item of copy.children) item.tabIndex = -1;
+    view.append(copy);
+    const motionPref = matchMedia('(prefers-reduced-motion: reduce)');
+    let paused = motionPref.matches, visible = false, hovering = false, touching = false;
+    let frame = 0, last = 0, fraction = 0;
+    function refresh() {
+      control.hidden = false;
+      control.classList.toggle('paused', paused);
+      control.setAttribute('aria-label', (labels[code] || labels.en)[Number(paused)] + ' · ' + t('navLanguage'));
+      for (const item of view.querySelectorAll('button')) {
+        item.setAttribute('aria-pressed', String(item.dataset.locale === code));
+      }
+    }
+    function tick(now) {
+      const width = row.offsetWidth;
+      fraction += Math.min(now - last, 64) * (view.clientWidth < 600 ? .026 : .039);
+      last = now;
+      if (fraction >= 1 && width) {
+        view.scrollLeft = (view.scrollLeft + Math.floor(fraction)) % width;
+        fraction %= 1;
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    function sync() {
+      cancelAnimationFrame(frame);
+      if (visible && !paused && !hovering && !touching && !view.querySelector(':focus-visible')) {
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    }
+    function pause(value) { paused = value; refresh(); sync(); }
+    control.onclick = () => pause(!paused);
+    motionPref.addEventListener('change', e => pause(e.matches));
+    view.onpointerenter = e => { hovering = e.pointerType === 'mouse'; sync(); };
+    view.onpointerleave = () => { hovering = touching = false; sync(); };
+    view.onpointerdown = () => { touching = true; sync(); };
+    view.onpointerup = view.onpointercancel = () => { touching = false; sync(); };
+    view.addEventListener('touchmove', () => { if (!paused) pause(true); }, {passive:true});
+    view.onfocusin = e => {
+      if (e.target.matches('button:focus-visible')) {
+        e.target.scrollIntoView({block:'nearest',inline:'center'});
+        sync();
+      }
+    };
+    view.onfocusout = () => queueMicrotask(sync);
+    view.onclick = e => {
+      const item = e.target.closest('[data-locale]');
+      if (!item) return;
+      picker.value = item.dataset.locale;
+      picker.dispatchEvent(new Event('change',{bubbles:true}));
+    };
+    rerenders.push(refresh);
+    function show(active) {
+      visible = active;
+      if (visible) Object.keys(labels).forEach(loadScriptFont);
+      sync();
+    }
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([entry]) => show(entry.isIntersecting)).observe(band);
+    } else show(true);
+  }
+  setupLanguageBand();
+
+
   render(code);
   const redrawRibbon = () => ribbonDraw(performance.now());
   new ResizeObserver(redrawRibbon).observe(wave);

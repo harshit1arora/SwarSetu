@@ -753,3 +753,51 @@ html.senior #voice-suggestions button{min-height:50px;font-size:1rem}
 #journey-stats .rating{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin:.6rem 0}
 #journey-stats button{padding:.45rem .8rem;min-height:44px}
 @media(max-width:430px){#journey-stats dl{grid-template-columns:1fr}#journey-stats dd{text-align:left}}
+
+/* Full-width voice language ribbon */
+body.home .language-band {
+  --signal:#ad460e;
+  display:flex;align-items:center;gap:6px;padding-left:clamp(8px,2vw,32px);
+  border-block:1px solid color-mix(in srgb,var(--muted) 20%,transparent);
+  background:color-mix(in srgb,var(--bg) 58%,white);
+}
+html[data-theme=dark] body.home .language-band {
+  --signal:#ffa465;background:color-mix(in srgb,var(--bg) 84%,black);
+}
+body.home .language-band + .demo {border-top:0}
+body.home .language-window {
+  display:flex;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;
+  mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);
+}
+body.home .language-window::-webkit-scrollbar {display:none}
+body.home .language-row {
+  flex:none;min-width:100%;display:flex;align-items:center;justify-content:space-around;
+  height:clamp(76px,6vw,104px);
+}
+body.home .language-band button {
+  background:none;border:none;box-shadow:none;margin:0;min-width:0;min-height:44px;
+  color:var(--muted);border-radius:12px;cursor:pointer;transform:none;
+}
+body.home .language-row button {
+  display:flex;align-items:center;white-space:nowrap;position:relative;
+  font:500 clamp(1.16rem,1.55vw,1.86rem)/1.6 var(--sans);
+  letter-spacing:normal;padding:6px clamp(24px,2.1vw,42px);scroll-margin-inline:32px;
+}
+body.home .language-row button::before {
+  content:"";position:absolute;left:-5px;top:50%;width:10px;height:14px;
+  --bar:linear-gradient(var(--signal) 0 0);
+  background:var(--bar) left center/2px 6px,var(--bar) center/2px 14px,var(--bar) right center/2px 9px;
+  background-repeat:no-repeat;transform:translateY(-50%);
+  opacity:.65;
+}
+body.home .language-row button:is([aria-pressed=true],:hover,:focus-visible) {color:var(--signal)}
+body.home .language-band button:focus-visible {outline:2px solid var(--ink);outline-offset:-3px}
+body.home .language-band .language-motion {
+  order:-1;width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%;
+  border:1px solid color-mix(in srgb,var(--muted) 24%,transparent);
+}
+body.home .language-motion:hover {color:var(--signal);background:var(--bg)}
+body.home .language-band [hidden],body.home .language-motion.paused .lang-pause,
+body.home .language-motion:not(.paused) .lang-play {display:none}
+html.senior body.home .language-band {--signal:var(--ink)}
+html.senior body.home .language-row [aria-pressed=true] {font-weight:750;background:var(--bg)}

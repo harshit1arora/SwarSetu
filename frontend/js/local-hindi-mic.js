@@ -13,12 +13,13 @@ const LocalHindiMic=(()=>{
   function endpoint(text,confidence){
     const q=text.trim();
     if(confidence!=null&&confidence<.7)return null;
+    if(/(?:^|\s)(?:sorry|actually|i mean|wait|no wait|मतलब|सॉरी|रुको|mera matlab|nahi nahi|और|aur|and|plus|आणि|અને|மற்றும்|మరియు|ಮತ್ತು|আর|আৰু|ਅਤੇ|ଏବଂ)[.…।,!?]*$/iu.test(q))return 'unfinished';
     if(short.test(q))return 'short';
     // Punctuation inserted by ASR does not make "meri next EMI" a complete question.
     if(/(?:my next|मेरी अगली|meri next|मेरी next)[.।?]*$/iu.test(q))return 'unfinished';
-    if(/(?:emi|ईएमआई|ई एम आई)[.।?]*$/iu.test(q)&&!question.test(q))return 'unfinished';
+    if(/(?:emi|ईएमआई|ई एम आई|नेक्स्ट एमी|अगली एमी)[.।?]*$/iu.test(q)&&!question.test(q))return 'unfinished';
     if(/^(?:uh[, ]+)?(?:what(?:'s| is)|when is) my next emi[?.]*$/iu.test(q)||
-       /^(?:मेरी |meri )?(?:अगली |next )?(?:emi|ईएमआई) (?:कब|kab|किस तारीख को) (?:due )?(?:है|hai|कटेगी)[.।?]*$/iu.test(q)||
+       /^(?:मेरी |meri )?(?:अगली |नेक्स्ट |next )?(?:emi|ईएमआई|एमी) (?:कब|kab|किस तारीख को) (?:due )?(?:है|hai|कटेगी)[.।?]*$/iu.test(q)||
        /^(?:loan|लोन) के बारे में[.।?]*$/iu.test(q)||
        /^(?:no|नहीं|nahi)?[, ]*(?:थैंक यू|thank you|धन्यवाद|शुक्रिया|thanks|shukriya|dhanyavaad)(?: सो मच| so much)?[.।!]*$/iu.test(q))return 'fast';
     return read.test(q)&&question.test(q)&&!sensitive.test(q)&&complete.test(q)?'fast':null;
@@ -26,7 +27,7 @@ const LocalHindiMic=(()=>{
   function finalDelay(text,confidence,normal){
     // Native engines have already waited for silence before a final segment.
     const kind=endpoint(text,confidence);
-    return kind==='short'?150:kind==='fast'?350:normal;
+    return kind==='unfinished'?Math.max(normal,2100):kind==='short'?150:kind==='fast'?350:normal;
   }
   function discard(){
     clearTimeout(expiry);

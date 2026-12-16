@@ -390,6 +390,8 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
         raise ValueError("Call unavailable")
     t = text.lower().strip()
     if lang in ('hi','mix'):
+        # Chrome Hindi sometimes transcribes EMI as the name Amy. Require a schedule cue.
+        t=re.sub(r"(?<!\S)(?:नेक्स्ट|अगली|next|agli)\s+(?:एमी|इएमआई|ईएमआइ|ए एम आई|amy)(?=\s+(?:कब|कितनी|किस तारीख|ड्यू|kab|due|kitni))","next emi",t)
         # Keep the caller's transcript intact. Resolve spoken loan/product terms for routing only.
         for pattern, term in (
             (r"ई[.\s]*एम[.\s]*आई", "emi"), (r"क़?िश्त|किश्त", "किस्त"),
@@ -638,6 +640,26 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
         return transfer("frustration")
     if UNSUPPORTED.search(t):
         return transfer("unsupported request")
+    from backend import linked_requests
+    resolved=None
+    count_only=False
+    if previous not in ("control","confirm","block_credit","block_debit") and c["state"]!="pending":
+        resolved=linked_requests.previous_read(db,cid,t,previous)
+        if resolved=="":
+            return reply("clarify",languages[lang]["agentHelp"],specific=True)
+        if resolved:
+            count_only=not re.search(r"next|due|when|kab|agli|कब|अगली|किस तारीख|कधी|ક્યારે|எப்போது|ఎప్పుడు|ಯಾವಾಗ|എപ്പോൾ|কবে|কেতিয়া|ਕਦੋਂ|କେବେ",t)
+            t=resolved
+        pair=linked_requests.paired(db,owner,lang,t,describe)
+        if pair is not None:
+            if not pair:
+                return reply("unavailable",unavailable)
+            context(account,pair["intent"])
+            return pair
+    repaired=linked_requests.correct_card(t)
+    if repaired!=t:
+        account=operation=None
+        t=repaired
     correction = bool(re.search(r"sorry|instead|\bother\b|doosr|dusre|दूसर|दुसऱ|नहीं वो|no[, ]+wait|i mean", t))
     # A spoken correction can name both targets. Match the last explicit clause.
     corrected = re.split(r"(?:\bi mean\b|\bsorry\b|\bactually\b|\bno[,.]? wait\b|\bwait[,.]? no\b|\bscratch that\b"
@@ -727,9 +749,12 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
     t = meaning.account_question(t)
     if re.search(r"relationship summary|summary of everything|overall summary|सभी खातों का सारांश",t) and not channel_hint:
         t="relationship summary"
+    combined_ledger = (previous=="ledger_pair" and linked_requests.ACCOUNT_ONLY.fullmatch(t)) or linked_requests.ledger_pair(t)
     simple_balance = re.fullmatch(r"(?:my )?(?:"+meaning.PRODUCT+r" )?balance[?.! ]*",t)
     detail = "balance" if simple_balance else meaning.detail(t,previous)
     slot = detail or meaning.payment(t,previous) or slots.resolve(t, lang, previous)
+    if combined_ledger:
+        slot="balance"
     if slot == "clarify":
         context(None, None)
         return reply("clarify", languages[lang]["agentHelp"])
@@ -838,6 +863,11 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
         or (a[2] and re.search(r"(?<!\d)" + re.escape(a[2]) + r"(?!\d)", t))
         or re.search(r"(?<!\d)" + re.escape(a[0][-4:]) + r"(?!\d)", t)
     ]
+    if combined_ledger:
+        if len(selected)>1 or (not selected and re.search(r"\b"+meaning.PRODUCT+r"\b|\d{4}",t)):
+            context(None,None)
+            return reply("clarify",languages[lang]["agentHelp"],specific=True)
+        topic="transactions"
     if not topic and (
         follow
         or selected
@@ -845,7 +875,8 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
         or (previous == "control" and re.search(r"permanent|temporary|स्थायी", t))
     ):
         topic = previous
-    if topic is None and not selected and not correction:
+    # Local model repeats are handled once in chats, only for sourced answers.
+    if topic is None and not selected and not correction and os.getenv("SWARSETU_ROUTER")!="ollama":
         topic=judge_router.followup(t,previous,lang)
     regional = lang not in ("en", "hi", "mix")
     if regional and topic is None and lang == "mr" and (selected or (previous == "fd" and "how much will i get" in t)):
@@ -941,6 +972,14 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
                    for label,key in zip(meaning.CREDIT_LABELS[lang],("outstanding","limit","due"))
                    if v.get(key) is not None]
             return checked(". ".join(parts)) if parts else reply("unavailable",unavailable)
+        if topic=="loan" and count_only and v.get("remaining") is not None:
+            count=v["remaining"]
+            line=linked_requests.remaining_reply(lang,count)
+            if previous=="loan" and v.get("due") and lang in ("hi","en","mix"):
+                due=speak.day(v["due"],lang)
+                line+=" "+speak.say3(lang,f"The next is due on {due}.",f"अगली किस्त {due} को है।",f"Agli EMI {due} ko hai.")
+            result=checked(line)
+            return dict(result,brief=True)
         spoken = describe(topic, v, t, slot, lang)
         if spoken:
             return checked(spoken)
@@ -1095,11 +1134,13 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
         account = acs[0][0]
     context(account, topic, operation if topic == "control" else None)
     if not account:
+        if combined_ledger:
+            context(None,"ledger_pair")
         return reply("clarify", choice_voice.choice(lang, acs, topic in ("card", "control")), specific=True)
     a = next((a for a in acs if a[0] == account), None)
     if not a:
         return reply("unavailable", unavailable)
-    if topic == "balance":
+    def read_balance():
         value = db.execute(
             "SELECT balance FROM bank_account WHERE id=? AND customer=?",
             (account, customer),
@@ -1107,14 +1148,16 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
         if value is None:
             return reply("unavailable", unavailable)
         if lang in ("en", "hi", "mix"):
-            return reply(topic, speak.say3(lang,
+            return reply("balance", speak.say3(lang,
                 f"Your {a[1]} account ending {account[-4:]} has an available balance of {rupees(value)}.",
                 f"आपके {a[1]} खाते (अंतिम अंक {account[-4:]}) में {rupees(value)} उपलब्ध हैं।",
                 f"Aapke {a[1]} account (ending {account[-4:]}) mein {rupees(value)} available hai."))
         if lang == "mr":
-            return reply(topic, f"तुमच्या {a[1]} खात्यात (शेवटचे अंक {account[-4:]}) {rupees(value)} उपलब्ध आहेत.")
+            return reply("balance", f"तुमच्या {a[1]} खात्यात (शेवटचे अंक {account[-4:]}) {rupees(value)} उपलब्ध आहेत.")
         localized = languages[lang]["tools"]["balance"].format(amount=rupees(value)[1:])
-        return reply(topic, a[1] + " •••• " + account[-4:] + ". " + localized)
+        return reply("balance", a[1] + " •••• " + account[-4:] + ". " + localized)
+    if topic=="balance":
+        return read_balance()
     if topic == "transactions":
         rows = db.execute(
             """SELECT day,description,direction,amount,s.location FROM bank_tx t
@@ -1149,11 +1192,18 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
                 or re.findall(r"₹[\d,]+(?:\.\d+)?", later) != [rupees(r[3]) for r in rest]):
             event(db,cid,"guardrail","Ledger amount mismatch")
             return reply("unavailable",unavailable)
+        source=", ".join(r[4] for r in rows if r[4])
+        if combined_ledger:
+            balance=read_balance()
+            if balance["intent"]!="balance":
+                return balance
+            spoken=balance["text"]+" "+spoken
+        extra={"topics":["balance","transactions"]} if combined_ledger else {}
         if rest:
             offer_more(db, cid, later)
             spoken += " " + MORE_QUESTION[lang].format(n=len(rest))
-            return reply(topic, spoken, source=", ".join(r[4] for r in rows if r[4]), more=True)
-        return reply(topic, spoken, source=", ".join(r[4] for r in rows if r[4]))
+            return reply(topic,spoken,source=source,more=True,**extra)
+        return reply(topic,spoken,source=source,**extra)
     state = db.execute("SELECT * FROM bank_card WHERE account=?", (account,)).fetchone()
     if not state:
         return reply("unavailable", unavailable)
@@ -1507,6 +1557,9 @@ def follow_up(db, cid, result, lang, misses):
     if intent == "not_in_kb" or (intent != "dispute" and re.search(r"connect you|team se jod|टीम से जोड़", result.get("text", ""))):
         db.execute("INSERT INTO bank_offer VALUES(?,?,?) ON CONFLICT(chat) DO UPDATE SET kind=excluded.kind,replay=excluded.replay",
                    (cid, "transfer", TRANSFER_REPLAY))
+        return result
+    if result.get("brief") or result.get("topics"):
+        db.execute("DELETE FROM bank_offer WHERE chat=?", (cid,))
         return result
     if intent not in ANSWERS:
         return result

@@ -189,6 +189,7 @@ Set environment variables on the server. Use [.env.example](.env.example) as a s
 | --- | --- |
 | Persistent hosted storage | DATABASE_URL for PostgreSQL. Size SWARSETU_POOL_SIZE against the database connection budget across all instances. |
 | Browser origin and Google login | PUBLIC_ORIGIN must match the exact site origin. Configure GOOGLE_CLIENT_ID and authorize that origin in Google. |
+| Optional local repeat detection | Set `SWARSETU_ROUTER=ollama` before starting the local server with Qwen 2.5 1.5B Instruct (`qwen2.5:1.5b-instruct`) available in Ollama. |
 | Model-assisted routing | GROQ_API_KEY and optionally GROQ_MODEL, or OPENAI_API_KEY |
 | Groq speech recognition | GROQ_API_KEY and SWARSETU_GROQ_SPEECH=1 |
 | Azure speech | AZURE_SPEECH_KEY and AZURE_SPEECH_REGION |
@@ -294,3 +295,12 @@ Select the card in the wallet. Enter the registered mobile number and use the SM
 - Run **node tests/voice_endpoint.cjs** for synthetic pause tests. Groq/Sarvam capture can start transcription after 360 ms of silence. Resuming speech discards provisional text. Only a completed recording can dispatch a banking turn. The shorter endpoint applies to selected read questions. Other turns retain the longer pause.
 - For real browser calls using this capture path, inspect **performance.getEntriesByName('swarsetu.voice.response')** in DevTools. Durations run from estimated end of speech to playback scheduling or the voice start event. They exclude speaker hardware delay. No transcript or account data is attached. The 1.5 second target is unverified.
 - See [local multilingual evaluation](evaluation/p0_results.md) for the workbook checks.
+
+
+### Phase 10 local checks
+
+Use a sample customer with a loan and fixed deposit. Ask “When is my next EMI and when does my FD mature?” followed by “How many are left?” Compare both dates and the count with that customer's records. Try “मेरी नेक्स्ट एमी कब है” in Hindi. Then ask “Block my credit card, sorry, I meant my debit card permanently.” Check the selected card before approving in the wallet. A spoken correction cannot approve the request.
+
+The local repeat detector only classifies short repeat candidates. It receives no stored history or account records. It uses the Ollama loopback API and accepts only Y as a positive classification. If the model times out, ordinary routing continues. Common repeat phrases work without a model. Replays require a sourced read in the same live chat and language.
+
+Run `python -X utf8 -m unittest tests.test_phase10`, `node tests/mic-routing.cjs` and `node --test tests/phase4-safety.test.cjs tests/voice-stream.test.cjs`. For microphone checks open `/desk?voicecheck=1` on localhost. The readout measures browser speech-end to playback based on available browser events. It cannot measure speaker-to-ear delay. When the local recognition allowance runs out, the desk can still use browser recognition where supported. Playback has a separate allowance.

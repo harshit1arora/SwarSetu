@@ -57,3 +57,35 @@ test('partial EMI phrases survive punctuation and pauses, then yield a single co
  frames(75,0);
  assert.equal(events.filter(e=>e.pcm).length,1);
 });
+test('corrections wait and interruptions preserve the microphone',()=>{
+ for(const q of ['My credit card, actually…','Mera card, sorry','मेरी ईएमआई और'])
+  assert.equal(mic.endpoint(q,.95),'unfinished',q);
+ const app=src('app'), start=app.indexOf('  function interrupt()'),events=[];
+ const ctx={closing:false,call:'local',phase:'speaking',
+  interruptMonitor:{handoff:()=>events.push('handoff')},
+  stopAudio:()=>{assert.equal(ctx.interruptMonitor,null);events.push('stop')},
+  scheduleListening:delay=>events.push(delay)};
+ const interrupt=vm.runInNewContext(app.slice(start,app.indexOf('  const wave=el(',start))+'\ninterrupt',ctx);
+ interrupt();
+ ctx.closing=true;
+ interrupt();
+ assert.deepEqual(events,['handoff','stop',0]);
+});
+test('Chrome fallback respects explicit ASR quota, pause and speech timing',async()=>{
+ const app=src('app'), start=app.indexOf('  async function listen(test)');
+ const listen=app.slice(start,app.indexOf("  el('end').onclick=",start));
+ const nodes={},turns=[];
+ const ctx={micEpoch:0,call:'local',recognition:null,phase:'ready',busy:false,el:id=>nodes[id]??={},
+  setPhase(){},CloudVoice:{ready:async()=>({sarvam:true,sarvamAsr:false})},LocalHindiMic:mic,
+  Recognition:class{start(){}},locale:()=> 'hi-IN',current:()=> 'hi',performance:{now:()=>123},
+  scheduleListening(){},turn:(...args)=>turns.push(args),clearTimeout,setTimeout,cloudPauseUntil:0};
+ await vm.runInNewContext(listen+';listen(false)',ctx);
+ const r=ctx.recognition;
+ assert.equal(r.lang,'hi-IN');
+ assert.equal(mic.finalDelay('मेरी नेक्स्ट एमी',.95,1500),2100);
+ assert.equal(mic.finalDelay('मेरी नेक्स्ट एमी कब है',.95,1500),350);
+ r.onspeechstart();r.onspeechend();
+ r.onresult({resultIndex:0,results:[{isFinal:true,0:{transcript:'मेरी नेक्स्ट एमी कब है',confidence:.95}}]});
+ r.onend();
+ assert.deepEqual(turns,[['मेरी नेक्स्ट एमी कब है',.95,123]]);
+});

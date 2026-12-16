@@ -6,6 +6,25 @@ import hashlib
 import os
 import secrets
 
+def repeat_answer(db,cid,owner,text):
+    """Replay only the immediate sourced read in the same authenticated live session."""
+    from backend import judge_router
+    if not re.search(r"repeat|again|once more|go over|missed|धीरे|आराम से|dheere|phir|dobara|दोबारा|फिर|પુન|ફરી|पुन्हा|மீண்டும்|మళ్ళీ|ಮತ್ತೆ|വീണ്ടും|আবার|ਦੁਬਾਰਾ|আকৌ|ଆଉଥରେ",text,re.I):
+        return None
+    row=db.execute("""SELECT f.intent,m.body,m.source,c.lang,m.role FROM chats h
+        JOIN calls c ON c.id=h.id JOIN chat_focus f ON f.chat=h.id
+        JOIN bank_context b ON b.chat=h.id AND b.topic=f.intent
+        JOIN messages m ON m.chat=h.id JOIN bank_pair p ON p.owner=h.owner
+        WHERE h.id=? AND h.owner=? AND c.live=1 AND c.state!='pending'
+        ORDER BY m.seq DESC LIMIT 1""",(cid,owner)).fetchone()
+    if not row or row[4]!='assistant' or not row[2]:
+        return None
+    if judge_router.followup(text,row[0],row[3])!=row[0]:
+        return None
+    return dict(intent=row[0],text=row[1],source=row[2],replayed=True,
+                slowReplay=bool(re.search("slowly|धीरे|आराम से|dheere",text,re.I)))
+
+
 def create_tables(db):
     judge_bank.schema(db)
     relay.schema(db)
@@ -234,6 +253,8 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             result=dict(intent="denied",text=text_out)
         elif slots.unsupported(normalized):
             result=dict(intent="clarify",text=languages[lang]["agentHelp"])
+        elif judge and lang==live[0] and (replay:=repeat_answer(db,cid,owner,text)):
+            result=replay
         elif judge:
             result=judge_bank.more_items(db,cid,text)  # "yes"/"more" after a list read in part
             if result is None:
@@ -304,6 +325,8 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             if r and card:
                 result['operation']=r[0]+' · •••• '+card[0]
                 judge_bank.event(db,cid,'confirmation requested',result['operation'])
+        elif result.get("replayed"):
+            judge_bank.event(db,cid,'answer repeated',result['intent'])
         elif result.get('intent') in ('balance','fd','loan','credit','transactions','card','summary'):
             scope=db.execute("SELECT account FROM bank_context WHERE chat=?",(cid,)).fetchone()
             masked=' · •••• '+scope[0][-4:] if scope and scope[0] and result['intent'] in ('balance','transactions','card') else ''
@@ -312,7 +335,10 @@ def dispatch(db,action,data,owner,run,languages,login=None):
                 record_ref = db.execute("SELECT s.location FROM bank_customer_source s JOIN bank_pair p ON p.customer=s.customer WHERE p.owner=?", (owner,)).fetchone()
                 location = result.get("source") or (record_ref[0] if record_ref else "paired customer")
                 result['source'] = f"{dataset[0]} · {dataset[1]} · {location} · {result['intent']}{masked}"
-            judge_bank.event(db,cid,'bank lookup',result['intent']+' · '+result.get('source','authorized dataset record'))
+            if result.get('topics') and result.get('source'):
+                result['source']=result['source'].rsplit(' · ',1)[0]+' · '+' + '.join(result['topics'])
+            for topic in result.get('topics',[result['intent']]):
+                judge_bank.event(db,cid,'bank lookup',topic+' · '+result.get('source','authorized dataset record'))
     if action in ('turn','approve','decline','retry','end'):
         if action=="turn":
             decision=policy.decision(result,judge_bank.mode())

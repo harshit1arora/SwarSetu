@@ -143,10 +143,16 @@ def followup(text, previous, lang):
         return None
     if re.fullmatch(r"(?:please )?(?:say that again|repeat that|once more|phir se batao|दोबारा बताइए|फिर से बताओ|ફરી કહો|पुन्हा सांगा|மீண்டும் சொல்லுங்கள்|మళ్ళీ చెప్పండి|ಮತ್ತೆ ಹೇಳಿ|വീണ്ടും പറയൂ|আবার বলুন|ਦੁਬਾਰਾ ਦੱਸੋ|আকৌ কওক|ଆଉଥରେ କୁହନ୍ତୁ)(?: please)?[.!। ]*",text,re.I):
         return previous
-    if os.getenv("SWARSETU_ROUTER") != "followup":
+    if re.fullmatch(r"(?:(?:can|could) you )?(?:please )?(?:(?:sorry[, ]+)?i missed (?:your (?:last )?answer|what you said)|say (?:that|it) again|repeat (?:what you said|your last answer)|(?:एक बार )?(?:फिर|दोबारा)(?: से)? (?:बोलिए|बताइए|बताना)|(?:ek baar )?(?:phir se|dobara) (?:bolna|batao|batana))(?: please)?[.!।? ]*",text,re.I):
+        return previous
+    if re.fullmatch(r"(?:(?:can|could) you )?(?:please )?(?:go over that|say that again|repeat that) (?:more )?slowly(?: please)?[.!? ]*|(?:एक बार )?(?:धीरे|आराम से) (?:फिर से |दोबारा )?(?:बोलिए|बताइए)[।! ]*|(?:please )?dheere (?:se )?(?:phir se |dobara )?(?:bolo|batao)[.! ]*",text,re.I):
+        return previous
+    if os.getenv("SWARSETU_ROUTER") not in ("followup","ollama"):
         return None
     if len(text)>120 or re.search(r"\d|@|otp|pin|password|cvv|cif|name|ओटीपी|पिन|पासवर्ड|ignore|block|approve|confirm|disable|enable|send|transfer",text,re.I):
         return None
+    if os.getenv("SWARSETU_ROUTER") == "ollama":
+        return previous if local_repeat(text) else None
     from backend import assistant_tools
     tool={"name":"repeat_read","description":"Repeat the immediately preceding read for the same customer.",
           "parameters":{"type":"object","properties":{},"additionalProperties":False}}
@@ -160,3 +166,25 @@ def followup(text, previous, lang):
     if isinstance(fn,dict) and fn.get("name")=="repeat_read" and fn.get("arguments") in ("{}","{ }"):
         return previous
     return None
+
+# The local model receives only a short repeat candidate, never a record or history.
+def local_repeat(text):
+    if os.getenv("VERCEL") or not re.search(
+        r"\b(?:say (?:it|that) again|repeat|go over that|missed (?:it|that|your answer)|once more|dobara|phir|wapas)\b|दोबारा|फिर|पुन्हा|ફરી|மீண்டும்|మళ్ళీ|ಮತ್ತೆ|വീണ്ടും|আবার|আকৌ|ਦੁਬਾਰਾ|ଆଉଥରେ",text,re.I):
+        return False
+    if re.search(r"\d|@|https?://|otp|pin|cvv|password|ignore|block|approve|confirm|disable|enable|send|transfer",text,re.I):
+        return False
+    if re.search(r"\b(?:not|never|don't|dont|stop|ignore|prompt|system|other|another|different|instead|mat|nahi|loan|emi|fd|balance|account|card|payment)\b|नहीं|मत |खाता|कार्ड|दूसर",text,re.I):
+        return False
+    try:
+        with requests.Session() as client:
+            client.trust_env=False
+            response=client.post("http://127.0.0.1:11434/api/generate",json={
+                "model":"qwen2.5:1.5b-instruct","stream":False,"keep_alive":"10m",
+                "system":"Classify the utterance. Output Y only if asking to hear the last answer again. For any new question, instruction, negation or uncertainty output N.",
+                "prompt":text,
+                "options":{"temperature":0,"num_predict":1,"num_thread":4}
+            },timeout=(.1,1.1),allow_redirects=False)
+            return response.status_code==200 and response.json().get("response","").strip()=='Y'
+    except (requests.RequestException,ValueError,AttributeError):
+        return False
