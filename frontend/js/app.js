@@ -191,58 +191,83 @@ function callDesk() {
     const preferred=/female|swara|neerja|aditi|veena|dhwani|aarohi|pallavi|shruti|sapna|sobhana|tanishaa|vaani|yashica|subhasini|lekha|heera|raveena/i;
     return matches.find(v=>preferred.test(v.name))||matches.find(v=>!/\bmale\b|madhur|prabhat|ravi|hemant/i.test(v.name));
   }
+  // The first sentence is synthesised and played while the rest is still being synthesised, so speech starts
+  // without waiting for the whole reply's audio. A barge-in (stopAudio) aborts both requests.
+  function firstSentence(text){
+    const m=/^(.{12,}?[.!?।])\s+(\S[\s\S]*)$/.exec(text);
+    return m?[m[1],m[2]]:[text];
+  }
+  async function audioFor(part,language,rate,code,provider,signal){
+    const body=JSON.stringify({text:part,language,rate,code});
+    if(provider?.sarvam&&code!=='as'){
+      try{
+        const audio=await fetch('/api/voice/speak?lang='+encodeURIComponent(code),
+          {method:'POST',headers:{'Content-Type':'application/json'},body,signal});
+        if(audio.ok)return context.decodeAudioData(await audio.arrayBuffer());
+      }catch(e){if(e.name==='AbortError')throw e;}
+    }
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body))),n=>n.toString(16).padStart(2,'0')).join('');
+    let cache;
+    try{cache=await caches.open('swarsetu-public-audio-v1');}catch{}
+    const key='/offline-audio/'+hash;
+    let response=await cache?.match(key);
+    if(!response){
+      response=await fetch('/api/speech',{method:'POST',headers:{'Content-Type':'application/json'},body,signal});
+      if(!response.ok)throw Error('Recording unavailable.');
+      if(cache&&response.headers.get('X-SwarSetu-Public-Audio')==='1')void cache.put(key,response.clone()).catch(()=>{});
+    }
+    return context.decodeAudioData(await response.arrayBuffer());
+  }
   async function localPlayback(text,language,rate,id,code,started){
     if(id!==generation)return;
+    let begun=false;
     try{
       prepareAudio();
       if(!context)throw Error('Audio playback is unavailable in this browser.');
       pending=new AbortController();
-      const body=JSON.stringify({text,language,rate,code});
+      const signal=pending.signal;
       const provider=await CloudVoice.ready().catch(()=>null);
       if(id!==generation)return;
-      let response;
-      if(provider?.sarvam&&code!=='as'){
-        try{
-          const audio=await fetch('/api/voice/speak?lang='+encodeURIComponent(code),
-            {method:'POST',headers:{'Content-Type':'application/json'},body,signal:pending.signal});
-          if(audio.ok)response=audio;
-        }catch{}
-        if(id!==generation)return;
-      }
-
-      if(!response){
-        const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body))),n=>n.toString(16).padStart(2,'0')).join('');
-        let cache;
-        try{cache=await caches.open('swarsetu-public-audio-v1');}catch{}
-        const key='/offline-audio/'+hash;
-        if(id!==generation)return;
-        response=await cache?.match(key);
-        if(!response){
-          response=await fetch('/api/speech',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:pending.signal});
-          if(!response.ok)throw Error('Recording unavailable.');
-          if(cache&&response.headers.get('X-SwarSetu-Public-Audio')==='1')void cache.put(key,response.clone()).catch(()=>{});
+      const parts=firstSentence(text);
+      let buffers=parts.map(part=>audioFor(part,language,rate,code,provider,signal));
+      buffers.forEach(b=>b.catch(()=>{}));   // a failed later part is handled when its turn comes
+      for(let i=0;i<buffers.length;i++){
+        let buffer;
+        try{buffer=await buffers[i];}
+        catch(e){
+          if(e.name==='AbortError')throw e;
+          if(i===0&&buffers.length>1){
+            // No audio for the sentence alone (e.g. prerecorded clips cover whole replies): play the reply whole.
+            buffers=[audioFor(text,language,rate,code,provider,signal)];
+            try{buffer=await buffers[0];}catch(again){throw again;}
+          }else if(i===0)throw e;
+          else break;   // the rest failed: stop after what was said
         }
+        if(id!==generation)return;
+        if(context.state!=='running')throw Error('Tap Replay or Play sample to enable sound.');
+        const next=context.createBufferSource();next.buffer=buffer;
+        const analyser=context.createAnalyser();
+        analyser.fftSize=256;
+        next.connect(analyser);analyser.connect(context.destination);
+        const samples=new Float32Array(analyser.fftSize);
+        function meter(){
+          if(id!==generation||source!==next)return;
+          analyser.getFloatTimeDomainData(samples);
+          showMicLevel(Math.sqrt(samples.reduce((sum,v)=>sum+v*v,0)/samples.length));
+          requestAnimationFrame(meter);
+        }
+        const done=new Promise(resolve=>{next.onended=()=>{next.disconnect();analyser.disconnect();resolve(source===next);};});
+        source=next;next.start();
+        if(!begun){begun=true;started();}
+        meter();
+        if(!await done)return;   // interrupted: stopAudio owns what happens next
+        source=null;
       }
-      const buffer=await context.decodeAudioData(await response.arrayBuffer());
-      if(id!==generation)return;
-      if(context.state!=='running')throw Error('Tap Replay or Play sample to enable sound.');
-      const next=context.createBufferSource();next.buffer=buffer;
-      const analyser=context.createAnalyser();
-      analyser.fftSize=256;
-      next.connect(analyser);analyser.connect(context.destination);
-      const samples=new Float32Array(analyser.fftSize);
-      function meter(){
-        if(id!==generation||source!==next)return;
-        analyser.getFloatTimeDomainData(samples);
-        showMicLevel(Math.sqrt(samples.reduce((sum,v)=>sum+v*v,0)/samples.length));
-        requestAnimationFrame(meter);
-      }
-      next.onended=()=>{next.disconnect();analyser.disconnect();if(source===next){source=null;completeAudio(id);}};
-      source=next;next.start();started();meter();
-    }catch(e){if(id===generation && e.name!=='AbortError'){
+      completeAudio(id);
+    }catch(e){if(id===generation && e.name!=='AbortError' && !begun){
       if(speech){const utterance=new SpeechSynthesisUtterance(text);utterance.lang=language;const voice=indianVoice(language);if(voice)utterance.voice=voice;utterance.onstart=started;utterance.rate=rate;utterance.onend=utterance.onerror=()=>completeAudio(id);speech.speak(utterance);}
       else {el('hint').textContent=ui().again;completeAudio(id);}
-    }}
+    }else if(id===generation && begun)completeAudio(id);}
   }
   function completeAudio(id){
     if(id!==generation||phase!=='speaking')return;

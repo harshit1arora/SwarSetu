@@ -151,6 +151,29 @@ Run **python -m unittest tests.test_voice_providers** for mocked provider and ph
 
 Brief coverage is mapped bullet by bullet to code and tests in [judge/COVERAGE.md](judge/COVERAGE.md). Measure turn latency with `python tools/latency_bench.py` (before/after figures are in the [held-out benchmark](judge/heldout-benchmark.md)). Replay the three sample-recording scripts as text with `python tools/recording_scripts.py` ([results](judge/RECORDINGS.md)).
 
+## Latency
+
+**Live site, per text turn** (https://swarsetu-nine.vercel.app, 16 December 2026). Measured from a desktop browser
+in India, signed in as sample customer 1, 8 fresh calls per turn type, network included.
+
+| Turn | p50 | p95 |
+|---|---|---|
+| Balance | 711 ms | 733 ms |
+| Knowledge-base answer | 593 ms | 694 ms |
+| Card change read-back | 653 ms | 684 ms |
+| Loan EMI | 702 ms | 746 ms |
+
+All are under the 1.5 s target for the turn itself. Speech recognition and synthesis come on top. **This was the deployed
+build (2229c0f), before this branch cut Postgres round trips per turn from 20–34 statements to 4–5**
+(`tests/test_pg_roundtrips.py`), so the branch should be faster. Measure it after deploying with
+`python tools/latency_bench.py --url https://swarsetu-nine.vercel.app`.
+
+**Speech starts early.** The desk synthesises and plays the first sentence of a reply while the rest is still being
+synthesised (`tests/first-sentence.cjs`: playback began 1.5 s before the rest of the audio arrived).
+
+**Locally** (`python tools/latency_bench.py`, server time per turn): about 2 ms p50 on SQLite and 4–5 ms p50 on a
+local Postgres.
+
 ## Journeys × languages
 
 Every banking journey, typed exactly as a caller would say it, in four languages on the practice fixture
