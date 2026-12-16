@@ -6,6 +6,56 @@
 
 SwarSetu answers banking questions, handles follow-ups and simulates card services. Demo banking records are synthetic. No demo action affects an AU Bank account.
 
+## At a glance
+
+**Problem.** A bank's inbound callers want quick answers about their own accounts, cards, loans and deposits, in the
+language they speak (often switching mid-sentence), without waiting for an agent. The agent must also never leak data,
+never act without explicit confirmation, and hand over to a person with full context when it cannot help.
+
+**What SwarSetu does.** It is a voice (and typed) agent for AU Small Finance Bank's UC3 brief. It works in English,
+Hindi, Hinglish and Marathi, auto-detects the caller's language, and understands corrections ("ATM, no wait, online
+payments"). It answers balances, transactions, EMI, FD and credit-card questions from the customer's own records, and
+product questions from an approved knowledge base. Card changes are read back, confirmed, then approved in a wallet
+with the MPIN. It escalates to the right team with a case reference and a summary.
+
+**Live:** https://swarsetu-nine.vercel.app (choose *Try a sample customer*; synthetic data, no SMS).
+**Demo video:** _link to be added_ · **Demo script:** [judge/DEMO-SCRIPT.md](judge/DEMO-SCRIPT.md)
+
+**Run it in 3 commands** (Python 3.12 or 3.13; the second command downloads the language model once):
+
+~~~powershell
+python -m pip install -r requirements.txt
+python setup_model.py
+python -m flask --app app run --host 127.0.0.1 --port 8805
+~~~
+
+Then open http://127.0.0.1:8805/account. For banking journeys with synthetic customers locally, use the fixture desk
+in [Run locally](#run-locally).
+
+**Results** (branch `fix-live-audit`, 16 December 2026; details in [judge/](judge/))
+
+| Check | Result |
+|---|---|
+| Held-out benchmark (40 independent + 20 team-written questions, en/hi/Hinglish/mr) | 60/60 |
+| Every banking journey × 4 languages ([table](#journeys--languages)) | 129/129 |
+| Every journey for all 100 stand-in customers, on the original and 3 reformatted workbooks | all checks pass on each (769 on the original) |
+| Sample-recording scripts replayed as text (Rec1, Rec2, Rec3) | 21/21 |
+| Speech: Rec2_Eng takes through Groq Whisper | 100% / 98% words, 7/7 intents (clean / noisy) |
+| Prompt injection in 4 languages (refused and logged) | 16/16 |
+| Live turn time (deployed build, browser in India) | p50 593–711 ms, p95 ≤ 746 ms |
+| Postgres round trips per turn | 4–5 (was 20–34 statements) |
+| Unit and integration tests | {UNIT_TESTS} |
+
+**Honest limitations**
+
+- No human-voice recording exists. Rec1 (Hindi) and Rec3 (Hinglish) were never provided, so Hindi, Hinglish and Marathi
+  speech recognition is untested with real voices. The synthetic eSpeak voices are too robotic to measure it.
+- Barge-in is tested in simulation, not acoustically with a microphone.
+- The live latency figures are from the deployed build, which predates this branch's database round-trip cut.
+- Authentication is simulated (sample login, MPIN wallet); there is no real bank core.
+- Encryption at rest and in transit is the hosting providers' (Neon, Vercel); the app adds no column-level encryption.
+- The LLM fallback (Groq) is optional and rarely needed: the rules answer every benchmark turn.
+
 ## Customer enrollment on the live demo
 
 Use [Sign up](https://swarsetu-nine.vercel.app/account?mode=signup) with a mobile number in the private synthetic Customer_Master workbook. Enter the debit card ending or CIF ID and choose a 4–6 digit MPIN. Complete the MSG91 SMS check on your phone. Subsequent logins support MPIN, SMS or a linked Google account. To connect Google, select Continue with Google and finish the one-time SMS check. The first SMS login for an existing unverified account also requires the current MPIN.

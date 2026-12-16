@@ -101,7 +101,7 @@ class CallJourneys(RegistrationBase):
         self.msg91.assert_not_called()
 
     def test_02_unknown_number_refused(self):
-        for phone, card in (("+919811122233", "4101"), (ALICE, "4102x"), (ALICE, "4201")):
+        for phone, card in (("+919000000098", "4101"), (ALICE, "4102x"), (ALICE, "4201")):
             result = self.post("/api/mobile/register/start", phone=phone, card=card)
             self.assertEqual(result.status_code, 400)
             self.assertEqual(result.json["error"], "Details do not match our records.")
@@ -110,7 +110,7 @@ class CallJourneys(RegistrationBase):
         self.customer()
         client = self.app.test_client()
         self.assertEqual(self.post("/api/mobile/mpin/login", client, phone=ALICE, mpin="000001").status_code, 400)
-        self.assertEqual(self.post("/api/mobile/mpin/login", client, phone="+919811122233", mpin=MPIN).status_code, 400)
+        self.assertEqual(self.post("/api/mobile/mpin/login", client, phone="+919000000098", mpin=MPIN).status_code, 400)
         ok = self.post("/api/mobile/mpin/login", client, phone=ALICE, mpin=MPIN)
         self.assertEqual(ok.status_code, 200, ok.json)
         self.assertEqual(ok.json["name"], "alice")
