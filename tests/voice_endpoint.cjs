@@ -36,8 +36,9 @@ const short=new Capture({processorOptions:{speculate:true}});
 feed(short,320,.1);feed(short,160);
 assert(short.events.some(x=>x.snapshot));
 short.port.onmessage({data:{short:1}});
-assert.equal(feed(short,200),false);
-assert.equal(short.events.at(-1).quietMs,328);
+assert(feed(short,384)); // still listening at 544 ms
+assert.equal(feed(short,8),false);
+assert.equal(short.events.at(-1).quietMs,552);
 console.log("Short confirmation endpoint ms",short.events.at(-1).quietMs);
 const correction=new Capture({processorOptions:{speculate:true}});
 feed(correction,320,.1);feed(correction,200);

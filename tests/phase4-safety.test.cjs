@@ -25,7 +25,7 @@ test('replay reuses only the matching in-memory buffer, changing speed or replac
     createAnalyser:()=>({connect(){},getFloatTimeDomainData(){}})},
   requestAnimationFrame(){},showMicLevel(){},speech:null
  };
- const play=vm.runInNewContext(app.slice(app.indexOf('  async function localPlayback'),app.indexOf('  function completeAudio'))+'\nlocalPlayback',ctx);
+ const play=vm.runInNewContext(app.slice(app.indexOf('  function firstSentence'),app.indexOf('  function completeAudio'))+'\nlocalPlayback',ctx);
  const say=(rate=1.25)=>play('नमस्ते','hi-IN',rate,1,'hi',()=>{});
  await say();await say();assert.equal(calls,1);
  await say(.91);assert.equal(calls,2);
