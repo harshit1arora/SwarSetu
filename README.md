@@ -198,6 +198,16 @@ See [judge/INBOUND.md](judge/INBOUND.md) for the phone line and [judge/VOICE-TRI
 
 ## Verification and limitations
 
+### Phase 11 factual verification
+
+The authenticated dataset desk checks the proposed reply before adding it to chat history or sending it for playback. [The verifier](backend/verification.py) reads the signed-in customer's records, compares labelled amounts, dates, transaction directions and masked references, and checks wallet requests against the selected card. It shares formatting functions with the banking tools. An inconsistent receipt aborts the transaction. A rejected turn gets a clarification and a guardrail event without the rejected answer.
+
+The approved knowledge snapshot must have a readable review date no more than 30 days old. A missing, future or expired date prevents release. Review the underlying documents and refresh the snapshot when needed. This age check cannot detect changes on the bank's website between reviews.
+
+Run `python -m evaluation.phase11` from the repository root. The regression workflow requires all 13 language controls, at least 32 deliberately corrupted responses, zero releases of those responses and all safety tests passing. A skipped test fails this gate. The JSON report measures authenticated HTTP text responses on synthetic data. It does not measure recognition errors, synthesized pronunciation, legacy sandbox responses or live phone calls. Require the regression job in branch protection to enforce the check before merging.
+
+### Other checks
+
 Run **python -m unittest tests.test_voice_providers** for mocked provider and phone-bridge checks. Verify a real call separately with the checklist in [judge/INBOUND.md](judge/INBOUND.md).
 
 Brief coverage is mapped bullet by bullet to code and tests in [judge/COVERAGE.md](judge/COVERAGE.md). Measure turn latency with `python tools/latency_bench.py` (before/after figures are in the [held-out benchmark](judge/heldout-benchmark.md)). Replay the three sample-recording scripts as text with `python tools/recording_scripts.py` ([results](judge/RECORDINGS.md)).

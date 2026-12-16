@@ -111,7 +111,12 @@ def route(db,cid,owner,lang,t,account,previous,operation,context,pack):
     spoken=judge_bank.confirmation(operation,last,lang)
     if spoken:
         return answer(spoken,"confirm")
+    return answer(review_prompt(lang,ui,operation,last),"confirm")
+
+
+def review_prompt(lang,ui,operation,last):
+    a,b=CHOICES[lang]
     prompt={"en":"Send this request to your wallet for approval? Say yes or no.",
             "hi":"क्या अनुरोध मंज़ूरी के लिए वॉलेट में भेजूँ? हाँ या नहीं कहिए।",
             "mix":"Wallet mein approval ke liye bhejun? Haan ya na boliye."}.get(lang,ui["review"]+"?")
-    return answer("•••• "+last+" · "+(a if operation.startswith("temporary") else b)+" · "+prompt,"confirm")
+    return "•••• "+last+" · "+(a if operation.startswith("temporary") else b)+" · "+prompt

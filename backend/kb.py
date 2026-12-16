@@ -361,7 +361,10 @@ def lookup(text, lang='en'):
         if hit:
             answer, ids, url = hit
             return dict(intent='rates', text=answer, facts=ids, source='AU Bank · Rates at a Glance · ' + ', '.join(ids) + read, url=url)
-    ids = _topic_facts(text, lang)
+    if re.search(r"home loan|housing loan|होम लोन", text) and re.search(r"\d\s*%|percent|प्रतिशत", text):
+        ids = ['HL-08']
+    else:
+        ids = _topic_facts(text, lang)
     if not ids: return None
     spoken = pack(lang).get('spoken', {})
     cited = [f for i in ids for f in COMPOSITE.get(i, [i])]

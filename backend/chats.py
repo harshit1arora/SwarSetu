@@ -1,5 +1,5 @@
 """Account-owned, append-only chat transcripts for the local sandbox."""
-from backend import relay, meaning, conversation, slots, customers, judge_bank, step_up, policy, language, caller_scope, on_behalf, turnstate
+from backend import verification, relay, meaning, conversation, slots, customers, judge_bank, step_up, policy, language, caller_scope, on_behalf, turnstate
 import re
 import time
 import hashlib
@@ -173,6 +173,7 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             registration.verify_in(db,owner,data.get("mpin"))
             policy.log(db,cid,"mpin","Protected","MPIN verified")
     start=time.perf_counter()
+    original=None
     specific=False  # a targeted question such as "which account?" is not an unresolved need
     judge=judge_bank.mode() in judge_bank.DATA_MODES
     if action=='turn':
@@ -191,7 +192,8 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             return dict(intent='interim',text='')
 
         confidence=data.get('confidence')
-        if confidence is not None and (type(confidence) not in (int,float) or not 0.55<=confidence<=1):
+        threshold=.75 if judge and re.search(r"\d|block|disable|enable|approve|confirm|ब्लॉक|बंद|मंजूर",text,re.I) else .55
+        if confidence is not None and (type(confidence) not in (int,float) or not threshold<=confidence<=1):
             db.execute("DELETE FROM bank_context WHERE chat=? AND topic='confirm'",(cid,))
             judge_bank.event(db,cid,'clarify','low speech confidence')
             db.execute("UPDATE calls SET misses=misses+1 WHERE id=?",(cid,))
@@ -213,6 +215,7 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         db.execute("UPDATE calls SET lang=? WHERE id=? AND lang<>?",(lang,cid,lang))
         data=dict(data,lang=lang)
         normalized=conversation.normalize(text)
+        heard=text
         secret=SECRET.search(normalized)
         if secret or text=="[sensitive utterance withheld]":
             data=dict(data,text='[sensitive utterance withheld]')
@@ -251,14 +254,21 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         elif (policy.denied(normalized) or slots.OTHER.search(normalized)) and not (judge and judge_bank.injection(normalized)):
             text_out=languages[lang]["tools"]["denied"] if policy.denied(normalized) else caller_scope.refusal(lang,languages)
             result=dict(intent="denied",text=text_out)
+        elif judge and verification.injection(text) and not judge_bank.injection(text):
+            judge_bank.event(db,cid,"refused","prompt injection: rules")
+            result=dict(intent="denied",text=languages[lang]["tools"]["denied"])
         elif slots.unsupported(normalized):
-            result=dict(intent="clarify",text=languages[lang]["agentHelp"])
+            reason=verification.UNCERTAIN.get(lang) if slots.BALANCE_TERM.search(normalized) else None
+            result=dict(intent="clarify",text=reason or languages[lang]["agentHelp"])
         elif judge and lang==live[0] and (replay:=repeat_answer(db,cid,owner,text)):
             result=replay
         elif judge:
             result=judge_bank.more_items(db,cid,text)  # "yes"/"more" after a list read in part
             if result is None:
                 heard=judge_bank.take_offer(db,cid,text)
+                if slots.BALANCE_TERM.search(heard.casefold()) and not meaning.dispute(heard.casefold()):
+                    # Monetary assertions must never bind to a matching card suffix.
+                    heard=re.sub(r"(?:₹|rs\.?|inr)\s*[\d,]+(?:\.\d+)?|\b\d+(?:\.\d+)?\s*(?:rupees?|रुपये|lakh|crore)\b", " ", heard, flags=re.I)
                 result=judge_bank.handle(db,cid,owner,lang,heard,languages)
             misses=db.execute("SELECT misses FROM calls WHERE id=?",(cid,)).fetchone()[0]
             specific=result.pop('specific',False)
@@ -271,11 +281,13 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             elif result.get('intent') not in ('unavailable','clarify'):
                 misses=0
                 db.execute("UPDATE calls SET misses=0 WHERE id=?",(cid,))
+            original=(result.get('intent'),result.get('text',''))
             result=judge_bank.follow_up(db,cid,result,lang,0 if specific else misses)
         else:result=run(db,action,data)
         if judge and result.get("intent") in ("denied","fraud_warning","language") and not result.get("end"):
             db.execute("DELETE FROM bank_offer WHERE chat=?",(cid,))
             if result.get("intent")!="language":
+                original=(result.get('intent'),result.get('text',''))
                 result=judge_bank.follow_up(db,cid,result,lang,0)
         if judge and result.get("_guard"):
             # Invalidate spoken consent, leaving independent wallet checks intact.
@@ -337,11 +349,29 @@ def dispatch(db,action,data,owner,run,languages,login=None):
                 result['source'] = f"{dataset[0]} · {dataset[1]} · {location} · {result['intent']}{masked}"
             if result.get('topics') and result.get('source'):
                 result['source']=result['source'].rsplit(' · ',1)[0]+' · '+' + '.join(result['topics'])
-            for topic in result.get('topics',[result['intent']]):
-                judge_bank.event(db,cid,'bank lookup',topic+' · '+result.get('source','authorized dataset record'))
+    if judge and action=="approve" and result.get("receipt"):
+        if not verification.receipt_ok(db,cid,owner,data,result):
+            raise ValueError("Change could not be verified")
+    if judge and action=="turn":
+        issue=verification.verify(db,cid,owner,lang,heard,result,original,languages)
+        result.pop("_continuation",None)
+        result.pop("_fields",None)
+        if issue:
+            judge_bank.event(db,cid,"guardrail","verification: "+issue)
+            db.execute("DELETE FROM bank_offer WHERE chat=?",(cid,))
+            db.execute("DELETE FROM bank_context WHERE chat=?",(cid,))
+            db.execute("UPDATE calls SET state='cancelled' WHERE id=? AND state='pending'",(cid,))
+            result=dict(intent="clarify",text=languages[lang]["agentHelp"],verification="withheld")
+        elif result.get("intent") in verification.READ|verification.KB|{"approval","confirm","more","knowledge"}:
+            result["verification"]="checked"
+            if result["intent"] in verification.READ and not result.get("replayed"):
+                for topic in result.get("topics",[result["intent"]]):
+                    judge_bank.event(db,cid,'bank lookup',topic+' · '+result.get('source','authorized dataset record'))
     if action in ('turn','approve','decline','retry','end'):
         if action=="turn":
             decision=policy.decision(result,judge_bank.mode())
+            if result.get("verification")=="withheld":
+                decision=("clarify","Guardrail","Factual verification failed","Answer withheld")
             if result.get("proposal"):
                 change=result["proposal"]
                 decision=(*decision[:3],change["operation"]+" · •••• "+change["last4"]+" · no change yet")
