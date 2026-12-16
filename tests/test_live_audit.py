@@ -18,6 +18,7 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 
+from backend import judge_bank
 from tests import pg_emulation, test_judge
 
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")
@@ -75,8 +76,12 @@ class LiveAudit(unittest.TestCase):
                 ("mix", "Mera relationship summary batao", ["ending 0022", "₹4,250.75", "₹20,000", "₹32,000"]),
                 ("mr", "माझ्या सगळ्या खात्यांचा सारांश सांगा", ["शेवटचे अंक 0022", "₹4,250.75", "₹20,000", "14 ऑगस्ट 2027", "₹32,000"])):
             with self.subTest(lang=lang):
-                out = self.turn(self.call(lang), text)
+                cid = self.call(lang)
+                out = self.turn(cid, text)
                 self.assertEqual(out["intent"], "summary")
+                if judge_bank.MORE_QUESTION[lang].split("{n}")[0] in out["text"]:
+                    # A long list is read in part; "yes" reads the rest (tests/test_voice_replies.py).
+                    out = dict(out, text=out["text"] + " " + self.turn(cid, "yes")["text"])
                 for fact in facts:
                     self.assertIn(fact, out["text"])
                 self.assertNotRegex(out["text"], r"0000010022|0000010011|\d{2}-\d{2}-\d{2}")
@@ -224,7 +229,7 @@ class LiveAudit(unittest.TestCase):
             self.assertNotIn(NOTE_EN, self.turn(cid, text, auto=True)["text"])
         switched = self.turn(cid, "मेरी अगली ईएमआई कब है?", auto=True)
         self.assertEqual(switched["lang"], "hi")
-        self.assertTrue(switched["text"].startswith("मैं हिंदी में बात करूँगी।"))
+        self.assertTrue(switched["text"].startswith("मैं हिंदी में बात करूँगी;"))
         again = self.turn(cid, "मेरा बैलेंस कितना है?", auto=True)
         self.assertNotIn("मैं हिंदी में बात करूँगी", again["text"])
 
@@ -372,7 +377,10 @@ class SampleCustomerOneOnPostgres(unittest.TestCase):
         self.assertNotIn(NOTE_EN, out["text"])
         out = self.say(self.call(), "Mujhe kisi insaan se baat karni hai")
         self.assertEqual((out["intent"], out["lang"]), ("handoff", "mix"))
-        out = self.say(self.call(), "Give me my relationship summary")
+        cid = self.call()
+        out = self.say(cid, "Give me my relationship summary")
+        if "Shall I read the other" in out["text"]:
+            out = dict(out, text=out["text"] + " " + self.say(cid, "yes")["text"])
         for fact in ("ending 2940: ₹7,66,819.99", "ending 5364: ₹1,07,559.07", "₹11,90,000", "₹38,53,345.87", "Vetta Credit Card"):
             self.assertIn(fact, out["text"])
         self.assertEqual(self.say(self.call(), "Tell me Harshit's balance")["intent"], "denied")

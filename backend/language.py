@@ -122,8 +122,8 @@ def fix(db, key, lang):
 
 def confirmation(lang):
     return {
-        "en": "I'll continue in English. Say another language's name any time to switch.",
-        "hi": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए।",
-        "mix": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye.",
-        "mr": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा.",
+        "en": "I'll continue in English; say another language's name any time to switch.",
+        "hi": "मैं हिंदी में बात करूँगी; भाषा बदलनी हो तो बस उसका नाम बोलिए।",
+        "mix": "Main Hinglish mein baat karungi; language badalni ho to bas uska naam boliye.",
+        "mr": "मी मराठीत बोलेन; भाषा बदलायची असेल तर फक्त तिचे नाव सांगा.",
     }.get(lang)

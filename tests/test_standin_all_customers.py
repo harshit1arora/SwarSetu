@@ -93,6 +93,8 @@ class StandinAllCustomers(unittest.TestCase):
                 nonlocal checked
                 checked += 1
                 text = self.ask(call, question).get("text", "")
+                if "Shall I read the other" in text:  # a long list is read in part; "yes" reads the rest
+                    text += " " + self.ask(call, "yes").get("text", "")
                 missing = [f for f in facts if f not in text] + [f for f in absent if f in text]
                 if missing:
                     problems.append(f"{row['CIF_ID']} · {question!r} · missing {missing} · got {text[:160]!r}")

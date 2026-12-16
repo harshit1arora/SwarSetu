@@ -98,7 +98,8 @@ class CreditCardKnowledge(unittest.TestCase):
                                ("hi", "मैं सीनियर सिटीजन हूँ, मेरे लिए कौन सी एफडी अच्छी है?")):
             answer = kb.route(question, lang)
             self.assertEqual(answer["intent"], "recommendation", question)
-            self.assertTrue(answer["text"].endswith(kb.PROFILE_NOTE[lang]), question)
+            # The caveat closes the reply (joined into its last sentence, so it may start lower-case).
+            self.assertTrue(answer["text"].lower().endswith(kb.PROFILE_NOTE[lang].lower()), question)
 
 
 class LandingPage(unittest.TestCase):

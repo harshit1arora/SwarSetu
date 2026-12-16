@@ -43,10 +43,10 @@
  "band": {"month": "months", "day": "day", "range": "{a} se {b}", "lt": "{b} se kam"},
  "rates": {
   "fd_one": "{tenure} ki {who}FD par {rate} saalana interest milta hai{payout}. Yeh rates {eff} se laagu hain, ₹3 crore se kam deposit ke liye.",
-  "fd_top": "AU ki general FD rates 30 months 1 day se 36 months ke liye {g} tak hain, aur senior citizens ko isi tenure par {s} tak milta hai. Yeh ₹3 crore se kam deposit ke liye {eff} se laagu hain. Tenure bataiye, main exact rate bataungi.",
+  "fd_top": "AU ki general FD rates 30 months 1 day se 36 months ke liye {g} tak hain, aur senior citizens ko isi tenure par {s} tak milta hai. Yeh ₹3 crore se kam deposit ke liye {eff} se laagu hain. Kis tenure ka exact rate bataun?",
   "rd_one": "{tenure} ki {who}RD par {rate} saalana interest milta hai, {eff} se laagu.",
   "rd_top": "RD rates 31 se 36 months ke liye {g} tak hain, senior citizens ke liye {s}, {eff} se laagu. Exact rate ke liye tenure bataiye.",
-  "sa": "Savings account par interest har mahine milta hai aur balance par depend karta hai: ₹3 lakh se kam par 2.50%, ₹3 lakh se 2.75%, ₹5 lakh se 3.50% aur ₹10 lakh se 6.50%, slab-wise. Sabse ooncha 7% sirf ₹100 crore se upar ke balance par hai. Rates {eff} se laagu hain.",
+  "sa": "Savings account par interest har mahine milta hai aur balance par depend karta hai: ₹3 lakh se kam par 2.50%, ₹3 lakh se 2.75%, ₹5 lakh se 3.50% aur ₹10 lakh se 6.50%, slab-wise. Sabse ooncha 7% sirf ₹100 crore se upar ke balance par hai, aur rates {eff} se laagu hain.",
   "no_band": "FD 7 din se 10 saal tak ki hoti hai. Please is range mein tenure bataiye.",
   "senior": "senior citizen ",
   "payout": " monthly payout ke saath"

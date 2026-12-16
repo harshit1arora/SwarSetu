@@ -4,6 +4,7 @@ Replies are read aloud, so they use what a person would say: ₹1,07,559.07 (Ind
 "18 January 2027" rather than 2027-01-18, and sentences rather than field labels. Hindi replies use
 Devanagari month names; Hinglish replies stay in Roman script.
 """
+import re
 from datetime import date
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
@@ -86,3 +87,23 @@ def fd_estimate(principal, annual_rate, years=1):
     quarters = 4 * years
     factor = (Decimal(1) + r / Decimal(400)) ** quarters
     return (p * factor).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+LANGUAGE_NOTE = re.compile(r"^(?:I'll continue in English;|मैं हिंदी में बात करूँगी;|Main Hinglish mein baat karungi;|मी मराठीत बोलेन;)"
+                           r"[^.।]*[.।]\s*")
+SENTENCE_END = re.compile(r"(?<=[.!?।])\s+")
+
+
+def reply_shape(text):
+    """(sentences before the follow-up question, has a follow-up question) for a spoken reply.
+
+    The rule for voice replies is at most two short sentences, then one short follow-up question. Counted that way:
+    the one-time language note ("I'll continue in English; ...") is not part of the answer; the follow-up question
+    includes a short instruction after it ("...? Say yes to continue."); and one- or two-word courtesies
+    ("Thank you.", "Goodbye.") are not sentences.
+    """
+    text = LANGUAGE_NOTE.sub("", (text or "").strip())
+    sentences = [s.strip() for s in SENTENCE_END.split(text) if s.strip()]
+    asked = [i for i, s in enumerate(sentences) if s.endswith("?")]
+    body = sentences[:asked[-1]] if asked else sentences
+    return [s for s in body if len(s.split()) > 2], bool(asked)

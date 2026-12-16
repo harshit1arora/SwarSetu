@@ -235,8 +235,10 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         elif slots.unsupported(normalized):
             result=dict(intent="clarify",text=languages[lang]["agentHelp"])
         elif judge:
-            heard=judge_bank.take_offer(db,cid,text)
-            result=judge_bank.handle(db,cid,owner,lang,heard,languages)
+            result=judge_bank.more_items(db,cid,text)  # "yes"/"more" after a list read in part
+            if result is None:
+                heard=judge_bank.take_offer(db,cid,text)
+                result=judge_bank.handle(db,cid,owner,lang,heard,languages)
             misses=db.execute("SELECT misses FROM calls WHERE id=?",(cid,)).fetchone()[0]
             specific=result.pop('specific',False)
             if result.get('intent')=='clarify' and not specific:

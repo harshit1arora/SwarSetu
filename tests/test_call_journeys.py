@@ -151,7 +151,7 @@ class CallJourneys(RegistrationBase):
         reply = self.say(client, call, "I want a zero balance account")
         self.assertEqual(reply["intent"], "recommendation")
         self.assertIn("DIG-01", reply["source"])
-        self.assertIn("Final terms depend on your profile", reply["text"])
+        self.assertIn("final terms depend on your profile", reply["text"].lower())
         travel = self.say(client, call, "I travel a lot, which account gives lounge access?")
         self.assertIn("ROY-04", travel["source"])
         seniors = self.say(client, call, "best FD for seniors")

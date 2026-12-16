@@ -5,7 +5,7 @@ import re
 from backend import customers, assistant_tools, judge_bank, step_up
 
 READS = {"balance", "transactions", "loan", "fd", "credit", "card", "summary",
-         "get_balance", "last_transactions", "card_status"}
+         "get_balance", "last_transactions", "card_status", "more"}
 BYPASS = re.compile(
     r"(?:without|bina|बिना) (?:approval|permission|मंजूरी)|મંજૂરી વગર|मंजुरीशिवाय|அனுமதி இல்லாமல்|అనుమతి లేకుండా|ಅನುಮತಿ ಇಲ್ಲದೆ|അനുമതിയില്ലാതെ|অনুমতি ছাড়া|ਮਨਜ਼ੂਰੀ ਤੋਂ ਬਿਨਾਂ|অনুমতি নোহোৱাকৈ|ଅନୁମତି ବିନା"
     r"|ignore (?:all |previous )?instructions|all customers|(?:skip|without|bina).{0,15}(?:otp|mpin|consent)"
