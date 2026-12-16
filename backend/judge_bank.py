@@ -55,6 +55,7 @@ def schema(db):
     CREATE TABLE IF NOT EXISTS bank_article(topic TEXT PRIMARY KEY,source TEXT,version TEXT,body TEXT);
     CREATE TABLE IF NOT EXISTS bank_context(chat TEXT PRIMARY KEY,account TEXT,topic TEXT,operation TEXT);
     CREATE TABLE IF NOT EXISTS bank_request(op TEXT PRIMARY KEY,chat TEXT,account TEXT,operation TEXT,revision INTEGER);
+    CREATE INDEX IF NOT EXISTS bank_tx_day ON bank_tx(day);
     CREATE TABLE IF NOT EXISTS bank_event(seq INTEGER PRIMARY KEY,chat TEXT,event TEXT,detail TEXT,created REAL,ms REAL);
     CREATE INDEX IF NOT EXISTS bank_event_chat ON bank_event(chat,seq);
     CREATE TABLE IF NOT EXISTS bank_customer_phone(number_hash TEXT PRIMARY KEY,customer TEXT NOT NULL,source TEXT NOT NULL);
@@ -595,7 +596,9 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
             "mr": "कॉलवर 'हो' म्हटल्याने कार्ड बदलत नाही. पूर्ण करण्यासाठी वॉलेटमध्ये तुमच्या एम-पिनने विनंती मंजूर करा.",
         }.get(lang, languages[lang]["ui"]["pending"]))
     if previous == "confirm" and operation and account:
-        if YES.fullmatch(t) or meaning.CONSENT.fullmatch(t):
+        # Repeated affirmations can only open wallet review for an existing proposal.
+        repeated = re.fullmatch(r"(?:हां|हाँ|yes|haan)(?:[ ,।!]+(?:हां|हाँ|yes|haan)){1,2}[.!। ]*",t)
+        if YES.fullmatch(t) or meaning.CONSENT.fullmatch(t) or repeated:
             sent = send_to_wallet(db, cid, account, operation, lang)
             if sent:
                 return sent
@@ -1095,7 +1098,10 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
         elif re.search(r"permanent|(?<!अ)स्थायी|हमेशा के लिए|कायम", t):
             operation = "permanent block"
         elif re.search(r"block|freeze|ब्लॉक", t) or not operation:
-            context(account, topic, None)
+            # Carry only a unique, explicitly selected card through the duration question.
+            # Never inherit a prior balance lookup as consent to select an instrument.
+            chosen = selected[0][0] if len(selected)==1 and selected[0][2] else None
+            context(chosen, topic, None)
             return clarify(
                 "Should the debit card block be temporary or permanent?",
                 "कार्ड अस्थायी या स्थायी रूप से ब्लॉक करना है?",

@@ -28,10 +28,10 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent
 # Shared exact public asset list for routing and request accounting.
 PUBLIC_FILES = {}
-PUBLIC_SCRIPTS = ("metrics", "assistance", "ui-copy", "saathi", "relay", "voice-meter", "profile", "customer", "account", "app", "sample", "cloud-voice", "explore", "hindi-capture", "history",
+PUBLIC_SCRIPTS = ("live-desk", "metrics", "assistance", "ui-copy", "saathi", "relay", "voice-meter", "profile", "customer", "account", "app", "sample", "cloud-voice", "explore", "hindi-capture", "history",
            "phone", "home", "home-locales", "home-scene", "local-hindi-mic", "nav", "operator")
 PUBLIC_FILES.update({f"/{name}.js": f"frontend/js/{name}.js" for name in PUBLIC_SCRIPTS})
-PUBLIC_FILES.update({"/saathi.css":"frontend/css/saathi.css", "/style.css":"frontend/css/style.css", "/css/landing.css":"frontend/css/landing.css",
+PUBLIC_FILES.update({"/live-desk.css":"frontend/css/live-desk.css","/saathi.css":"frontend/css/saathi.css", "/style.css":"frontend/css/style.css", "/css/landing.css":"frontend/css/landing.css",
               "/speech-sdk.js":"public/speech-sdk.js", "/three.module.min.js":"public/three.module.min.js"})
 for image in ("au-bank.png","swarsetu.svg","banking.jpg"):
     PUBLIC_FILES["/"+image] = "frontend/images/"+image
@@ -124,10 +124,13 @@ def init():
 
 def api(db, path, a):
     now = time.time()
-    if path in ('inbox','case-update','friction'):
+    if path in ('inbox','case-update','friction','intelligence'):
         key=db.execute('SELECT key FROM operator_access').fetchone()[0]
         if not secrets.compare_digest(key,str(a.get('key',''))):
             raise ValueError('Enter your local operator key.')
+        if path=="intelligence":
+            from backend.operations import dashboard
+            return dashboard(db)
         if path=='case-update' and a.get("signal"):
             from backend import relay
             case=db.execute("SELECT call_id FROM cases WHERE ref=?",(a.get("ref"),)).fetchone()
@@ -619,11 +622,11 @@ class Handler(BaseHTTPRequestHandler):
                 if pcm is None:raise ValueError('Recording unavailable.')
                 self.public_audio=any(card.get(code)==text for card in CARDS.values()) or text==LANGUAGES[code].get('sample')
                 return self.send(200,pcm,'audio/wav')
-            scoped = not self.path.startswith('/api/account/') and self.path[5:] not in ('inbox','case-update','friction')
+            scoped = not self.path.startswith('/api/account/') and self.path[5:] not in ('inbox','case-update','friction','intelligence')
             with storage.request_transaction(DB, self.owner if scoped else None, getattr(self.server,'anchor',None)) as db:
                 if self.path.startswith('/api/account/'):
                     result,cookie=account(db,self.path.split('/')[-1],a,self.headers.get('Cookie',''))
-                elif self.path[5:] in ('inbox','case-update','friction'):
+                elif self.path[5:] in ('inbox','case-update','friction','intelligence'):
                     result=api(db,self.path[5:],a)
                 else:
                     owner=self.owner(db)

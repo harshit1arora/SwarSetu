@@ -31,7 +31,9 @@ class HindiCapture extends AudioWorkletProcessor{
       this.blocks.forEach((b,i)=>snapshot.set(b,i*frame.length));
       this.port.postMessage({snapshot,sequence:this.candidate},[snapshot.buffer]);
     }
-    const threshold=sampleRate*(this.unfinished?2.1:this.short?0.55:this.fast?0.76:1.5);
+    // Keep more room for a trailing syllable in noise or after a resumed phrase.
+    const clean=this.floor<.009&&this.attempts===1;
+    const threshold=sampleRate*(this.unfinished?2.1:this.short?0.55:this.fast?(clean?0.65:0.84):1.5);
     if(this.total>=sampleRate*this.limit||(this.heard&&this.quiet>threshold)){
       const complete=this.heard&&this.quiet>threshold;
       const pcm=new Int16Array(complete?this.blocks.reduce((s,b)=>s+b.length,0):0);

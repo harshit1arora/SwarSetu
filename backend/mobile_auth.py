@@ -114,7 +114,7 @@ def widget_verify(phone, proof):
 def install(app):
     @app.before_request
     def budget():
-        if server.customers.enabled() and request.path.startswith(("/api/mobile/login/","/phone/","/api/mobile/register","/api/mobile/send","/api/mobile/verify","/api/mobile/signin")):
+        if server.customers.enabled() and not (request.path.startswith("/phone/") and os.getenv("SWARSETU_INBOUND")=="1") and request.path.startswith(("/api/mobile/login/","/phone/","/api/mobile/register","/api/mobile/send","/api/mobile/verify","/api/mobile/signin")):
             return jsonify(error="Use your registered mobile and MPIN."),403
         # These exact public static handlers never authenticate or call banking tools.
         if request.method == "GET" and (request.path in server.PUBLIC_FILES or request.path == "/languages.js"):

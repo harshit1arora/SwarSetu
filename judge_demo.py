@@ -179,7 +179,8 @@ def main():
         if args.command == "operator-key":
             print(db.execute("SELECT key FROM operator_access").fetchone()[0])
     if args.command == "serve":
-        from app import app
+        from app import app,sqlite_anchor
+        sqlite_anchor(local_desk=True)
 
         app.run(host="127.0.0.1", port=args.port)
 

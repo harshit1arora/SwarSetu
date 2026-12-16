@@ -1,0 +1,24 @@
+.ss-panels,.ss-report{min-width:0;max-width:100%;margin:12px 0;overflow-wrap:anywhere}
+.ss-panels:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:10px}
+.ss-tile{position:relative;isolation:isolate;overflow:hidden;border-radius:22px;padding:clamp(16px,2.3vw,25px);color:#fff8ec;background:radial-gradient(ellipse at 100% 0,#226659,transparent 72%),#102e2c;border:1px solid #48746a;line-height:1.5;text-align:left;min-width:0}
+.ss-tile:before{content:"";position:absolute;z-index:-1;right:-65px;bottom:-105px;width:190px;height:190px;border:1px solid #e6ffce29;border-radius:50%;box-shadow:0 0 0 14px #ffffff06,0 0 0 28px #ffffff05,0 0 0 44px #ffffff04}
+.ss-tile[data-kind="fd"],.ss-tile[data-kind="pending"],.ss-tile[data-kind="confirm"]{background:radial-gradient(ellipse at 100% 0,#965128,transparent 75%),#39251f;border-color:#8c5e42}
+.ss-tile header,.ss-options{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between;position:static;background:none;color:inherit;width:auto;box-shadow:none;padding:0;border:0;margin:0}
+.ss-tile header small{font-size:.82em;color:#b4f7d4;letter-spacing:0;text-transform:none}
+.ss-tile .ss-value{font-size:clamp(1.35em,2.1vw,2em);font-weight:650;margin:10px 0;color:#ffca92;font-variant-numeric:tabular-nums}
+.ss-tile .ss-info,.ss-tile details,.ss-tile summary{color:inherit;margin-top:8px;font-size:1em;background:none;padding:0;border:0}
+.ss-tile progress{width:100%;height:13px;accent-color:#ffae65;margin:12px 0 2px}
+.ss-tile summary,.ss-report>summary{cursor:pointer;padding-block:10px;min-height:44px}
+.ss-report>summary{font-weight:700}
+.ss-options{justify-content:flex-start;margin-top:12px}
+.ss-options button,.ss-report button{background:#ffc38a;color:#291605;border:1px solid transparent;min-height:46px;font-weight:650;padding:10px 16px;border-radius:16px}
+.ss-options button:hover,.ss-report button:hover{background:#ffe1bb;color:#241000}
+:is(.workspace,#history-log,.ss-report) :focus-visible{outline:3px solid #ef872c;outline-offset:3px;box-shadow:0 0 0 3px #182d2b}
+@media(forced-colors:active){.ss-tile{border:2px solid CanvasText}}
+@media(max-width:600px){.ss-panels:not([hidden]){grid-template-columns:1fr}.ss-tile{border-radius:17px}}
+
+body.workspace .ss-tile header small,.ss-report .ss-tile header small{color:#e1ffec!important;background:#071e1f70;border-radius:99px;padding:4px 10px;letter-spacing:0}
+body.workspace .ss-tile header strong,.ss-report .ss-tile header strong{color:#fffaf1!important}
+body.workspace .ss-tile .ss-options button{background:#ffd2a8!important;color:#332013!important}
+body.workspace .ss-tile .ss-options button:disabled{opacity:.58}
+body.workspace .ss-tile details>div{color:#fffaf1}

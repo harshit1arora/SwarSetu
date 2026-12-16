@@ -38,6 +38,7 @@ async function load(action='inbox',values={}){
   if(!res.ok)throw Error(data.error);
   get('unlock').hidden=true; get('queue').hidden=false;
   get('message').textContent=data.cases.length?'':'No cases yet.';
+  void intelligence();
   const next=JSON.stringify([data.cases,data.interactions,data.friction]);
   if(next===signature)return;
   signature=next;
@@ -138,4 +139,60 @@ get('unlock').onsubmit=async e=>{
   try{await load();get('key').value='';clearInterval(timer);timer=setInterval(()=>load().catch(e=>get('message').textContent=e.message),3000);}
   catch(err){get('message').textContent=err.message;}
 };
-get('lock').onclick=()=>{hangup?.();key='';signature='';clearInterval(timer);get('cases').replaceChildren();get('queue').hidden=true;get('unlock').hidden=false;get('message').textContent='';};
+get('lock').onclick=()=>{reportPanel.replaceChildren();lastRequest=0;hangup?.();key='';signature='';clearInterval(timer);get('cases').replaceChildren();get('queue').hidden=true;get('unlock').hidden=false;get('message').textContent='';};
+
+// Operator only. Redraw on the report clock, independently of the inbox signature.
+const reportPanel=document.createElement('section');
+reportPanel.style.cssText='padding:clamp(14px,3vw,30px);border:1px solid #ce995655;border-radius:24px;margin:18px 0;background:linear-gradient(130deg,#e88c2914,transparent);overflow-wrap:anywhere';
+get('queue').prepend(reportPanel);
+let lastRequest=0;
+async function intelligence(){
+  if(!key||Date.now()-lastRequest<10000||document.hidden)return;
+  lastRequest=Date.now();
+  const credential=key;
+  try{
+    const res=await fetch('/api/intelligence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})});
+    if(!res.ok)throw Error();
+    const r=await res.json();
+    if(!key||key!==credential)return;
+    const make=(type,text,parent=reportPanel)=>{
+      const element=document.createElement(type);element.textContent=text;parent.append(element);return element;
+    };
+    reportPanel.replaceChildren();
+    make('small','OPERATIONS   /   '+new Date(r.updated*1000).toLocaleTimeString());
+    make('h2','SwarSetu Intelligence');
+    make('p','Last seven days · latest 1,000 calls and 50,000 events · active within 15 minutes');
+    const grid=make('div','');
+    grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin:18px 0';
+    for(const [label,value,unit=''] of [
+      ['Active calls',r.active],['Calls',r.calls],['Autonomous completion',r.autonomousPct,'%'],
+      ['Verified answers',r.verifiedPct,'%'],['Withheld answers',r.withheld],['Fraud alerts',r.fraud],
+      ['Reviewed intents',r.reviewed],['Intent match',r.intentAccuracy,'%'],['Rate per call',r.rateINR,' INR'],['Escalations',r.escalated],['Failed actions',r.failedActions],['Avg. duration',r.averageSeconds,'s'],
+      ['Voice samples',r.audioSamples],['First audio · median',r.firstMedianMs,' ms'],['First audio · P95',r.firstP95Ms,' ms'],
+      ['Full reply · P95',r.completeP95Ms,' ms'],['Interruptions',r.interruptedPct,'%'],
+      ['Estimated cost',r.estimatedINR,' INR'],['Per completion',r.perResolutionINR,' INR']
+    ]){
+      const tile=make('div','',grid);
+      tile.style.cssText='display:grid;align-content:space-between;gap:12px;padding:16px;border-radius:14px;border:1px solid #b59f8844;background:#fff1';
+      make('small',label,tile);
+      make('strong',value==null?'—':value+unit,tile).style.fontSize='1.6rem';
+    }
+    make('small','Completion is a proxy for ended calls with a verified answer or approval and no handoff or cancellation. Verification covers checked and withheld replies. Interruptions include deliberate barge-ins. Dashes mean insufficient data.');
+    for(const [title,lines] of [
+      ['Language performance',Object.entries(r.languages).map(([lang,d])=>lang+' · '+d.calls+' calls · '+(d.verified||0)+' verified · '+(d.withheld||0)+' withheld')],
+      ['Daily calls · UTC',Object.entries(r.days).sort().map(([day,count])=>day+' · '+count)],
+      ['Escalations',Object.entries(r.reasons).map(([why,n])=>why+' · '+n)],
+      ['Speech provider · reporting worker',Object.entries(r.providers).map(([p,d])=>p+' · '+d.success+' successful · '+d.failures+' failures'+(d.paused?' · paused':''))],
+      ['Live decision timeline',r.timeline.map(([at,lang,i])=>new Date(at*1000).toLocaleTimeString()+' · '+lang+' · '+i)]
+    ]){
+      const box=make('details','');box.style.margin='12px 0';make('summary',title,box);
+      for(const text of lines.length?lines:['No observations'])make('p',text,box);
+    }
+    const button=make('button','Download report ↓');button.type='button';
+    button.onclick=()=>{
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));
+      link.download='swarsetu-'+r.updated+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+    };
+  }catch{if(key===credential)reportPanel.textContent='Report unavailable. Retrying automatically.';}
+}

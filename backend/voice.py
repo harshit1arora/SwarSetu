@@ -46,7 +46,9 @@ def speech_post(url,**kwargs):
     client=requests.Session()
     client.mount("https://api.sarvam.ai/",_speech_pool)
     try:
-        return client.post(url,allow_redirects=False,**kwargs)
+        from backend.operations import protect
+        return protect("recognition" if "speech-to-text" in url else "synthesis",
+                       lambda:client.post(url,allow_redirects=False,**kwargs))
     finally:
         client.adapters.pop("https://api.sarvam.ai/")
         client.close()

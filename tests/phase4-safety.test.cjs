@@ -61,7 +61,7 @@ test('corrections wait and interruptions preserve the microphone',()=>{
  for(const q of ['My credit card, actually…','Mera card, sorry','मेरी ईएमआई और'])
   assert.equal(mic.endpoint(q,.95),'unfinished',q);
  const app=src('app'), start=app.indexOf('  function interrupt()'),events=[];
- const ctx={closing:false,call:'local',phase:'speaking',
+ const ctx={delivery:v=>events.push(v),closing:false,call:'local',phase:'speaking',
   interruptMonitor:{handoff:()=>events.push('handoff')},
   stopAudio:()=>{assert.equal(ctx.interruptMonitor,null);events.push('stop')},
   scheduleListening:delay=>events.push(delay)};
@@ -69,13 +69,13 @@ test('corrections wait and interruptions preserve the microphone',()=>{
  interrupt();
  ctx.closing=true;
  interrupt();
- assert.deepEqual(events,['handoff','stop',0]);
+ assert.deepEqual(events,[true,'handoff','stop',0]);
 });
 test('Chrome fallback respects explicit ASR quota, pause and speech timing',async()=>{
  const app=src('app'), start=app.indexOf('  async function listen(test)');
  const listen=app.slice(start,app.indexOf("  el('end').onclick=",start));
  const nodes={},turns=[];
- const ctx={micEpoch:0,call:'local',recognition:null,phase:'ready',busy:false,el:id=>nodes[id]??={},
+ const ctx={select:{value:'hi'},saving:{checked:false},micEpoch:0,call:'local',recognition:null,phase:'ready',busy:false,el:id=>nodes[id]??={},
   setPhase(){},CloudVoice:{ready:async()=>({sarvam:true,sarvamAsr:false})},LocalHindiMic:mic,
   Recognition:class{start(){}},locale:()=> 'hi-IN',current:()=> 'hi',performance:{now:()=>123},
   scheduleListening(){},turn:(...args)=>turns.push(args),clearTimeout,setTimeout,cloudPauseUntil:0};
@@ -88,4 +88,17 @@ test('Chrome fallback respects explicit ASR quota, pause and speech timing',asyn
  r.onresult({resultIndex:0,results:[{isFinal:true,0:{transcript:'मेरी नेक्स्ट एमी कब है',confidence:.95}}]});
  r.onend();
  assert.deepEqual(turns,[['मेरी नेक्स्ट एमी कब है',.95,123]]);
+});
+
+test('regional recognition keeps native and Latin speech and rejects unrelated scripts',()=>{
+ for(const [lang,value] of Object.entries({hi:'कितने पैसे',mr:'माझे खाते',gu:'મારું ખાતું',ml:'എന്റെ പണം',as:'মোৰ টকা',bn:'আমার টাকা',te:'నా ఖాతా',ta:'என் பணம்',kn:'ನನ್ನ ಹಣ',pa:'ਮੇਰੇ ਪੈਸੇ',or:'ମୋ ଖାତା',mix:'मेरी next EMI',en:'my balance'})){
+   assert.equal(mic.transcript(value,lang),value.normalize('NFC'));
+   assert.equal(mic.transcript('  EMI  1234 ',lang),'EMI 1234');
+   if(lang!=='en')assert.equal(mic.transcript('もれかんと',lang),'');
+ }
+ assert.equal(mic.transcript('ഹലോ, ഹലോ, ഹലോ, ഹലോ, ഹലോ, ഹലോ','ml'),'');
+ assert.equal(mic.transcript('હહહહહહહહ','gu'),'');
+ assert.equal(mic.transcript('हां हां','hi'),'हां हां');
+ assert.equal(mic.transcript('میرے کھاتے', 'hi'),'');
+ assert.equal(mic.transcript('εν்து வாளின்','ml'),'');
 });

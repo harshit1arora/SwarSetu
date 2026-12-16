@@ -70,6 +70,6 @@ def normalize(text, lang):
         return text+" loan next" if not re.search(r"paid|amount|चुक|रकम|missed",text) else text+" loan"
     if re.search(r"pay.*card bill|card bill.*due",text):
         return text+" credit card"
-    if (funds in text or re.search(r"బ్యాలెన్స్|ব্যালেন্স|ବାଲାନ୍ସ|ಬ್ಯಾಲೆನ್ಸ್|બેલેન્સ|બૅલેન્સ|বেলেঞ্চ|বেলেন্স|শিলক|शिल्लक|இருப்பை|ਬੈਲੇਂਸ|how much (?:cash|money)|kitn[ae] pais|कितन.*पैस",text)) and not re.search(r"loan|transaction|payment|transfer|send|withdraw|credit|fixed deposit|\bfd\b|debit card",text):
+    if (funds in text or re.search(r"કેટલા પૈસા|ખાતામાં કેટલ|બેલેંસ|ബാലന്‍സ്|എത്ര പണ|किती पैस|शिल्‍लक|কিমান ধন|বেলান্স|எவ்வளவு பண|ఎంత డబ్బు|ಎಷ್ಟು ಹಣ|ਕਿੰਨੇ ਪੈਸੇ|कितना पैसा|बॅलन्स|बैलेंस|బ్యాలెన్స్|ব্যালেন্স|ବାଲାନ୍ସ|ಬ್ಯಾಲೆನ್ಸ್|બેલેન્સ|બૅલેન્સ|বেলেঞ্চ|বেলেন্স|শিলক|शिल्लक|இருப்பை|ਬੈਲੇਂਸ|how much (?:cash|money)|kitn[ae] pais|कितन.*पैस",text)) and not re.search(r"loan|transaction|payment|transfer|send|withdraw|credit|fixed deposit|\bfd\b|debit card",text):
         return text+" balance"
     return text

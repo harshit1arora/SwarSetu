@@ -24,6 +24,20 @@ const LocalHindiMic=(()=>{
        /^(?:no|नहीं|nahi)?[, ]*(?:थैंक यू|thank you|धन्यवाद|शुक्रिया|thanks|shukriya|dhanyavaad)(?: सो मच| so much)?[.।!]*$/iu.test(q))return 'fast';
     return read.test(q)&&question.test(q)&&!sensitive.test(q)&&complete.test(q)?'fast':null;
   }
+  // Accept Latin transliteration and code mixing. Do not reinterpret unrelated
+  // scripts or replace the recogniser's choice with a different banking action.
+  const scripts={hi:/\p{Script=Devanagari}/u,mix:/\p{Script=Devanagari}/u,mr:/\p{Script=Devanagari}/u,
+    gu:/\p{Script=Gujarati}/u,ml:/\p{Script=Malayalam}/u,as:/\p{Script=Bengali}/u,bn:/\p{Script=Bengali}/u,
+    ta:/\p{Script=Tamil}/u,te:/\p{Script=Telugu}/u,kn:/\p{Script=Kannada}/u,pa:/\p{Script=Gurmukhi}/u,or:/\p{Script=Oriya}/u};
+  function transcript(text,lang){
+    const clean=String(text??'').normalize('NFC').replace(/[\u200b\ufeff]/g,'').replace(/\s+/gu,' ').trim();
+    // Discard decoder loops, but keep repeated confirmations and account digits.
+    if(/([\p{L}\p{M}]{1,12})\1{5,}/u.test(clean)||/(?:^|\s)([\p{L}\p{M}]+)(?:[,\s]+\1){5,}(?:$|[,\s])/iu.test(clean))return '';
+    if(!scripts[lang])return clean;
+    const letters=clean.match(/\p{L}/gu)||[];
+    if(letters.some(c=>!scripts[lang].test(c)&&!/\p{Script=Latin}/u.test(c)))return '';
+    return clean;
+  }
   function finalDelay(text,confidence,normal){
     // Native engines have already waited for silence before a final segment.
     const kind=endpoint(text,confidence);
@@ -35,7 +49,7 @@ const LocalHindiMic=(()=>{
     warm?.context.close().catch(()=>{});
     warm=null;
   }
-  function listen(final,failed,end,groqLanguage,onLevel,draft,sarvam=false,groqBackup=false){
+  function listen(final,failed,end,groqLanguage,onLevel,draft,sarvam=false,groqBackup=false,light=false){
     const controller=new AbortController();
     let stream,context,node,stopped=false,previewBusy=false,finalizing=false;
     const url=sarvam?'/api/voice/recognize?lang='+encodeURIComponent(groqLanguage):groqLanguage?'/api/groq-asr?lang='+encodeURIComponent(groqLanguage):'/api/local-hindi-asr';
@@ -78,7 +92,7 @@ const LocalHindiMic=(()=>{
           await context.resume();
           if(stopped)return;
         }
-        node=new AudioWorkletNode(context,'hindi-capture',{processorOptions:{limit:groqLanguage?30:12,speculate:!!groqLanguage,preview:!!(groqLanguage&&draft)}});
+        node=new AudioWorkletNode(context,'hindi-capture',{processorOptions:{limit:groqLanguage?30:12,speculate:!!groqLanguage&&!light,preview:!!(groqLanguage&&draft&&!light&&!sarvam)}});
         const mic=context.createMediaStreamSource(stream);
         mic.connect(node);node.connect(context.destination);
         node.port.onmessage=async({data})=>{
@@ -113,6 +127,11 @@ const LocalHindiMic=(()=>{
           try{
             if(!data.pcm.length){failed('no-speech');return;}
             const endedAt=performance.now()-data.quietMs;
+            // Retain a quarter second of endpoint padding. Silence was already timed locally.
+            if(light&&data.quietMs>250){
+              const trim=Math.floor((data.quietMs-250)*context.sampleRate/1000);
+              if(trim<data.pcm.length)data.pcm=data.pcm.slice(0,-trim);
+            }
             const draftResult=await candidate?.result;
             if(stopped)return;
             let r=draftResult;
@@ -172,5 +191,5 @@ const LocalHindiMic=(()=>{
     }
     start();return {abort,handoff};
   }
-  return {listen,monitor,discard,finalDelay,endpoint};
+  return {listen,monitor,discard,finalDelay,endpoint,transcript};
 })();

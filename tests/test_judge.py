@@ -97,6 +97,11 @@ class JudgeJourney(unittest.TestCase):
             self.assertEqual(self.api("turn",call=cid,text=command)["lang"],code)
             risk=self.api("turn",call=cid,text="someone asked me to share my OTP")
             self.assertTrue(risk["text"].startswith(fields[1]))
+            if risk.get("reauth"):
+                # A repeated fraud report revokes this session. Reauthenticate the fixture.
+                with closing(storage.connect(server.DB)) as db,db:
+                    storage.begin_write(db)
+                    self.cookie=server.issue_session(db,"sandbox-tester","")[1].split(";")[0]
             self.assertEqual(self.api("status",call=cid)["state"], "idle")
         self.api("turn",call=cid,text="Hindi mein bolo")
         result=self.api("end",call=cid,trace=True)

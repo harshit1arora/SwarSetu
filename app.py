@@ -17,6 +17,9 @@ app.config["MAX_CONTENT_LENGTH"] = 8000
 if not os.getenv("VERCEL"):
     load_dotenv(ROOT / ".env.voice.local",override=False)
 init()
+if os.getenv("SWARSETU_INBOUND")=="1":
+    from backend import inbound
+    inbound.install(app)
 voice.install(app)
 mobile_auth.install(app)
 registration.install(app)
@@ -29,14 +32,16 @@ hindi_asr.install(app)
 _ANCHORS = {}
 
 
-def sqlite_anchor():
+def sqlite_anchor(local_desk=False):
     """Under `flask run` on local SQLite, keep one connection open to the database, as server.py's HTTP server does.
 
     Without it every request closes the last connection to the WAL database, which makes SQLite checkpoint and fsync
     on each turn (about half of a local turn's time). Requests are already serialised for SQLite (storage._writer).
     Not used on Vercel, with DATABASE_URL (Postgres) or outside `flask run` (tests keep their own temporary databases).
     """
-    if os.getenv("DATABASE_URL") or os.getenv("VERCEL") or os.getenv("FLASK_RUN_FROM_CLI") != "true":
+    if os.getenv("DATABASE_URL") or os.getenv("VERCEL"):
+        return None
+    if not local_desk and os.getenv("FLASK_RUN_FROM_CLI") != "true" and str(server.DB) not in _ANCHORS:
         return None
     import sqlite3
     path = str(server.DB)

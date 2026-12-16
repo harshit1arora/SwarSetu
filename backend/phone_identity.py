@@ -8,6 +8,19 @@ from backend import mobile_auth
 import server
 from backend import storage
 
+def customer_owner(db,phone,pin=None):
+    from backend import customers, step_up
+    cif,_,_=customers.lookup(db,phone)
+    row=db.execute("SELECT owner FROM bank_pair WHERE customer=?",(cif,)).fetchone()
+    if not row:raise ValueError()
+    step_up.check_number(db,row[0],phone)
+    if pin is not None and not customers.check_pin(db,row[0],pin):raise ValueError()
+    return row[0]
+
+def verify_owner(db,phone,pin):
+    if server.customers.enabled():return customer_owner(db,phone,pin)
+    return mobile_auth.verify_pin(db,phone,pin)
+
 def handle(action,sid,root,origin,add,say):
     def gather(next_action,prompt,lang="en",**opts):
         menu=add(root,"Gather",action=origin+"/phone/"+next_action,method="POST",timeout="15",**opts)
@@ -25,7 +38,8 @@ def handle(action,sid,root,origin,add,say):
         if not lang:raise ValueError()
         with closing(storage.connect(server.DB)) as db,db:
             storage.begin_write(db)
-            if not db.execute("SELECT 1 FROM mobile_users WHERE phone=?",(phone,)).fetchone():raise ValueError()
+            if server.customers.enabled():customer_owner(db,phone)
+            elif not db.execute("SELECT 1 FROM mobile_users WHERE phone=?",(phone,)).fetchone():raise ValueError()
             inserted=db.execute("INSERT INTO phone_auth VALUES(?,?,?,?,?) ON CONFLICT(sid) DO NOTHING",(sid,phone,lang,"otp",time.time()+300)).rowcount
         if inserted:mobile_auth.verify(phone)
         gather("otp","Enter the six-digit SMS code." if lang=="en" else "एस एम एस का छह अंकों वाला कोड डालें।",lang,input="dtmf",numDigits="6")
@@ -38,13 +52,13 @@ def handle(action,sid,root,origin,add,say):
         mobile_auth.verify(phone,digits)
         with closing(storage.connect(server.DB)) as db,db:
             if not db.execute("UPDATE phone_auth SET phase='mpin' WHERE sid=? AND phase='otp'",(sid,)).rowcount:raise ValueError()
-        gather("mpin","Enter your six-digit MPIN." if lang=="en" else "अपना छह अंकों वाला एम पिन डालें।",lang,input="dtmf",numDigits="6")
+        gather("mpin","Enter your MPIN, then press hash." if lang=="en" else "अपना एम पिन डालें और हैश दबाएँ।",lang,input="dtmf",numDigits="6")
         return
     if not mobile_auth.limit("mpin:"+phone,5,600):raise ValueError()
     with closing(storage.connect(server.DB)) as db,db:
         storage.begin_write(db)
-        owner=mobile_auth.verify_pin(db,phone,digits)
+        owner=verify_owner(db,phone,digits)
         if not db.execute("DELETE FROM phone_auth WHERE sid=? AND phase='mpin' AND expires>?",(sid,time.time())).rowcount:raise ValueError()
-        chat=chats.dispatch(db,"start",{"lang":lang},owner,server.api,server.LANGUAGES)
+        chat=chats.dispatch(db,"start",{"lang":lang,"ivr":True},owner,server.api,server.LANGUAGES)
         db.execute("INSERT INTO phone_pairs(chat,sid,expires) VALUES(?,?,?)",(chat["call"],sid,time.time()+600))
     add(root,"Redirect",origin+"/phone/pair",method="POST")
