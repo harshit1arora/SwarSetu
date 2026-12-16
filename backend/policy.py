@@ -58,7 +58,9 @@ def decision(result, mode):
         return intent,"Protected","Awaiting explicit confirmation","No card change"
     if intent == "approval":
         return intent, "Protected", "Wallet review required", result.get("operation") or "Card request"
-    if intent in ("denied", "clarify", "unavailable", "not_in_kb", "refused"):
+    if intent == "refused":
+        return intent, "Guardrail", "Request refused", ""
+    if intent in ("denied", "clarify", "unavailable", "not_in_kb"):
         return intent, "Guardrail", "No action", ""
     if intent in READS:
         return intent, "Private read", "Account lookup", evidence or (

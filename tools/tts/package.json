@@ -1,0 +1,8 @@
+{
+  "name": "swarsetu-synthetic-tts",
+  "private": true,
+  "description": "eSpeak NG (WASM) for synthetic test audio only: npm install --prefix tools/tts",
+  "dependencies": {
+    "espeak-ng": "1.0.2"
+  }
+}

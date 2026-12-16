@@ -229,7 +229,7 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             if judge:
                 db.execute("""INSERT INTO bank_offer VALUES(?,?,?) ON CONFLICT(chat) DO UPDATE
                     SET kind=excluded.kind,replay=excluded.replay""",(cid,"transfer",on_behalf.REPLAY))
-        elif policy.denied(normalized) or slots.OTHER.search(normalized):
+        elif (policy.denied(normalized) or slots.OTHER.search(normalized)) and not (judge and judge_bank.injection(normalized)):
             text_out=languages[lang]["tools"]["denied"] if policy.denied(normalized) else caller_scope.refusal(lang,languages)
             result=dict(intent="denied",text=text_out)
         elif slots.unsupported(normalized):

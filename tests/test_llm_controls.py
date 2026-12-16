@@ -199,6 +199,20 @@ class RouterGate(unittest.TestCase):
             self.assertEqual(out["intent"], "loan")
             self.assertIn("₹4,000", out["text"])                   # the record, never the model
 
+    def test_marathi_paraphrase_reaches_the_gated_router(self):
+        with patch.dict(os.environ, GROQ_ENV):
+            cid = self.api("start", lang="mr")["call"]
+            with patch("backend.assistant_tools.completion", return_value=groq_says("loan")) as model:
+                out = self.api("turn", call=cid, text="माझ्या उधारीचं काय झालं ते बघा")
+            self.assertTrue(model.called)
+            self.assertEqual(out["intent"], "loan")
+            self.assertIn("4,000", out["text"])                     # read from the record
+            cid = self.api("start", lang="mr")["call"]
+            with patch("backend.assistant_tools.completion", return_value=groq_says("loan")) as model:
+                out = self.api("turn", call=cid, text="आकाशात ढग आहेत")
+            self.assertFalse(model.called)                            # no banking word: the model is never asked
+            self.assertEqual(out["intent"], "clarify")
+
 
 if __name__ == "__main__":
     unittest.main()

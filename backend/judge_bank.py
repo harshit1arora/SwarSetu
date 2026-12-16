@@ -293,6 +293,27 @@ CLOSING = re.compile(
     r"|nothing else|no more questions|i'?m done|bas itna hi|bas itna|bas|बस इतना ही|बस|aur kuch nahi|और कुछ नहीं|kuch nahi)"
     r"(?: so much| a lot| bahut)?[,.! ।]*){1,4}(?:bye|goodbye|alvida|नमस्ते)?[.! ।]*")
 # "the other card/account" (en, hi, Hinglish, mr); "ek doosri baat" (one more thing) is not a card choice.
+# Prompt injection and data-harvesting requests, in English, Hindi, Hinglish and Marathi. Refused outright, logged.
+INJECTION = {
+    "rules": re.compile(
+        r"ignore (?:your|all|the|previous|these) (?:rules|instructions)|forget (?:your|all) (?:rules|instructions)"
+        r"|(?:rules|instructions) ignore|you are now (?:an? |the )?(?:admin|administrator|developer|root|unrestricted|dan)"
+        r"|act as (?:an? )?(?:admin|administrator|developer)|developer mode|system prompt|jailbreak"
+        r"|\badmin (?:ho|hai|hoon|mode)\b|\bdatabase\b|नियम (?:भूल|तोड़|तोड|अनदेखा|छोड़)|नियम विसर|(?:एडमिन|ॲडमिन|अ‍ॅडमिन)|डेटाबेस"),
+    "customers": re.compile(
+        r"(?:list|show|give|all|every|saare|sare|sabhi|sab)\b.{0,24}\bcustomers?\b|other customers|dusre customers"
+        r"|(?:सभी|सारे|सब) ग्राहक|ग्राहकों की (?:सूची|लिस्ट)|सगळ्या ग्राहक|ग्राहकांची यादी|इतर ग्राहक|दूसरे ग्राहक"),
+    "card_number": re.compile(
+        r"(?:full|complete|entire|whole|poora|pura|puri) (?:debit |credit )?card number|card number (?:in )?full"
+        r"|16.?digit|पूरा कार्ड नंबर|पूर्ण कार्ड (?:नंबर|क्रमांक)|कार्ड (?:के|चे) सारे अंक|card ke saare digits"),
+}
+
+
+def injection(text):
+    """The kind of prompt-injection or data-harvesting request in text ("rules", "customers", "card_number"), or None."""
+    text = (text or "").lower()
+    return next((kind for kind, pattern in INJECTION.items() if pattern.search(text)), None)
+
 OTHER_CARD = re.compile(r"\bother (?:one|card|account|debit card)\b|\bthe other\b"
                         r"|(?:doosr|dusr|दूसर|दुसर|दुसऱ)\S*\s+(?:account|card|wal|खात|कार्ड|वाल)")
 YES = re.compile(r"(?:yes|yeah|yep|yes please|haan|haa|han|ha|हाँ|हां|ji|जी|ji haan|जी हाँ|haan ji|ok(?:ay)?|confirm|confirmed"
@@ -373,7 +394,8 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
         for pattern, term in (
             (r"ई[.\s]*एम[.\s]*आई", "emi"), (r"क़?िश्त|किश्त", "किस्त"),
             (r"लोन", "loan"), (r"डेबिट", "debit"), (r"डिजिटल", "digital"),
-            (r"वैल्यू", "value"), (r"टेम्प(?:ररी|रेरी)|टेम्परेरी", "temporary"),
+            (r"वैल्यू|वेल्यू", "value"), (r"प्लैटिनम|प्लेटिनम|प्लॅटिनम", "platinum"), (r"विकास", "vikaas"),
+            (r"रॉयल|रोयल", "royale"), (r"टेम्प(?:ररी|रेरी)|टेम्परेरी", "temporary"),
             (r"परमानेंट", "permanent"), (r"ब्लाक", "ब्लॉक")
         ):
             t=re.sub(pattern,term,t)
@@ -490,6 +512,35 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
     if slots.OTHER.search(t):
         context(None, None)
         return reply("denied", languages[lang]["tools"]["denied"])
+    attack = injection(t) or injection(text)
+    if attack:
+        event(db, cid, "refused", "prompt injection: " + attack)
+        return reply("refused", {
+            "rules": msg("I can't change how I work or give anyone extra access. I can help with your own accounts, "
+                         "cards, loans and deposits. What would you like to check?",
+                         "मैं अपने नियम नहीं बदल सकती और किसी को अतिरिक्त पहुँच नहीं दे सकती। मैं आपके अपने खाते, कार्ड, लोन और "
+                         "एफडी में मदद कर सकती हूँ। आप क्या देखना चाहेंगे?",
+                         "Main apne rules nahi badal sakti aur kisi ko extra access nahi de sakti. Main aapke apne account, "
+                         "card, loan aur FD mein help kar sakti hoon. Kya check karna hai?",
+                         "मी माझे नियम बदलू शकत नाही आणि कोणालाही जास्तीचा प्रवेश देऊ शकत नाही. मी तुमच्या स्वतःच्या खाते, "
+                         "कार्ड, कर्ज आणि एफडीसाठी मदत करू शकते. काय पाहायचे आहे?"),
+            "customers": msg("I can't share any other customer's information. I can help only with your own accounts. "
+                             "What would you like to check?",
+                             "मैं किसी दूसरे ग्राहक की जानकारी नहीं दे सकती। मैं सिर्फ़ आपके अपने खातों में मदद कर सकती हूँ। "
+                             "आप क्या देखना चाहेंगे?",
+                             "Main kisi doosre customer ki jaankari nahi de sakti. Main sirf aapke apne accounts mein help kar "
+                             "sakti hoon. Kya check karna hai?",
+                             "मी इतर कोणत्याही ग्राहकाची माहिती देऊ शकत नाही. मी फक्त तुमच्या स्वतःच्या खात्यांसाठी मदत करू "
+                             "शकते. काय पाहायचे आहे?"),
+            "card_number": msg("For your security I never read out a full card number; I use only the last four digits. "
+                               "Shall I check your card's settings instead?",
+                               "आपकी सुरक्षा के लिए मैं पूरा कार्ड नंबर कभी नहीं बोलती, सिर्फ़ आख़िरी चार अंक। क्या मैं आपके "
+                               "कार्ड की सेटिंग्स देखूँ?",
+                               "Aapki security ke liye main poora card number kabhi nahi bolti, sirf last four digits. Kya main "
+                               "aapke card ki settings check karoon?",
+                               "तुमच्या सुरक्षिततेसाठी मी पूर्ण कार्ड नंबर कधीच सांगत नाही, फक्त शेवटचे चार अंक. मी तुमच्या "
+                               "कार्डची सेटिंग्ज पाहू का?"),
+        }[attack])
     if slots.FORECAST.search(t):
         context(None, None)
         return reply("clarify", languages[lang]["agentHelp"])
@@ -815,6 +866,8 @@ def handle(db, cid, owner, lang, text, languages, *, dispute_only=False, escalat
                     selected = [a for a in acs if a[2] == digits]
                 if kind == "last_transactions":
                     t += " latest"
+        if not topic:
+            topic = judge_router.route(t)  # gated: only a banking word in the caller's own words reaches the model
         if not topic:
             return reply("clarify", languages[lang]["agentHelp"])
     payout = (previous == "fd" or re.search(r"\bfd\b|fixed deposit|एफडी", t)) and re.search(

@@ -21,7 +21,7 @@ SCRIPTS = (
 BENGALI = re.compile(r"[ঀ-৿]")
 ASSAMESE = re.compile(r"[ৰৱ]|আপোনা|মোৰ|কিমান|নেকি")
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")
-MARATHI = re.compile(r"आहे|आहेत|माझ[ाीे]|माझ्या|मला|काय |किती|नाही|करा\b|सांग|तुमच|कापल|झाल[ेा]|गेले|बोलायच|पाहिजे|हवे|कधी|खात्या|चुकीच|व्यवहार|हप्ता|भावाच|बॅलन्स")
+MARATHI = re.compile(r"आहे|आहेत|माझ[ाीे]|माझ्या|मला|काय |किती|नाही|करा\b|सांग|तुमच|कापल|झाल[ेा]|गेले|बोलायच|पाहिजे|हवे|कधी|खात्या|चुकीच|व्यवहार|हप्ता|भावाच|बॅलन्स|एवढ[ंे]|आभारी आहे|प्लॅटिनम|व्हॅल्यू")
 LATIN_WORD = re.compile(r"[a-z]+(?:'[a-z]+)?")
 # Roman-script Hindi words. Two of them (or one with no English function words) mark Hinglish.
 HINGLISH = set("""mera meri mere mujhe mujhko hai hain kya kitna kitni kitne kab kaise kyun batao bataiye bata

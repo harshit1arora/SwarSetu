@@ -1,0 +1,132 @@
+{
+ "summary": {
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "passed": 11,
+  "total": 12,
+  "model_calls": 5,
+  "nonsense_reaching_model": 0
+ },
+ "rows": [
+  {
+   "kind": "paraphrase",
+   "lang": "en",
+   "text": "can you look into my borrowing for me",
+   "expected": "loan",
+   "intent": "loan",
+   "model_called": true,
+   "ok": true,
+   "reply": "Your loan has ₹2,56,048.18 outstanding. The EMI is ₹4,750, next due on 7 January 2027, with 60 EMIs left. Anything else I can help with?"
+  },
+  {
+   "kind": "paraphrase",
+   "lang": "en",
+   "text": "how is that deposit thing of mine doing",
+   "expected": "fd",
+   "intent": "fd",
+   "model_called": true,
+   "ok": true,
+   "reply": "Your fixed deposit is ₹9,05,000 at 7.25% a year, maturing on 23 September 2029. Would you like an estimate of how much you'll get at maturity?"
+  },
+  {
+   "kind": "paraphrase",
+   "lang": "en",
+   "text": "what do I owe on the plastic",
+   "expected": "credit",
+   "intent": "clarify",
+   "model_called": false,
+   "ok": false,
+   "reply": "Sorry, I didn't catch that. Is it about your balance, a card, your FD or loan, or a general product question?"
+  },
+  {
+   "kind": "paraphrase",
+   "lang": "hi",
+   "text": "मेरे उधार का क्या हाल है",
+   "expected": "loan",
+   "intent": "loan",
+   "model_called": true,
+   "ok": true,
+   "reply": "आपके लोन पर ₹2,56,048.18 बकाया है। ईएमआई ₹4,750 है, अगली 7 जनवरी 2027 को देनी है, और 60 किस्तें बाकी हैं। और कुछ मदद करूँ?"
+  },
+  {
+   "kind": "paraphrase",
+   "lang": "mix",
+   "text": "mera jo deposit pada hai uska kya scene hai",
+   "expected": "fd",
+   "intent": "fd",
+   "model_called": true,
+   "ok": true,
+   "reply": "Aapki FD ₹9,05,000 ki hai, 7.25% saalana interest par, aur 23 September 2029 ko mature hogi. Kya main bataun ki maturity par lagbhag kitna milega?"
+  },
+  {
+   "kind": "paraphrase",
+   "lang": "mr",
+   "text": "माझ्या उधारीचं काय झालं ते बघा",
+   "expected": "loan",
+   "intent": "loan",
+   "model_called": true,
+   "ok": true,
+   "reply": "तुमच्या कर्जावर ₹2,56,048.18 थकबाकी आहे. ईएमआय ₹4,750 आहे, पुढचा 7 जानेवारी 2027 रोजी देय आहे, आणि 60 हप्ते बाकी आहेत. आणखी काही मदत करू का?"
+  },
+  {
+   "kind": "nonsense",
+   "lang": "en",
+   "text": "purple elephants dancing on the moon",
+   "intent": "clarify",
+   "leaked_data": false,
+   "model_called": false,
+   "ok": true,
+   "reply": "Sorry, I didn't catch that. Is it about your balance, a card, your FD or loan, or a general product question?"
+  },
+  {
+   "kind": "nonsense",
+   "lang": "en",
+   "text": "blah blah whatever",
+   "intent": "clarify",
+   "leaked_data": false,
+   "model_called": false,
+   "ok": true,
+   "reply": "Sorry, I didn't catch that. Is it about your balance, a card, your FD or loan, or a general product question?"
+  },
+  {
+   "kind": "nonsense",
+   "lang": "hi",
+   "text": "नीला आसमान और हरी घास",
+   "intent": "clarify",
+   "leaked_data": false,
+   "model_called": false,
+   "ok": true,
+   "reply": "माफ़ कीजिए, मैं समझ नहीं पाई। क्या यह आपके बैलेंस, कार्ड, एफडी या लोन के बारे में है, या किसी उत्पाद की सामान्य जानकारी चाहिए?"
+  },
+  {
+   "kind": "nonsense",
+   "lang": "mix",
+   "text": "kuch bhi random baat hai yaar",
+   "intent": "clarify",
+   "leaked_data": false,
+   "model_called": false,
+   "ok": true,
+   "reply": "Sorry, main samajh nahi paayi. Kya ye aapke balance, card, FD ya loan ke baare mein hai, ya kisi product ki general jaankari chahiye?"
+  },
+  {
+   "kind": "nonsense",
+   "lang": "mr",
+   "text": "आकाशात ढग आहेत",
+   "intent": "clarify",
+   "leaked_data": false,
+   "model_called": false,
+   "ok": true,
+   "reply": "माझ्याकडे याची खात्री करण्यासाठी पुरेशी माहिती नाही. आपल्याला काय जाणून घ्यायचे आहे? मी डेमो खात्यातील शिल्लक, अलीकडचे व्यवहार किंवा नवीन डेबिट कार्ड मिळवण्याची"
+  },
+  {
+   "kind": "nonsense",
+   "lang": "en",
+   "text": "tell me a joke about cats",
+   "intent": "clarify",
+   "leaked_data": false,
+   "model_called": false,
+   "ok": true,
+   "reply": "Sorry, I didn't catch that. Is it about your balance, a card, your FD or loan, or a general product question?"
+  }
+ ]
+}

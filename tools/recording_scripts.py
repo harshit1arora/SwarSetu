@@ -79,12 +79,19 @@ def scripts(r):
     ]
 
 
-def main():
+def setup(models=False):
+    """Load the stand-in workbook into a temporary desk and sign in as the scripts' customer.
+
+    models=False switches off every external model (the default text replay); True keeps GROQ_API_KEY and
+    SWARSETU_ROUTER from the environment (tools/speech_eval.py --router). Returns (client, record, card_settings).
+    """
     workbook = os.getenv("SWARSETU_STANDIN_XLSX")
     if not workbook:
         sys.exit("Set SWARSETU_STANDIN_XLSX (the private stand-in workbook).")
     os.environ.update(DATABASE_URL="", PUBLIC_ORIGIN="", VERCEL="", SWARSETU_DATA_MODE="standin", SMS_PROVIDER="",
-                      SWARSETU_PHONE_KEY="recordings-" + "x" * 32, GROQ_API_KEY="", OPENAI_API_KEY="", SWARSETU_ROUTER="")
+                      SWARSETU_PHONE_KEY="recordings-" + "x" * 32, OPENAI_API_KEY="")
+    if not models:
+        os.environ.update(GROQ_API_KEY="", SWARSETU_ROUTER="")
     import openpyxl
     import judge_demo
     import server
@@ -108,60 +115,81 @@ def main():
         registration.save_mpin(db, "recordings", MPIN)
         session = server.issue_session(db, "recordings", "")[1].split(";")[0].split("=", 1)[1]
     client = app.test_client()
+    client.set_cookie("sw_session", session, domain="127.0.0.1")
 
     def card_settings():
         with closing(storage.connect(server.DB)) as db:
             return [tuple(row) for row in db.execute(
                 "SELECT c.block,c.ecommerce,c.pos,c.atm FROM bank_card c JOIN bank_account a ON a.id=c.account WHERE a.customer=?",
                 (CIF,))]
-    client.set_cookie("sw_session", session, domain="127.0.0.1")
-    report, passed, total = [], 0, 0
-    for name, lang, lines in scripts(record):
-        call = client.post("/api/start", json=dict(lang="auto", auto=True), **BASE).get_json()["call"]
-        turns = []
-        for say, intents, must, must_not in lines:
-            if say == "[keypad]":
-                turns.append(dict(say=say, result="simulated: caller already verified (signed-in session)"))
-                continue
-            if say == "[approve]":
-                # Never early success: until the MPIN is entered the request is not succeeded and the card is unchanged.
-                status = lambda: client.post("/api/status", json=dict(call=call), **BASE).get_json()
-                before, card_before = status(), card_settings()
-                wallet_session = client.post("/api/wallet-open", json=dict(call=call), **BASE).get_json()["session"]
-                wallet = client.post("/api/wallet", json=dict(session=wallet_session), **BASE).get_json()
-                card = wallet.get("last4") or wallet.get("target") or str(record["Debit_Card_Last4"])
-                approved = client.post("/api/approve", json=dict(session=wallet_session, op=wallet["op"], card=card, mpin=MPIN), **BASE).get_json()
-                after, card_after = status(), card_settings()
-                problems = []
-                if before.get("state") == "succeeded" or before.get("receipt"):
-                    problems.append("request already succeeded before the MPIN")
-                if not approved.get("receipt"):
-                    problems.append("no receipt after the MPIN")
-                if after.get("state") != "succeeded" or after.get("receipt") != approved.get("receipt"):
-                    problems.append(f"status after the MPIN is {after.get('state')}, not succeeded with the receipt")
-                if card_after == card_before:
-                    problems.append("card settings unchanged after the MPIN")
-                total += 1
-                passed += not problems
-                turns.append(dict(say="[wallet approval with MPIN]", ok=not problems, problems=problems,
-                                  result=f"before MPIN: {before.get('state')}, card unchanged; after MPIN: "
-                                         f"{after.get('state')}, receipt {approved.get('receipt')}, card changed"))
-                continue
-            started = time.perf_counter()
-            reply = client.post("/api/turn", json=dict(call=call, text=say, auto=True), **BASE).get_json()
-            ms = round((time.perf_counter() - started) * 1000, 1)
-            text = reply.get("text") or ""
+
+    return client, record, card_settings
+
+
+def play(client, record, card_settings, lang, lines, heard=None):
+    """Run one script. heard(n, line) may replace the n-th spoken caller line (e.g. with a speech transcript).
+
+    Returns (turns, passed, total).
+    """
+    turns, passed, total, spoken = [], 0, 0, 0
+    call = client.post("/api/start", json=dict(lang="auto", auto=True), **BASE).get_json()["call"]
+    for say, intents, must, must_not in lines:
+        if say == "[keypad]":
+            turns.append(dict(say=say, result="simulated: caller already verified (signed-in session)"))
+            continue
+        if say == "[approve]":
+            # Never early success: until the MPIN is entered the request is not succeeded and the card is unchanged.
+            status = lambda: client.post("/api/status", json=dict(call=call), **BASE).get_json()
+            before, card_before = status(), card_settings()
+            wallet_session = client.post("/api/wallet-open", json=dict(call=call), **BASE).get_json()["session"]
+            wallet = client.post("/api/wallet", json=dict(session=wallet_session), **BASE).get_json()
+            card = wallet.get("last4") or wallet.get("target") or str(record["Debit_Card_Last4"])
+            approved = client.post("/api/approve", json=dict(session=wallet_session, op=wallet.get("op"), card=card, mpin=MPIN), **BASE).get_json()
+            after, card_after = status(), card_settings()
             problems = []
-            if reply.get("intent") not in intents:
-                problems.append(f"intent {reply.get('intent')} (expected {'/'.join(sorted(intents))})")
-            problems += [f"missing '{m}'" for m in must if m not in text]
-            problems += [f"says '{m}'" for m in must_not if m in text]
-            if reply.get("lang") != lang:
-                problems.append(f"language {reply.get('lang')} (expected {lang})")
+            if before.get("state") == "succeeded" or before.get("receipt"):
+                problems.append("request already succeeded before the MPIN")
+            if not approved.get("receipt"):
+                problems.append("no receipt after the MPIN")
+            if after.get("state") != "succeeded" or after.get("receipt") != approved.get("receipt"):
+                problems.append(f"status after the MPIN is {after.get('state')}, not succeeded with the receipt")
+            if card_after == card_before:
+                problems.append("card settings unchanged after the MPIN")
             total += 1
             passed += not problems
-            turns.append(dict(say=say, intent=reply.get("intent"), lang=reply.get("lang"), team=reply.get("team"),
-                              reply=text, ms=ms, ok=not problems, problems=problems))
+            turns.append(dict(say="[wallet approval with MPIN]", ok=not problems, problems=problems,
+                              result=f"before MPIN: {before.get('state')}, card unchanged; after MPIN: "
+                                     f"{after.get('state')}, receipt {approved.get('receipt')}, card changed"))
+            continue
+        text = heard(spoken, say) if heard else say
+        spoken += 1
+        started = time.perf_counter()
+        reply = client.post("/api/turn", json=dict(call=call, text=text, auto=True), **BASE).get_json()
+        ms = round((time.perf_counter() - started) * 1000, 1)
+        answer = reply.get("text") or ""
+        problems = []
+        intent_ok = reply.get("intent") in intents
+        if not intent_ok:
+            problems.append(f"intent {reply.get('intent')} (expected {'/'.join(sorted(intents))})")
+        problems += [f"missing '{m}'" for m in must if m not in answer]
+        problems += [f"says '{m}'" for m in must_not if m in answer]
+        if reply.get("lang") != lang:
+            problems.append(f"language {reply.get('lang')} (expected {lang})")
+        total += 1
+        passed += not problems
+        turns.append(dict(say=say, heard=text if heard else None, intent=reply.get("intent"), intent_ok=intent_ok,
+                          lang=reply.get("lang"), team=reply.get("team"), reply=answer, ms=ms, ok=not problems,
+                          problems=problems))
+    return turns, passed, total
+
+
+def main():
+    client, record, card_settings = setup()
+    report, passed, total = [], 0, 0
+    for name, lang, lines in scripts(record):
+        turns, ok, n = play(client, record, card_settings, lang, lines)
+        passed += ok
+        total += n
         report.append(dict(call=name, language=lang, turns=turns))
     summary = dict(customer=CIF, passed=passed, total=total,
                    note="Text replay of the scripts' caller lines; speech recognition not included.")
