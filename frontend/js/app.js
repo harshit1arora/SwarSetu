@@ -271,6 +271,12 @@ function callDesk() {
     const preferred=/female|swara|neerja|aditi|veena|dhwani|aarohi|pallavi|shruti|sapna|sobhana|tanishaa|vaani|yashica|subhasini|lekha|heera|raveena/i;
     return matches.find(v=>preferred.test(v.name))||matches.find(v=>!/\bmale\b|madhur|prabhat|ravi|hemant/i.test(v.name));
   }
+  // The first sentence is synthesised and played while the rest is still being synthesised, so speech starts
+  // without waiting for the whole reply's audio. A barge-in (stopAudio) aborts both requests.
+  function firstSentence(text){
+    const m=/^(.{12,}?[.!?।])\s+(\S[\s\S]*)$/.exec(text);
+    return m?[m[1],m[2]]:[text];
+  }
   async function localPlayback(text,language,rate,id,code,started){
     if(id!==generation)return;
     try{
@@ -384,6 +390,33 @@ function callDesk() {
           const buffer=await rest;
           if(!buffer)throw Error('Reply unavailable');
           startBuffer(buffer,false,finish);
+          return;
+        }
+      }
+      // Otherwise synthesise the first sentence and the rest in parallel, and start speaking as soon as the first
+      // sentence is ready (tests/first-sentence.cjs). With no audio for the sentence alone, play the reply whole.
+      const parts=firstSentence(text);
+      if(parts.length>1){
+        const first=loadReply(parts[0]);   // requested first, so the opening audio is never queued behind the rest
+        const rest=loadReply(parts[1]);
+        rest.catch(()=>{});
+        let head=null;
+        try{head=await first;}catch(e){if(e.name==='AbortError')throw e;}
+        if(id!==generation)return;
+        if(head){
+          let release;
+          const played=new Promise(resolve=>{release=resolve;});
+          signal.addEventListener('abort',release,{once:true});
+          startBuffer(head,false,release);
+          await played;
+          signal.removeEventListener('abort',release);
+          if(id!==generation)return;
+          text=parts[1];   // a later failure falls back to speaking only what is left
+          let tail=null;
+          try{tail=await rest;}catch(e){if(e.name==='AbortError')return;}
+          if(id!==generation)return;
+          if(!tail){finish();return;}   // the rest failed: stop after what was said
+          startBuffer(tail,false,finish);
           return;
         }
       }

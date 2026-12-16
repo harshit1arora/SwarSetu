@@ -21,7 +21,7 @@ SCRIPTS = (
 BENGALI = re.compile(r"[ঀ-৿]")
 ASSAMESE = re.compile(r"[ৰৱ]|আপোনা|মোৰ|কিমান|নেকি|মই|মোক|খোলক|কৰক|পাতিব|চাওঁ|কওক|কেনেকৈ|কেতিয়া|বিচাৰ|লাগিব|বেলেঞ্চ|বাছি লৈ")
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")
-MARATHI = re.compile(r"आहे|आहेत|माझ[ाीे]|माझ्या|मला|काय |किती|नाही|करा\b|सांग|तुमच|कापल|झाल[ेा]|गेले|बोलायच|पाहिजे|हवे|कधी|खात्या|चुकीच|व्यवहार|हप्ता|भावाच|बॅलन्स")
+MARATHI = re.compile(r"आहे|आहेत|माझ[ाीे]|माझ्या|मला|काय |किती|नाही|करा\b|सांग|तुमच|कापल|झाल[ेा]|गेले|बोलायच|पाहिजे|हवे|कधी|खात्या|चुकीच|व्यवहार|हप्ता|भावाच|बॅलन्स|एवढ[ंे]|आभारी आहे|प्लॅटिनम|व्हॅल्यू")
 LATIN_WORD = re.compile(r"[a-z]+(?:'[a-z]+)?")
 # Roman-script Hindi words. Two of them (or one with no English function words) mark Hinglish.
 HINGLISH = set("""mera meri mere mujhe mujhko hai hain kya kitna kitni kitne kab kaise kyun batao bataiye bata
@@ -126,8 +126,8 @@ def fix(db, key, lang):
 
 def confirmation(lang):
     return {
-        "en": "I'll continue in English. Say another language's name any time to switch.",
-        "hi": "मैं हिंदी में बात करूँगी। भाषा बदलनी हो तो बस उसका नाम बोलिए।",
-        "mix": "Main Hinglish mein baat karungi. Language badalni ho to bas uska naam boliye.",
-        "mr": "मी मराठीत बोलेन. भाषा बदलायची असेल तर फक्त तिचे नाव सांगा.",
+        "en": "I'll continue in English; say another language's name any time to switch.",
+        "hi": "मैं हिंदी में बात करूँगी; भाषा बदलनी हो तो बस उसका नाम बोलिए।",
+        "mix": "Main Hinglish mein baat karungi; language badalni ho to bas uska naam boliye.",
+        "mr": "मी मराठीत बोलेन; भाषा बदलायची असेल तर फक्त तिचे नाव सांगा.",
     }.get(lang)

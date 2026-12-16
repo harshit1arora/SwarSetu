@@ -133,10 +133,10 @@ def say_date(text, lang):
 
 EN_RATES = dict(
     fd_one='For a {who}fixed deposit of {tenure}, the rate is {rate} a year{payout}. These rates are effective {eff} and are for deposits below ₹3 crore.',
-    fd_top='AU\'s general fixed deposit rates go up to {g} a year, for 30 months 1 day to 36 months, and senior citizens get up to {s} for the same tenure. Rates are for deposits below ₹3 crore, effective {eff}. Tell me the tenure and I\'ll give the exact rate.',
+    fd_top='AU\'s general fixed deposit rates go up to {g} a year, for 30 months 1 day to 36 months, and senior citizens get up to {s} for the same tenure. Rates are for deposits below ₹3 crore, effective {eff}. Which tenure should I check for the exact rate?',
     rd_one='For a {who}recurring deposit of {tenure}, the rate is {rate} a year, effective {eff}.',
-    rd_top='Recurring deposit rates go up to {g} a year for 31 to 36 months, and {s} for senior citizens, effective {eff}. Tell me the tenure for the exact rate.',
-    sa='Savings interest is paid monthly and depends on the balance: 2.50% below ₹3 lakh, 2.75% from ₹3 lakh, 3.50% from ₹5 lakh and 6.50% from ₹10 lakh, applied slab by slab. The highest rate, 7%, applies only to balances from ₹100 crore. Rates are effective {eff}.',
+    rd_top='Recurring deposit rates go up to {g} a year for 31 to 36 months, and {s} for senior citizens, effective {eff}. Which tenure should I check for the exact rate?',
+    sa='Savings interest is paid monthly and depends on the balance: 2.50% below ₹3 lakh, 2.75% from ₹3 lakh, 3.50% from ₹5 lakh and 6.50% from ₹10 lakh, applied slab by slab. The highest rate, 7%, applies only to balances from ₹100 crore, and rates are effective {eff}.',
     no_band='Fixed deposits are available from 7 days to 10 years. Could you tell me a tenure in that range?',
     senior='senior citizen ', payout=' with monthly payout')
 
@@ -368,7 +368,7 @@ def lookup(text, lang='en'):
     facts = [data()['facts'][i] for i in cited]
     if all(f['doc'] == data()['facts']['CC-03']['doc'] for f in facts):
         read = ' (team KB, card pages read 13 December 2026)'  # see CC-03
-    return dict(intent='not_in_kb' if ids == ['CC-02'] else 'kb', text=' '.join(spoken.get(i, SPOKEN[i]) for i in ids), facts=cited,
+    return dict(intent='not_in_kb' if ids == ['CC-02'] else 'kb', text=two_sentences([spoken.get(i, SPOKEN[i]) for i in ids], lang), facts=cited,
                 source='AU Bank · ' + facts[0]['section'] + ' · ' + ', '.join(cited) + read, url=facts[0]['url'])
 
 
@@ -403,6 +403,28 @@ NOT_IN_KB = {
     'hi': 'यह जानकारी मेरे स्वीकृत ज्ञान-आधार में नहीं है, इसलिए मैं अंदाज़ा नहीं लगाऊँगी। चाहें तो मैं आपको सही टीम से जोड़ सकती हूँ।',
     'mix': 'Ye detail meri approved knowledge base mein nahi hai, isliye main guess nahi karungi. Chahein to main aapko sahi team se connect kar sakti hoon.',
 }
+
+def one_sentence(parts, lang):
+    """Approved sentences joined into one spoken sentence ("A. B. C." -> "A; b; c."), keeping their words."""
+    end = '।' if lang == 'hi' else '.'
+    pieces = []
+    for n, part in enumerate(p.strip() for p in parts if p and p.strip()):
+        for sentence in re.split(r'(?<=[.।])\s+', part):
+            sentence = sentence.strip().rstrip('.।')
+            if pieces and len(sentence) > 1 and sentence[0].isupper() and sentence[1].islower():
+                sentence = sentence[0].lower() + sentence[1:]
+            if sentence:
+                pieces.append(sentence)
+    return '; '.join(pieces) + end
+
+
+def two_sentences(parts, lang):
+    """Approved facts as at most two spoken sentences: the first as written, the rest joined (same words)."""
+    sentences = [x.strip() for part in parts for x in re.split(r'(?<=[.।?])\s+', part or '') if x.strip()]
+    if len(sentences) <= 2:
+        return ' '.join(sentences)
+    return sentences[0] + ' ' + one_sentence(sentences[1:], lang)
+
 
 PROFILE_NOTE = {
     'en': 'Final terms depend on your profile.',
@@ -446,7 +468,7 @@ def recommend(text, lang='en'):
         w = {**EN_RATES, **pack(lang).get('rates', {})}
         body = w['fd_top'].format(g=r['fd'][8]['general'], s=r['fd'][8]['senior'], eff=say_date(r['fd_effective'], lang))
         return dict(intent='recommendation', facts=['RATES-FD'], url=r['fd_url'],
-                    text=' '.join((LEAD[lang].format(product=PRODUCTS['senior_fd'][lang]), body, PROFILE_NOTE[lang])),
+                    text=' '.join((LEAD[lang].format(product=PRODUCTS['senior_fd'][lang]), one_sentence((body, PROFILE_NOTE[lang]), lang))),
                     source='AU Bank · Rates at a Glance · RATES-FD (team KB, read ' + data()['read_on'] + ')')
     else:
         return None
@@ -454,7 +476,8 @@ def recommend(text, lang='en'):
     facts = ' '.join(spoken.get(i, SPOKEN[i]) for i in ids)
     first = data()['facts'][ids[0]]
     return dict(intent='recommendation', facts=ids, url=first['url'],
-                text=' '.join((LEAD[lang].format(product=PRODUCTS[kind][lang]), facts, PROFILE_NOTE[lang])),
+                text=' '.join((LEAD[lang].format(product=PRODUCTS[kind][lang]),
+                               one_sentence([spoken.get(i, SPOKEN[i]) for i in ids] + [PROFILE_NOTE[lang]], lang))),
                 source='AU Bank · ' + first['section'] + ' · ' + ', '.join(ids) + ' (team KB, read ' + data()['read_on'] + ')')
 
 

@@ -52,6 +52,49 @@ def groq_enabled():
     return os.getenv("SWARSETU_GROQ_SPEECH") == "1" and bool(os.getenv("GROQ_API_KEY"))
 
 
+def groq_transcribe(pcm, lang, timeout=(3, 12)):
+    """Transcribe 16 kHz mono 16-bit PCM with Groq Whisper, exactly as the desk's /api/groq-asr does.
+
+    Returns {"text": ...}, plus "confidence": 0 when Whisper's segment statistics suggest silence or a hallucination.
+    Raises requests.RequestException (or KeyError/ValueError) when the provider fails.
+    """
+    audio = io.BytesIO()
+    with wave.open(audio, "wb") as writer:
+        writer.setparams((1, 2, 16000, 0, "NONE", ""))
+        writer.writeframes(pcm)
+    data = {"model": "whisper-large-v3", "temperature": "0", "response_format": "verbose_json"}
+    data["language"] = "hi" if lang == "mix" else lang
+    if lang == "mix":
+        data["prompt"] = "हिंदी और English में बैंकिंग बातचीत। शब्दावली: EMI, due date, balance, instalment, debit card."
+    result = requests.post("https://api.groq.com/openai/v1/audio/transcriptions",
+                           headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"].strip()},
+                           files={"file": ("turn.wav", audio.getvalue(), "audio/wav")}, data=data, timeout=timeout)
+    result.raise_for_status()
+    payload = result.json()
+    segments = payload.get("segments") or []
+    # Treat likely silence or repeated, low likelihood speech as uncertain.
+    uncertain = any(s.get("no_speech_prob", 0) > 0.65 or s.get("avg_logprob", 0) < -1.0
+                    or s.get("compression_ratio", 0) > 2.4 for s in segments)
+    response = {"text": payload["text"].strip()}
+    if uncertain or prompt_echo(response["text"]):
+        response["confidence"] = 0
+    return response
+
+
+GLOSSARY = ("emi", "due date", "balance", "instalment", "debit card")
+
+
+def prompt_echo(text):
+    """Whisper sometimes returns its prompt for unclear audio. Treat that as no speech, never as the caller's words:
+    "शब्दावली और EMI, due date, balance..." would otherwise be read as a loan question."""
+    low = (text or "").casefold()
+    if "शब्दावली" in low or "बैंकिंग बातचीत" in low:
+        return True
+    positions = [low.find(term) for term in GLOSSARY]
+    found = [p for p in positions if p >= 0]
+    return len(found) >= 3 and found == sorted(found)
+
+
 def install(app):
     @app.post("/api/groq-asr")
     def groq_listen():
@@ -71,31 +114,11 @@ def install(app):
         pcm = request.get_data()
         if not pcm or len(pcm) % 2:
             return jsonify(error="Invalid PCM"), 400
-        audio = io.BytesIO()
-        with wave.open(audio, "wb") as writer:
-            writer.setparams((1, 2, 16000, 0, "NONE", ""))
-            writer.writeframes(pcm)
-        data = {"model": "whisper-large-v3", "temperature": "0", "response_format": "verbose_json"}
-        data["language"] = "hi" if lang == "mix" else lang
-        if lang == "mix":
-            data["prompt"] = "हिंदी और English में बैंकिंग बातचीत। शब्दावली: EMI, due date, balance, instalment, debit card."
         try:
-            result = requests.post("https://api.groq.com/openai/v1/audio/transcriptions",
-                headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]},
-                files={"file": ("turn.wav", audio.getvalue(), "audio/wav")},
-                data=data, timeout=(3, 12))
-            result.raise_for_status()
-            payload = result.json()
-            segments = payload.get("segments") or []
-            # Treat likely silence or repeated, low likelihood speech as uncertain.
-            uncertain = any(s.get("no_speech_prob",0)>0.65 or s.get("avg_logprob",0)<-1.0
-                            or s.get("compression_ratio",0)>2.4 for s in segments)
-            response = {"text":payload["text"].strip()}
-            if uncertain:
-                response["confidence"] = 0
-            return jsonify(response), 200, {"Cache-Control": "no-store"}
+            response = groq_transcribe(pcm, lang)
         except (requests.RequestException, KeyError, ValueError):
             return jsonify(error="Speech recognition unavailable"), 503
+        return jsonify(response), 200, {"Cache-Control": "no-store"}
 
     @app.post("/api/local-hindi-asr")
     def listen():

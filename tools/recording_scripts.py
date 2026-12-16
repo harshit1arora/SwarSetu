@@ -58,7 +58,8 @@ def scripts(r):
             ("The Platinum one.", {"balance"}, [platinum, "9650"], [str(r["SA3_Account_Number"])]),
             ("Also, can you turn off ATM on my card, no wait, sorry, I mean turn ON online payments.", {"confirm"},
              ["turn ON online payments", str(r["Debit_Card_Last4"])], ["ATM"]),
-            ("Yes, go ahead.", {"approval"}, ["wallet", "Nothing changes until you do"], ["are now on", "has been"]),
+            ("Yes, go ahead.", {"approval"}, ["sent it to your wallet", "Nothing changes until you approve it"],
+             ["are now on", "is now on", "has been", "done", "completed"]),
             ("[approve]", None, [], []),
             ("Sorry, one more thing, when is my credit card bill due?", {"credit"},
              [rupees(r["CC_Outstanding"]), spoken_date(r["CC_Due_Date"])], []),
@@ -68,7 +69,8 @@ def scripts(r):
             ("Hello, mera debit card kho gaya hai, please usko block kar do.", {"clarify"}, ["temporary", "permanent"], []),
             ("[keypad]", None, [], []),
             ("Permanent kar do, haan wahi 8853 wala.", {"confirm"}, [str(r["Debit_Card_Last4"]), "permanently"], []),
-            ("Haan, confirm.", {"approval"}, ["wallet"], ["block ho gaya"]),
+            ("Haan, confirm.", {"approval"}, ["wallet mein bhej diya", "kuch change nahi hoga"],
+             ["block ho gaya", "ho gaya hai", "done", "complete ho"]),
             ("[approve]", None, [], []),
             ("Achha aur meri EMI kab due hai?", {"loan"}, [rupees(r["EMI_Amount"]), spoken_date(r["EMI_Due_Date"]), str(r["EMIs_Left"])], []),
             ("Aur mere account se ek galat payment kata hai, 2000 ka, kal raat.", {"dispute", "handoff"}, ["₹2,000", "Disputes"], []),
@@ -77,12 +79,19 @@ def scripts(r):
     ]
 
 
-def main():
+def setup(models=False):
+    """Load the stand-in workbook into a temporary desk and sign in as the scripts' customer.
+
+    models=False switches off every external model (the default text replay); True keeps GROQ_API_KEY and
+    SWARSETU_ROUTER from the environment (tools/speech_eval.py --router). Returns (client, record, card_settings).
+    """
     workbook = os.getenv("SWARSETU_STANDIN_XLSX")
     if not workbook:
         sys.exit("Set SWARSETU_STANDIN_XLSX (the private stand-in workbook).")
     os.environ.update(DATABASE_URL="", PUBLIC_ORIGIN="", VERCEL="", SWARSETU_DATA_MODE="standin", SMS_PROVIDER="",
-                      SWARSETU_PHONE_KEY="recordings-" + "x" * 32, GROQ_API_KEY="", OPENAI_API_KEY="", SWARSETU_ROUTER="")
+                      SWARSETU_PHONE_KEY="recordings-" + "x" * 32, OPENAI_API_KEY="")
+    if not models:
+        os.environ.update(GROQ_API_KEY="", SWARSETU_ROUTER="")
     import openpyxl
     import judge_demo
     import server
@@ -107,39 +116,93 @@ def main():
         session = server.issue_session(db, "recordings", "")[1].split(";")[0].split("=", 1)[1]
     client = app.test_client()
     client.set_cookie("sw_session", session, domain="127.0.0.1")
-    report, passed, total = [], 0, 0
-    for name, lang, lines in scripts(record):
-        call = client.post("/api/start", json=dict(lang="auto", auto=True), **BASE).get_json()["call"]
-        turns = []
-        for say, intents, must, must_not in lines:
-            if say == "[keypad]":
-                turns.append(dict(say=say, result="simulated: caller already verified (signed-in session)"))
-                continue
-            if say == "[approve]":
-                wallet_session = client.post("/api/wallet-open", json=dict(call=call), **BASE).get_json()["session"]
-                wallet = client.post("/api/wallet", json=dict(session=wallet_session), **BASE).get_json()
-                card = wallet.get("last4") or wallet.get("target") or str(record["Debit_Card_Last4"])
-                approved = client.post("/api/approve", json=dict(session=wallet_session, op=wallet["op"], card=card, mpin=MPIN), **BASE).get_json()
-                ok = bool(approved.get("receipt"))
-                turns.append(dict(say="[wallet approval with MPIN]", ok=ok, result="receipt " + str(approved.get("receipt"))))
-                total += 1
-                passed += ok
-                continue
-            started = time.perf_counter()
-            reply = client.post("/api/turn", json=dict(call=call, text=say, auto=True), **BASE).get_json()
-            ms = round((time.perf_counter() - started) * 1000, 1)
-            text = reply.get("text") or ""
+
+    def card_settings():
+        with closing(storage.connect(server.DB)) as db:
+            return [tuple(row) for row in db.execute(
+                "SELECT c.block,c.ecommerce,c.pos,c.atm FROM bank_card c JOIN bank_account a ON a.id=c.account WHERE a.customer=?",
+                (CIF,))]
+
+    with closing(storage.connect(server.DB)) as db:
+        baseline = [tuple(row) for row in db.execute(
+            "SELECT c.account,c.block,c.ecommerce,c.pos,c.atm FROM bank_card c JOIN bank_account a ON a.id=c.account "
+            "WHERE a.customer=?", (CIF,))]
+
+    def reset():
+        """Put the customer's cards back to the imported settings (between takes of the same script)."""
+        with closing(storage.connect(server.DB)) as db, db:
+            storage.begin_write(db)
+            for account, *values in baseline:
+                db.execute("UPDATE bank_card SET block=?,ecommerce=?,pos=?,atm=? WHERE account=?", (*values, account))
+
+    card_settings.reset = reset
+    return client, record, card_settings
+
+
+def play(client, record, card_settings, lang, lines, heard=None):
+    """Run one script. heard(n, line) may replace the n-th spoken caller line (e.g. with a speech transcript).
+
+    Returns (turns, passed, total).
+    """
+    turns, passed, total, spoken = [], 0, 0, 0
+    call = client.post("/api/start", json=dict(lang="auto", auto=True), **BASE).get_json()["call"]
+    for say, intents, must, must_not in lines:
+        if say == "[keypad]":
+            turns.append(dict(say=say, result="simulated: caller already verified (signed-in session)"))
+            continue
+        if say == "[approve]":
+            # Never early success: until the MPIN is entered the request is not succeeded and the card is unchanged.
+            status = lambda: client.post("/api/status", json=dict(call=call), **BASE).get_json()
+            before, card_before = status(), card_settings()
+            wallet_session = client.post("/api/wallet-open", json=dict(call=call), **BASE).get_json()["session"]
+            wallet = client.post("/api/wallet", json=dict(session=wallet_session), **BASE).get_json()
+            card = wallet.get("last4") or wallet.get("target") or str(record["Debit_Card_Last4"])
+            approved = client.post("/api/approve", json=dict(session=wallet_session, op=wallet.get("op"), card=card, mpin=MPIN), **BASE).get_json()
+            after, card_after = status(), card_settings()
             problems = []
-            if reply.get("intent") not in intents:
-                problems.append(f"intent {reply.get('intent')} (expected {'/'.join(sorted(intents))})")
-            problems += [f"missing '{m}'" for m in must if m not in text]
-            problems += [f"says '{m}'" for m in must_not if m in text]
-            if reply.get("lang") != lang:
-                problems.append(f"language {reply.get('lang')} (expected {lang})")
+            if before.get("state") == "succeeded" or before.get("receipt"):
+                problems.append("request already succeeded before the MPIN")
+            if not approved.get("receipt"):
+                problems.append("no receipt after the MPIN")
+            if after.get("state") != "succeeded" or after.get("receipt") != approved.get("receipt"):
+                problems.append(f"status after the MPIN is {after.get('state')}, not succeeded with the receipt")
+            if card_after == card_before:
+                problems.append("card settings unchanged after the MPIN")
             total += 1
             passed += not problems
-            turns.append(dict(say=say, intent=reply.get("intent"), lang=reply.get("lang"), team=reply.get("team"),
-                              reply=text, ms=ms, ok=not problems, problems=problems))
+            turns.append(dict(say="[wallet approval with MPIN]", ok=not problems, problems=problems,
+                              result=f"before MPIN: {before.get('state')}, card unchanged; after MPIN: "
+                                     f"{after.get('state')}, receipt {approved.get('receipt')}, card changed"))
+            continue
+        text = heard(spoken, say) if heard else say
+        spoken += 1
+        started = time.perf_counter()
+        reply = client.post("/api/turn", json=dict(call=call, text=text, auto=True), **BASE).get_json()
+        ms = round((time.perf_counter() - started) * 1000, 1)
+        answer = reply.get("text") or ""
+        problems = []
+        intent_ok = reply.get("intent") in intents
+        if not intent_ok:
+            problems.append(f"intent {reply.get('intent')} (expected {'/'.join(sorted(intents))})")
+        problems += [f"missing '{m}'" for m in must if m not in answer]
+        problems += [f"says '{m}'" for m in must_not if m in answer]
+        if reply.get("lang") != lang:
+            problems.append(f"language {reply.get('lang')} (expected {lang})")
+        total += 1
+        passed += not problems
+        turns.append(dict(say=say, heard=text if heard else None, intent=reply.get("intent"), intent_ok=intent_ok,
+                          lang=reply.get("lang"), team=reply.get("team"), reply=answer, ms=ms, ok=not problems,
+                          problems=problems))
+    return turns, passed, total
+
+
+def main():
+    client, record, card_settings = setup()
+    report, passed, total = [], 0, 0
+    for name, lang, lines in scripts(record):
+        turns, ok, n = play(client, record, card_settings, lang, lines)
+        passed += ok
+        total += n
         report.append(dict(call=name, language=lang, turns=turns))
     summary = dict(customer=CIF, passed=passed, total=total,
                    note="Text replay of the scripts' caller lines; speech recognition not included.")

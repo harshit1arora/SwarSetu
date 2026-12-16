@@ -54,7 +54,7 @@ class ThreadingHTTPServer(BaseHTTPServer):
         # a last-connection checkpoint. Workers still have isolated transactions.
         self.anchor = None
         if not os.getenv("DATABASE_URL"):
-            self.anchor = sqlite3.connect(DB, check_same_thread=False)
+            self.anchor = storage.sqlite(DB, check_same_thread=False)
             self.anchor.row_factory = sqlite3.Row
             self.anchor.execute("PRAGMA synchronous=NORMAL")  # WAL mode: see storage.connect
             self.anchor.execute("SELECT count(*) FROM sqlite_master").fetchone()
@@ -547,7 +547,10 @@ class Handler(BaseHTTPRequestHandler):
             # Barge-in cancels the audio fetch while the server may still be writing.
             pass
     def owner(self,db):
-        return account(db,'profile',{},self.headers.get('Cookie',''))[0]['name']
+        # Looked up once per request: the transaction gate and the handler both need it.
+        if not hasattr(self,'_owner'):
+            self._owner=account(db,'profile',{},self.headers.get('Cookie',''))[0]['name']
+        return self._owner
     def do_GET(self):
         if self.path in ('/desk','/history','/bank','/profile'):
             with closing(storage.connect(DB)) as db:

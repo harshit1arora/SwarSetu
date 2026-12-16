@@ -7,8 +7,8 @@ const fs=require('node:fs');
   try{
     const page=await browser.newPage();
     await page.goto(base+'/account');
-    await page.locator('[name=username]').fill(process.env.JUDGE_USER);
-    await page.locator('[name=password]').fill(process.env.JUDGE_PASSWORD);
+    await page.locator('#account-form [name=username]').fill(process.env.JUDGE_USER);
+    await page.locator('#account-form [name=password]').fill(process.env.JUDGE_PASSWORD);
     await page.locator('#submit-account').click();await page.waitForURL('**/desk');
     await page.locator('#lang').selectOption('hi');
     const pcm=fs.readFileSync(process.argv[2]).toString('base64');

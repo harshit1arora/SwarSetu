@@ -1,3 +1,6 @@
+// SUPERSEDED (15 Dec 2026): written for the earlier sandbox desk (site-language picker on /account, #mic/#testmic
+// buttons, pairing-code wallet, sign-out on the desk). That UI no longer exists, so this script cannot pass as written.
+// Current coverage: tests/test_regional.py, tests/mic-routing.cjs, tests/judge-browser.cjs, tests/dual-controls.cjs.
 const {chromium}=require('playwright');
 (async()=>{
  const b=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'});
@@ -19,7 +22,7 @@ const {chromium}=require('playwright');
  async function layout(tab){await tab.locator('.site-footer').waitFor({state:'attached'});if(await tab.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Horizontal overflow');} await layout(p);const name='swar'+Date.now();
  await p.locator('#signup').click();
  for(let i=0;i<2;i++){
- await p.locator('[name=username]').fill(name);await p.locator('[name=password]').fill('Synthetic-test-2026');
+ await p.locator('#account-form [name=username]').fill(name);await p.locator('#account-form [name=password]').fill('Synthetic-test-2026');
  await p.locator('#submit-account').click();
  const logout=p.getByRole('button',{name:/Sign out/});await logout.waitFor();if(i===0)await logout.click();
  }

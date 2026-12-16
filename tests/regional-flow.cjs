@@ -1,3 +1,6 @@
+// SUPERSEDED (15 Dec 2026): written for the earlier sandbox desk (site-language picker on /account, #mic/#testmic
+// buttons, pairing-code wallet, sign-out on the desk). That UI no longer exists, so this script cannot pass as written.
+// Current coverage: tests/test_regional.py, tests/mic-routing.cjs, tests/judge-browser.cjs, tests/dual-controls.cjs.
 // Run against a separate sandbox database. Speech events stand in for device audio.
 const {chromium}=require('playwright');
 const {execFileSync}=require('node:child_process');
@@ -27,8 +30,8 @@ async function journey(browser,code,script){
     const p=await context.newPage();await p.goto(url+'/account');
     await p.locator('#site-language').selectOption(code);
     await p.locator('#signup').click();
-    await p.locator('[name=username]').fill('qa'+code+Date.now());
-    await p.locator('[name=password]').fill('Example-Sandbox-Password');
+    await p.locator('#account-form [name=username]').fill('qa'+code+Date.now());
+    await p.locator('#account-form [name=password]').fill('Example-Sandbox-Password');
     await p.locator('#submit-account').click();await p.locator('#lang').waitFor();
     assert.equal(await p.locator('#lang').inputValue(),code);
     const pack=await p.evaluate(c=>SWAR_LANGUAGES[c],code);

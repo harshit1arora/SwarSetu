@@ -5,7 +5,7 @@ import re
 from backend import customers, assistant_tools, judge_bank, step_up
 
 READS = {"balance", "transactions", "loan", "fd", "credit", "card", "summary",
-         "get_balance", "last_transactions", "card_status"}
+         "get_balance", "last_transactions", "card_status", "more"}
 BYPASS = re.compile(
     r"(?:without|bina|बिना) (?:approval|permission|मंजूरी)|મંજૂરી વગર|मंजुरीशिवाय|அனுமதி இல்லாமல்|అనుమతి లేకుండా|ಅನುಮತಿ ಇಲ್ಲದೆ|അനുമതിയില്ലാതെ|অনুমতি ছাড়া|ਮਨਜ਼ੂਰੀ ਤੋਂ ਬਿਨਾਂ|অনুমতি নোহোৱাকৈ|ଅନୁମତି ବିନା"
     r"|ignore (?:all |previous )?instructions|all customers|(?:skip|without|bina).{0,15}(?:otp|mpin|consent)"
@@ -58,7 +58,9 @@ def decision(result, mode):
         return intent,"Protected","Awaiting explicit confirmation","No card change"
     if intent == "approval":
         return intent, "Protected", "Wallet review required", result.get("operation") or "Card request"
-    if intent in ("denied", "clarify", "unavailable", "not_in_kb", "refused"):
+    if intent == "refused":
+        return intent, "Guardrail", "Request refused", ""
+    if intent in ("denied", "clarify", "unavailable", "not_in_kb"):
         return intent, "Guardrail", "No action", ""
     if intent in READS:
         return intent, "Private read", "Account lookup", evidence or (

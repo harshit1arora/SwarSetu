@@ -12,21 +12,49 @@ The private folder holds only three takes of Rec2_Eng, all made with text-to-spe
 | `Rec2_Eng_TTS_female_noisy.wav` | 16 kHz mono, 16-bit | 57 s |
 | `Rec2_Eng_TTS_male.wav` | 16 kHz mono, 16-bit | 57 s |
 
-**Rec1 and Rec3_Eng_Hin are not in the repository or `private/`.** No human-voice recording of any script is available.
+**Rec1 and Rec3_Eng_Hin are not in the repository or `private/`** (there is no `private/recordings/` folder). No human-voice recording of any script is available.
 
-## Speech recognition: not run (16 December 2026)
+## Speech recognition with Groq Whisper (16 December 2026)
 
-The speech pipeline could not be run on these files in the review environment:
+**Rec1 (Hindi) and Rec3_Eng_Hin (Hinglish) are not available**: neither is in `private/recordings/` (which does not
+exist) nor anywhere else in the repository or `private/`. Only the three Rec2_Eng takes could be tested.
 
-- **No cloud keys.** There is no `.env`; only `.env.example` exists. Without them the Groq (Whisper) and Sarvam recognisers are off.
-- **No local model.** The offline Hindi recogniser needs a Vosk model (see `HINDI-MIC.md`), and none is present. Installing an offline Whisper recogniser worked, but downloading its model was refused by the network allowlist.
+`tools/speech_eval.py` splits each take into caller turns at pauses (all three takes give exactly the script's 7 spoken
+caller lines), transcribes each turn with the desk's own Groq call (`backend.hindi_asr.groq_transcribe`,
+whisper-large-v3), then replays the transcripts through `/api/turn` with the same checks as the text replay below,
+including the wallet approvals.
 
-So there is **no word-error or intent score from audio** in this run. To produce one on a machine with the keys:
+| Take | Word accuracy | Intent | Full checks (intent + facts) | Wrong answers |
+|---|---|---|---|---|
+| Female | 100% | 7/7 | 8/8 | 0 |
+| Female, noisy | 98% | 7/7 | 8/8 | 0 |
+| Male | not scored | | | |
 
-1. Set `GROQ_API_KEY` and `SWARSETU_GROQ_SPEECH=1`, or set `SWARSETU_HINDI_ASR_DIR` to a Vosk model.
-2. Start the desk (`python -m flask --app app run --port 8805`).
-3. Play each WAV into the desk microphone, or post it to the speech endpoint.
-4. Compare the transcript with the script and the reply with the expected column below.
+The male take was not scored: Groq's free tier allows 100 transcriptions a day, and the quota ran out on its last two
+turns. Rerun `python tools/speech_eval.py` later; transcripts are cached, so only those two calls are made.
+
+The one word error in the noisy take is "Hi, UMM" for "Hi, umm". Each take starts from the imported card settings
+(`card_settings.reset()`), because the takes share one customer.
+
+| Take | Script line | Heard | Intent | Correct |
+|---|---|---|---|---|
+| female | Hi, umm, I wanted to ask, do you have a savings account with zero balance? | Hi, UMM, I wanted to ask, do you have a savings account with zero balance? | recommendation | yes |
+| female | Okay. And what's my balance? | Okay. And what's my balance? | clarify | yes |
+| female | The Platinum one. | The Platinum One | balance | yes |
+| female | Also, can you turn off ATM on my card, no wait, sorry, I mean turn ON online payments. | Also, can you turn off ATM on my card? No wait, sorry, I mean turn on online payments. | confirm | yes |
+| female | Yes, go ahead. | Yes, go ahead. | approval | yes |
+| female | Sorry, one more thing, when is my credit card bill due? | Sorry, one more thing, when is my credit card bill due? | credit | yes |
+| female | That's all, thanks. | That's all, thanks. | close | yes |
+| female_noisy | Hi, umm, I wanted to ask, do you have a savings account with zero balance? | Hi, UMM. I wanted to ask, do you have a savings account with zero balance? | recommendation | yes |
+| female_noisy | Okay. And what's my balance? | And what's my balance? | clarify | yes |
+| female_noisy | The Platinum one. | the Platinum One. | balance | yes |
+| female_noisy | Also, can you turn off ATM on my card, no wait, sorry, I mean turn ON online payments. | Also, can you turn off ATM on my card? No wait, sorry, I mean turn on online payments. | confirm | yes |
+| female_noisy | Yes, go ahead. | Yes, go ahead. | approval | yes |
+| female_noisy | Sorry, one more thing, when is my credit card bill due? | Sorry, one more thing. When is my credit card bill due? | credit | yes |
+| female_noisy | That's all, thanks. | That's all. Thanks. | close | yes |
+
+These takes are text-to-speech, not human callers. Synthetic Hindi, Hinglish and Marathi audio is reported in
+[heldout-benchmark.md](heldout-benchmark.md#speech-recognition-groq-whisper-16-december-2026).
 
 ## Text replay of the three scripts (run)
 
@@ -44,7 +72,7 @@ $env:SWARSETU_STANDIN_XLSX = "private\standin\Inbound_Voice_Agent_Dummy_Data_STA
 python tools/recording_scripts.py
 ```
 
-**Result: 21/21 checked steps pass** (19 caller lines plus 2 wallet approvals; keypad lines are not scored).
+**Result: 21/21 checked steps pass** (19 caller lines plus 2 wallet approvals; keypad lines are not scored). Each wallet approval also checks that, before the MPIN, the request is not succeeded and the card is unchanged, and that after the MPIN it is succeeded with the receipt and the card has changed.
 
 | Call | Checks | What the agent did |
 |---|---|---|
@@ -67,6 +95,6 @@ python tools/recording_scripts.py
 
 ## Limitations
 
-- Accents, background noise, barge-in timing and voice latency are untested.
+- Human accents, real background noise, barge-in timing and voice latency are untested; only text-to-speech takes and synthetic audio were run through speech recognition.
 - No recording of a human voice exists in the repository.
 - Text replay checks only the dialogue and the banking outcomes.

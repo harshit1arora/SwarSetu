@@ -16,10 +16,10 @@ const assert=require('node:assert/strict');
      return result;
    };
  });
- await page.goto(process.env.SWARSETU_TEST_URL||'http://127.0.0.1:8765');
+ await page.goto((process.env.SWARSETU_TEST_URL||'http://127.0.0.1:8765')+'/account');  // / is the public landing page
  await page.locator('#signup').click();
- await page.locator('[name=username]').fill('audio'+Date.now());
- await page.locator('[name=password]').fill('Sandbox-Audio-Test');
+ await page.locator('#account-form [name=username]').fill('audio'+Date.now());
+ await page.locator('#account-form [name=password]').fill('Sandbox-Audio-Test');
  await page.locator('#submit-account').click();
  await page.locator('.audio-tools summary').click();
  const codes=await page.locator('#lang option').evaluateAll(opts=>opts.map(o=>o.value));

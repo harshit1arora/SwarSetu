@@ -18,6 +18,8 @@ from openpyxl import load_workbook
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKBOOK = os.getenv("SWARSETU_STANDIN_XLSX")
+# Import a differently formatted copy instead (tests/test_workbook_variants.py); expected values still come from WORKBOOK.
+IMPORT = os.getenv("SWARSETU_IMPORT_XLSX") or WORKBOOK
 
 
 def iso(value):
@@ -48,7 +50,7 @@ class StandinAllCustomers(unittest.TestCase):
         quota.start()
         cls.addClassCleanup(quota.stop)
         server.init()
-        snapshot = judge_demo.workbook(Path(WORKBOOK), judge_demo.read_json(ROOT / "judge/standin_mapping.json"))
+        snapshot = judge_demo.workbook(Path(IMPORT), judge_demo.read_json(ROOT / "judge/standin_mapping.json"))
         snapshot["kind"] = "standin"
         with closing(storage.connect(server.DB)) as db, db:
             storage.begin_write(db)
@@ -93,11 +95,13 @@ class StandinAllCustomers(unittest.TestCase):
                 nonlocal checked
                 checked += 1
                 text = self.ask(call, question).get("text", "")
+                if "Shall I read the other" in text:  # a long list is read in part; "yes" reads the rest
+                    text += " " + self.ask(call, "yes").get("text", "")
                 missing = [f for f in facts if f not in text] + [f for f in absent if f in text]
                 if missing:
                     problems.append(f"{row['CIF_ID']} · {question!r} · missing {missing} · got {text[:160]!r}")
             accounts = [(row[f"SA{i}_Account_Number"], row[f"SA{i}_Account_Type"], row[f"SA{i}_Balance"])
-                        for i in (1, 2, 3) if row[f"SA{i}_Account_Number"]]
+                        for i in (1, 2, 3) if row.get(f"SA{i}_Account_Number")]
             for number, kind, balance in accounts:
                 expect(f"What is the balance of my account ending {number[-4:]}?", rupees(balance), number[-4:],
                        absent=(number,))

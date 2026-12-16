@@ -176,7 +176,7 @@ class BriefSweep(unittest.TestCase):
         self.turn(cid, "4102")
         sent = self.turn(cid, "yes")
         self.assertEqual(sent["intent"], "approval")
-        self.assertIn("Nothing changes until you do", sent["text"])
+        self.assertIn("Nothing changes until you approve it", sent["text"])
         self.assertNotEqual(self.api("status", call=cid)["state"], "succeeded")
         session = self.api("wallet-open", call=cid)["session"]
         wallet = self.api("wallet", session=session)

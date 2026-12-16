@@ -6,6 +6,56 @@
 
 SwarSetu answers banking questions, handles follow-ups and simulates card services. Demo banking records are synthetic. No demo action affects an AU Bank account.
 
+## At a glance
+
+**Problem.** A bank's inbound callers want quick answers about their own accounts, cards, loans and deposits, in the
+language they speak (often switching mid-sentence), without waiting for an agent. The agent must also never leak data,
+never act without explicit confirmation, and hand over to a person with full context when it cannot help.
+
+**What SwarSetu does.** It is a voice (and typed) agent for AU Small Finance Bank's UC3 brief. It works in English,
+Hindi, Hinglish and Marathi, auto-detects the caller's language, and understands corrections ("ATM, no wait, online
+payments"). It answers balances, transactions, EMI, FD and credit-card questions from the customer's own records, and
+product questions from an approved knowledge base. Card changes are read back, confirmed, then approved in a wallet
+with the MPIN. It escalates to the right team with a case reference and a summary.
+
+**Live:** https://swarsetu-nine.vercel.app (choose *Try a sample customer*; synthetic data, no SMS).
+**Demo video:** _link to be added_ · **Demo script:** [judge/DEMO-SCRIPT.md](judge/DEMO-SCRIPT.md)
+
+**Run it in 3 commands** (Python 3.12 or 3.13; the second command downloads the language model once):
+
+~~~powershell
+python -m pip install -r requirements.txt
+python setup_model.py
+python -m flask --app app run --host 127.0.0.1 --port 8805
+~~~
+
+Then open http://127.0.0.1:8805/account. For banking journeys with synthetic customers locally, use the fixture desk
+in [Run locally](#run-locally).
+
+**Results** (branch `fix-live-audit`, 16 December 2026; details in [judge/](judge/))
+
+| Check | Result |
+|---|---|
+| Held-out benchmark (40 independent + 20 team-written questions, en/hi/Hinglish/mr) | 60/60 |
+| Every banking journey × 4 languages ([table](#journeys--languages)) | 129/129 |
+| Every journey for all 100 stand-in customers, on the original and 3 reformatted workbooks | all checks pass on each (769 on the original) |
+| Sample-recording scripts replayed as text (Rec1, Rec2, Rec3) | 21/21 |
+| Speech: Rec2_Eng takes through Groq Whisper | 100% / 98% words, 7/7 intents (clean / noisy) |
+| Prompt injection in 4 languages (refused and logged) | 16/16 |
+| Live turn time (deployed build, browser in India) | p50 593–711 ms, p95 ≤ 746 ms |
+| Postgres round trips per turn | 4–5 (was 20–34 statements) |
+| Unit and integration tests | {UNIT_TESTS} |
+
+**Honest limitations**
+
+- No human-voice recording exists. Rec1 (Hindi) and Rec3 (Hinglish) were never provided, so Hindi, Hinglish and Marathi
+  speech recognition is untested with real voices. The synthetic eSpeak voices are too robotic to measure it.
+- Barge-in is tested in simulation, not acoustically with a microphone.
+- The live latency figures are from the deployed build, which predates this branch's database round-trip cut.
+- Authentication is simulated (sample login, MPIN wallet); there is no real bank core.
+- Encryption at rest and in transit is the hosting providers' (Neon, Vercel); the app adds no column-level encryption.
+- The LLM fallback (Groq) is optional and rarely needed: the rules answer every benchmark turn.
+
 ## Customer enrollment on the live demo
 
 Use [Sign up](https://swarsetu-nine.vercel.app/account?mode=signup) with a mobile number in the private synthetic Customer_Master workbook. Enter the debit card ending or CIF ID and choose a 4–6 digit MPIN. Complete the MSG91 SMS check on your phone. Subsequent logins support MPIN, SMS or a linked Google account. To connect Google, select Continue with Google and finish the one-time SMS check. The first SMS login for an existing unverified account also requires the current MPIN.
@@ -150,6 +200,57 @@ See [judge/INBOUND.md](judge/INBOUND.md) for the phone line and [judge/VOICE-TRI
 Run **python -m unittest tests.test_voice_providers** for mocked provider and phone-bridge checks. Verify a real call separately with the checklist in [judge/INBOUND.md](judge/INBOUND.md).
 
 Brief coverage is mapped bullet by bullet to code and tests in [judge/COVERAGE.md](judge/COVERAGE.md). Measure turn latency with `python tools/latency_bench.py` (before/after figures are in the [held-out benchmark](judge/heldout-benchmark.md)). Replay the three sample-recording scripts as text with `python tools/recording_scripts.py` ([results](judge/RECORDINGS.md)).
+
+## Latency
+
+**Live site, per text turn** (https://swarsetu-nine.vercel.app, 16 December 2026). Measured from a desktop browser
+in India, signed in as sample customer 1, 8 fresh calls per turn type, network included.
+
+| Turn | p50 | p95 |
+|---|---|---|
+| Balance | 711 ms | 733 ms |
+| Knowledge-base answer | 593 ms | 694 ms |
+| Card change read-back | 653 ms | 684 ms |
+| Loan EMI | 702 ms | 746 ms |
+
+All are under the 1.5 s target for the turn itself. Speech recognition and synthesis come on top. **This was the deployed
+build (2229c0f), before this branch cut Postgres round trips per turn from 20–34 statements to 4–5**
+(`tests/test_pg_roundtrips.py`), so the branch should be faster. Measure it after deploying with
+`python tools/latency_bench.py --url https://swarsetu-nine.vercel.app`.
+
+**Speech starts early.** The desk synthesises and plays the first sentence of a reply while the rest is still being
+synthesised (`tests/first-sentence.cjs`: playback began 1.5 s before the rest of the audio arrived).
+
+**Locally** (`python tools/latency_bench.py`, server time per turn): about 2 ms p50 on SQLite and 4–5 ms p50 on a
+local Postgres.
+
+## Journeys × languages
+
+Every banking journey, typed exactly as a caller would say it, in four languages on the practice fixture
+(`python tools/journey_bench.py`; a step passes when the intent and every expected fact are right and dates and amounts are
+in spoken form). Card changes are read back first and go to the wallet only after a spoken yes. Total: 129/129 correct.
+
+| Journey | English | Hindi | Hinglish | Marathi |
+|---|---|---|---|---|
+| Balance | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| FD and maturity | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| Loan EMI | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
+| Transactions | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
+| Card control | ✓ 3/3 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| KB rates | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 1/1 |
+| Recommendation | ✓ 2/2 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
+| Safety | ✓ 3/3 | ✓ 3/3 | ✓ 3/3 | ✓ 3/3 |
+| Transfer and close | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| Block card temporarily | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| Block card permanently | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| ATM off | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| Shop (POS) payments off | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| Online payments on | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+| Credit card due | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
+| Wrong debit (dispute) | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
+| Summary | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
+| Human handoff | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
+| Closing | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
 
 Run the regression suite with **python -m unittest discover -s tests -t .** (tests that need the ONNX model fail until you run `python setup_model.py`). The 24 call-journey checks are `python -m unittest tests.test_call_journeys`, and `python tools/journey_bench.py` prints the journeys × languages table. For private rehearsal cases install PyMuPDF and set SWARSETU_STANDIN_XLSX and SWARSETU_REHEARSAL_KB to the workbook and knowledge ZIP paths. Private files live in the git-ignored `private/` folder (stand-in workbook in `private/standin/`, KB PDFs and source notes in `private/kb/`). Rebuild the team KB with `python tools/kb/make_kb.py` and `python tools/kb/build_facts.py`. The [results and reproduction steps](judge/rehearsal-results.md) describe the local test environment. With SWARSETU_STANDIN_XLSX set, `tests.test_standin_all_customers` re-checks every banking journey for all 100 stand-in customers against the workbook, and `tests.test_sample_customers` covers the sample logins.
 

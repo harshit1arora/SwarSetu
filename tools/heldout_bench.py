@@ -161,6 +161,12 @@ def run(workbook, out_path):
             started = time.perf_counter()
             reply = client.post("/api/turn", json=dict(call=call, text=turn["say"], auto=True), **BASE).get_json()
             elapsed = (time.perf_counter() - started) * 1000
+            # A long list is read in part with an offer of the rest ("Shall I read the other 2?"). A caller who wants it
+            # all says yes; the facts are then checked across both replies (the same call, the same turn).
+            offer = judge_bank.MORE_QUESTION.get(reply.get("lang") or "en", "").split("{n}")[0]
+            if offer and offer in (reply.get("text") or "") and check(reply, turn.get("expect") or {}):
+                rest = client.post("/api/turn", json=dict(call=call, text="yes", auto=True), **BASE).get_json()
+                reply = dict(reply, text=reply["text"] + " " + (rest.get("text") or ""))
             times.append((elapsed, item["id"], n))
             issues = check(reply, turn.get("expect") or {})
             problems += [f"turn {n}: {p}" for p in issues]

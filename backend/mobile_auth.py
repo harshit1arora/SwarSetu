@@ -28,22 +28,22 @@ def within_limits(*budgets):
         caps[digest]=maximum
         params.extend((digest,now+seconds))
     values=",".join(["(?,1,?)"]*len(budgets))
-    with closing(storage.connect(server.DB)) as db,db:
-        rows=db.execute(f"""INSERT INTO limits(bucket,hits,expires) VALUES {values}
+    # One atomic upsert reserves every quota (one database round trip on Postgres, see storage.one_statement).
+    rows=storage.one_statement(server.DB,f"""INSERT INTO limits(bucket,hits,expires) VALUES {values}
             ON CONFLICT(bucket) DO UPDATE SET
               hits=CASE WHEN limits.expires<=? THEN 1 ELSE limits.hits+1 END,
               expires=CASE WHEN limits.expires<=? THEN excluded.expires ELSE limits.expires END
-            RETURNING bucket,hits""",(*params,now,now)).fetchall()
-        if any(row[1]==1 for row in rows):
-            db.execute("DELETE FROM limits WHERE expires<=?", (now,))
-        if any(row[1]>caps[row[0]] for row in rows):
-            # Refused requests should not consume another caller's shared quota.
-            if len(rows)>1:
-                for row in rows:
-                    if row[1]<=caps[row[0]]:
-                        db.execute("UPDATE limits SET hits=hits-1 WHERE bucket=?",(row[0],))
-            return False
-        return True
+            RETURNING bucket,hits""",(*params,now,now))
+    if any(row[1]==1 for row in rows):
+        storage.one_statement(server.DB,"DELETE FROM limits WHERE expires<=?",(now,))  # occasional housekeeping
+    if any(row[1]>caps[row[0]] for row in rows):
+        # Refused requests should not consume another caller's shared quota.
+        if len(rows)>1:
+            for row in rows:
+                if row[1]<=caps[row[0]]:
+                    storage.one_statement(server.DB,"UPDATE limits SET hits=hits-1 WHERE bucket=?",(row[0],))
+        return False
+    return True
 
 def configured():
     if os.getenv("SMS_PROVIDER") == "msg91":
