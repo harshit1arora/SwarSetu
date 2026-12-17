@@ -39,6 +39,8 @@ def create_tables(db):
         CREATE INDEX IF NOT EXISTS desk_snapshot_time ON desk_snapshot(chat,created);
         CREATE TABLE IF NOT EXISTS chat_focus(chat TEXT PRIMARY KEY, intent TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS chats(id TEXT PRIMARY KEY, owner TEXT NOT NULL, created REAL NOT NULL);
+        CREATE TABLE IF NOT EXISTS sample_chat_session(chat TEXT PRIMARY KEY, session_hash TEXT NOT NULL);
+        CREATE INDEX IF NOT EXISTS sample_by_session ON sample_chat_session(session_hash,chat);
         CREATE INDEX IF NOT EXISTS chat_recent ON chats(created);
         CREATE INDEX IF NOT EXISTS chat_owner ON chats(owner,created DESC);
         CREATE TABLE IF NOT EXISTS messages(seq INTEGER PRIMARY KEY, chat TEXT NOT NULL, role TEXT NOT NULL,
@@ -81,10 +83,25 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             from backend import mobile_auth
             return {"available":bool(available and mobile_auth.configured()),"direct":os.getenv("TWILIO_PHONE_NUMBER") if available and mobile_auth.configured() else None}
         return {"available":bool(available)}
+    # The three sample profiles share synthetic banking records, never transcripts.
+    # Old calls without a login binding must also stay private.
+    sample_session = None
+    if judge_bank.mode() == "standin" and owner in ("sample-1","sample-2","sample-3"):
+        if not login:
+            raise PermissionError("Sample login required.")
+        sample_session = hashlib.sha256(login.encode()).hexdigest()
+
+    def in_session(chat):
+        return sample_session is None or db.execute(
+            "SELECT 1 FROM sample_chat_session WHERE chat=? AND session_hash=?",
+            (chat,sample_session)).fetchone() is not None
+
     if action=='history':
+        scope = " AND h.id IN (SELECT chat FROM sample_chat_session WHERE session_hash=?)" if sample_session else ""
+        params = (owner,sample_session) if sample_session else (owner,)
         rows=db.execute("""SELECT h.id,h.created,c.lang,c.state,r.operation,
             (SELECT substr(body,1,80) FROM messages WHERE chat=h.id AND role='caller' ORDER BY seq LIMIT 1) AS title
-            FROM chats h JOIN calls c ON c.id=h.id LEFT JOIN bank_request r ON r.op=c.op WHERE h.owner=? ORDER BY h.created DESC""",(owner,))
+            FROM chats h JOIN calls c ON c.id=h.id LEFT JOIN bank_request r ON r.op=c.op WHERE h.owner=?""" + scope + " ORDER BY h.created DESC",params)
         return {'chats':[dict(row) for row in rows]}
     if action=='start':
         auto=data.get('auto') is True or data.get('lang')=='auto'
@@ -93,6 +110,8 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             data=dict(data,lang='en')
         result=run(db,action,data)
         db.execute('INSERT INTO chats VALUES(?,?,?)',(result['call'],owner,time.time()))
+        if sample_session:
+            db.execute("INSERT INTO sample_chat_session VALUES(?,?)",(result['call'],sample_session))
         language.remember(db,result['call'],data.get('lang','en'),fixed=not auto)
         pack=languages[data.get('lang','en')]
         greeting=pack.get('greeting') or {
@@ -115,7 +134,7 @@ def dispatch(db,action,data,owner,run,languages,login=None):
             db.execute('INSERT INTO phone_pairs(chat,digest,expires) VALUES(?,?,?)',
                        (result['call'],hashlib.sha256(code.encode()).hexdigest(),time.time()+300))
             result.update(phoneNumber=number,phoneCode=code)
-        if isinstance(data.get("resume"),str) and judge_bank.mode() in judge_bank.DATA_MODES:
+        if isinstance(data.get("resume"),str) and in_session(data["resume"]) and judge_bank.mode() in judge_bank.DATA_MODES:
             # A new call may inherit a recent read topic, never a wallet, approval or operation.
             prior=db.execute("""SELECT b.topic,b.account FROM chats h
                 JOIN bank_context b ON b.chat=h.id JOIN calls c ON c.id=h.id
@@ -141,6 +160,8 @@ def dispatch(db,action,data,owner,run,languages,login=None):
         cid=row[0] if row else None
     else:
         cid=data.get('call')
+    if not in_session(cid):
+        raise PermissionError("Chat unavailable for this login.")
     if action=='turn' and isinstance(cid,str):
         # One round trip loads what this turn reads (this call and the caller's own records); see turnstate.py.
         turnstate.prefetch(db,cid,owner)

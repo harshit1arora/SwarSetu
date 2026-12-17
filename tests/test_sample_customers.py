@@ -36,6 +36,27 @@ class SampleCustomers(unittest.TestCase):
         self.server, self.storage = server, storage
         return app.test_client()
 
+    def test_sample_history_is_private_to_each_login(self):
+        client = self.boot("standin",load=False)
+        from app import app
+        from backend import judge_bank
+        with closing(self.storage.connect(self.server.DB)) as db, db:
+            snap = json.loads((ROOT/"judge/fixture.json").read_text(encoding="utf8"))
+            snap["kind"]="standin"
+            judge_bank.load(db,snap,"sample-isolation")
+        with patch("backend.sample.SAMPLES",("0001","0002","0003")):
+            other=app.test_client()
+            def post(c,action,**data):
+                return c.post("/api/"+action,json=data,**BASE)
+            self.assertEqual(post(client,"sample/login",slot=1).status_code,200)
+            cid=post(client,"start",lang="en").json["call"]
+            self.assertEqual(post(other,"sample/login",slot=1).status_code,200)
+            self.assertEqual(post(other,"history").json["chats"],[])
+            self.assertEqual(post(client,"history").json["chats"][0]["id"],cid)
+            for action in ("transcript","statement","wallet-open","status"):
+                self.assertEqual(post(other,action,call=cid).status_code,403)
+            self.assertNotIn("resumed",post(other,"start",lang="en",resume=cid).json)
+
     def test_not_offered_outside_standin(self):
         client = self.boot("fixture")
         self.assertEqual(client.post("/api/sample/list", json={}, **BASE).get_json()["samples"], [])

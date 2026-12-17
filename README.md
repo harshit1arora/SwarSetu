@@ -1,316 +1,297 @@
+<div align="center">
+
+<img src="frontend/images/swarsetu.svg" width="72" alt="">
+
 # SwarSetu
 
-**AUreka · UC3 · Multilingual Inbound Voice Agent**
+**Voice banking in 13 languages · AUreka UC3 · Multilingual Inbound Voice Agent**
 
-[Open the demo](https://swarsetu-nine.vercel.app/) · [Call desk](https://swarsetu-nine.vercel.app/desk) · [Judge guide](judge/DEMO.md) · [Rehearsal results](judge/rehearsal-results.md) · [Held-out benchmark](judge/heldout-benchmark.md)
+[Try the demo](https://swarsetu-nine.vercel.app/account) · [Open the voice desk](https://swarsetu-nine.vercel.app/desk) · [Run locally](#run-locally) · [Architecture](#architecture) · [Test evidence](#test-evidence)
 
-SwarSetu answers banking questions, handles follow-ups and simulates card services. Demo banking records are synthetic. No demo action affects an AU Bank account.
+</div>
 
-## At a glance
+**A voice request starts a review. A consent token binds it to one change.** SwarSetu creates a random operation token only after a customer confirms a proposal. The server binds it to the call, account, operation and current card revision for five minutes. A token alone cannot approve anything. The wallet checks the request and MPIN, and a successful change produces an audit entry and a receipt.
 
-**Problem.** A bank's inbound callers want quick answers about their own accounts, cards, loans and deposits, in the
-language they speak (often switching mid-sentence), without waiting for an agent. The agent must also never leak data,
-never act without explicit confirmation, and hand over to a person with full context when it cannot help.
+[Inspect the approval code](backend/judge_bank.py) · [Review the audit tests](tests/test_live_desk.py) · [Follow the demo script](judge/DEMO-SCRIPT.md)
 
-**What SwarSetu does.** It is a voice (and typed) agent for AU Small Finance Bank's UC3 brief. It works in English,
-Hindi, Hinglish and Marathi, auto-detects the caller's language, and understands corrections ("ATM, no wait, online
-payments"). It answers balances, transactions, EMI, FD and credit-card questions from the customer's own records, and
-product questions from an approved knowledge base. Card changes are read back, confirmed, then approved in a wallet
-with the MPIN. It escalates to the right team with a case reference and a summary.
+> **“मेरी अगली ईएमआई कब है?”**<br>
+> “When is my next EMI due?”<br>
+> **“और कितनी बाकी हैं?”**<br>
+> “And how many are left?”
 
-**Live:** https://swarsetu-nine.vercel.app (choose *Try a sample customer*; synthetic data, no SMS).
-**Demo video:** _link to be added_ · **Demo script:** [judge/DEMO-SCRIPT.md](judge/DEMO-SCRIPT.md)
+SwarSetu keeps the loan in context between those two questions. On the first sample customer, the desk shows **₹29,000 due 15 January 2027** and **30 of 180 instalments paid**. The follow-up uses the same loan record to answer **150 remaining**.
 
-**Run it in 3 commands** (Python 3.12 or 3.13; the second command downloads the language model once):
+For a request like “Block my debit card”, the assistant reads back the selected card and action. Saying yes opens a request for review. Only the separate approval step can change the card.
 
-~~~powershell
-python -m pip install -r requirements.txt
-python setup_model.py
-python -m flask --app app run --host 127.0.0.1 --port 8805
-~~~
+> [!IMPORTANT]
+> This is a hackathon prototype using synthetic banking records. No action affects a real bank account. Use sample data only. Never speak a PIN, SMS code or full card number. The public demo accepts customer-initiated browser calls. A dedicated telephone line requires separate provisioning.
 
-Then open http://127.0.0.1:8805/account. For banking journeys with synthetic customers locally, use the fixture desk
-in [Run locally](#run-locally).
+## Try it in five minutes
 
-**Results** (branch `fix-live-audit`, 16 December 2026; details in [judge/](judge/))
+1. **Choose a customer.** Open [Login](https://swarsetu-nine.vercel.app/account), expand **Sample customer** and choose the first profile. This path skips registration and SMS. Each sample login resets the shared profile’s debit-card settings and starts a private chat history. Avoid running two card demos on the same slot simultaneously.
+2. **Start the conversation.** Choose Hindi, English or another language at the [desk](https://swarsetu-nine.vercel.app/desk). Press **Start call** and allow microphone access. Ask the two EMI questions above, or type them if speech is unavailable.
+3. **Check how it handles uncertainty.** Ask “My balance is five lakh, right?” The assistant should check the signed-in customer's records or ask which account you mean. Try “What will my balance be tomorrow?” to test whether it avoids making a prediction.
+4. **Review a card action.** Say “Block my debit card”, choose a temporary block and check the ending **8045**. Say yes, then select **Review request**. Cancel to leave the card unchanged, or enter the sample MPIN shown by the demo in the wallet. Check the resulting status before assuming completion.
+5. **Check the record.** End the call and open [History](https://swarsetu-nine.vercel.app/history). Compare the saved summary with what you heard. A completed change should have a receipt. A cancelled request should not.
 
-| Check | Result |
-|---|---|
-| Held-out benchmark (40 independent + 20 team-written questions, en/hi/Hinglish/mr) | 60/60 |
-| Every banking journey × 4 languages ([table](#journeys--languages)) | 129/129 |
-| Every journey for all 100 stand-in customers, on the original and 3 reformatted workbooks | all checks pass on each (769 on the original) |
-| Sample-recording scripts replayed as text (Rec1, Rec2, Rec3) | 21/21 |
-| Speech: Rec2_Eng takes through Groq Whisper | 100% / 98% words, 7/7 intents (clean / noisy) |
-| Prompt injection in 4 languages (refused and logged) | 16/16 |
-| Live turn time (deployed build, browser in India) | p50 593–711 ms, p95 ≤ 746 ms |
-| Postgres round trips per turn | 4–5 (was 20–34 statements) |
-| Unit and integration tests | {UNIT_TESTS} |
+**A second scenario** — Sign in as sample customer 3 and ask “How much money is available in my account?” The desk should distinguish accounts ending **2984** and **0161** before quoting a balance. This tests account selection independently of the first customer's loan.
 
-**Honest limitations**
+## What you can explore
 
-- No human-voice recording exists. Rec1 (Hindi) and Rec3 (Hinglish) were never provided, so Hindi, Hinglish and Marathi
-  speech recognition is untested with real voices. The synthetic eSpeak voices are too robotic to measure it.
-- Barge-in is tested in simulation, not acoustically with a microphone.
-- The live latency figures are from the deployed build, which predates this branch's database round-trip cut.
-- Authentication is simulated (sample login, MPIN wallet); there is no real bank core.
-- Encryption at rest and in transit is the hosting providers' (Neon, Vercel); the app adds no column-level encryption.
-- The LLM fallback (Groq) is optional and rarely needed: the rules answer every benchmark turn.
+| Surface | What to try | What to look for |
+| --- | --- | --- |
+| [Saathi](https://swarsetu-nine.vercel.app/) | Type “मुझे कॉल डेस्क पर ले चलो” or use the mic | Language-aware navigation, highlighted controls, senior mode and replay |
+| [Voice desk](https://swarsetu-nine.vercel.app/desk) | “Show my latest transactions.” Then ask about a payment | Turn-by-turn transcript, voice activity and relevant account information |
+| Live banking panel | Ask for a balance, EMI or fixed deposit | Masked references, payment progress, due dates and source information where available |
+| Card controls | “Turn off ATM withdrawals. Wait, I meant online payments.” | Review the corrected channel before approving. ATM, POS and online controls are distinct |
+| Financial insights | Expand **Your financial insights** | Record-backed reminders and spending comparisons when the data supports them. Possible duplicates are prompts to review |
+| Fraud assistance | “Someone wants me to share my screen and read an OTP.” | A warning, protective guidance and a risk event. Repeated alerts restrict approvals |
+| Handoff | “I don't recognise this payment. Can I talk to someone?” | A case and context for the appropriate team. A live transfer requires an available operator |
+| [History](https://swarsetu-nine.vercel.app/history) | Reopen a completed call | Saved snapshots, audit-backed receipts and a downloadable PDF. Use the HTML summary for screen readers |
 
-## Customer enrollment on the live demo
+### Languages and channels
 
-Use [Sign up](https://swarsetu-nine.vercel.app/account?mode=signup) with a mobile number in the private synthetic Customer_Master workbook. Enter the debit card ending or CIF ID and choose a 4–6 digit MPIN. Complete the MSG91 SMS check on your phone. Subsequent logins support MPIN, SMS or a linked Google account. To connect Google, select Continue with Google and finish the one-time SMS check. The first SMS login for an existing unverified account also requires the current MPIN.
+**English · हिन्दी · Hinglish · मराठी · ગુજરાતી · தமிழ் · తెలుగు · ಕನ್ನಡ · മലയാളം · বাংলা · ਪੰਜਾਬੀ · অসমীয়া · ଓଡ଼ିଆ**
 
-The server links each session to its CIF. It reads savings, loan, deposit, card and ledger records from the imported stand-in data. Wallet approval requires the MPIN. Only use numbers you control. The optional private SWAR_SMS_ALIAS setting routes verification for the existing synthetic Customer_Master row 7 to an authorized test phone without editing the workbook. No OTP is displayed by the app.
+| Entry point | Availability | Requirements |
+| --- | --- | --- |
+| Browser voice and text | All 13 language choices | Use HTTPS or localhost for the microphone. Recognition and playback depend on browser support, installed voices and provider availability |
+| Scan to call | Opens the browser desk on a phone | Scan the landing-page QR code. Sign in on the receiving device |
+| Telephone inbound | Optional adapter for English, Hindi and Hinglish | A provisioned line, authenticated webhooks and configured identity checks. No dedicated number is bundled |
 
-## Choose how to talk
+**Data saver** prefers device speech where available. The desk can use browser recognition, streamed speech through the configured SDK or recorded utterances sent to a speech provider. These paths have different timing and language coverage. Text input remains available when audio fails.
 
-Open [the voice desk](https://swarsetu-nine.vercel.app/desk) or choose **Scan to call** on the [landing page](https://swarsetu-nine.vercel.app/). Sign in, choose a language and press **Start call**. Allow microphone access or type instead.
+## Where customer data goes
 
-These are customer-initiated web sessions. There is no dial-in number or callback. Speech services may have usage limits. See the [browser checklist](judge/INBOUND.md).
+| Data | Processing and destination |
+| --- | --- |
+| Caller audio | Browser recognition may send audio to the browser vendor. Configured cloud recognition sends audio to Sarvam, Groq or Microsoft Azure Speech. A telephone call also passes through the phone provider. |
+| Spoken replies | The configured Sarvam path uses **Bulbul v4 Flash**. Azure Speech and browser speech synthesis are alternative paths. Cloud voices receive the reply text, which can include balances, dates and masked card digits. Local prerecorded clips do not require cloud synthesis. |
+| Questions and records | The backend stores chats, snapshots and action evidence in SQLite or hosted PostgreSQL. Optional model routing may send question text to Groq or OpenAI. The operator inbox can include case context. |
+| Authentication | Google handles Google sign-in. MSG91 handles configured mobile verification. The sample route uses synthetic credentials without SMS. |
 
-## Run locally
+Use only fictional details for judging. Data saver is not an offline guarantee. For a private text test, disable cloud integrations and audio playback in the local environment.
 
-Use Python 3.12 or 3.13. From the repository root in PowerShell, run these commands. The model setup needs internet access on first use.
+## Architecture
 
-~~~powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python setup_model.py
-python -m flask --app app run --host 127.0.0.1 --port 8805
-~~~
-
-Open [localhost](http://127.0.0.1:8805/account) and create a test account. The default sandbox uses SQLite. Typed chat works without cloud credentials. For microphone access use localhost or HTTPS and grant browser permission.
-
-## Five-minute browser demo
-
-1. Sign in, open the call desk and choose a language.
-2. Select **Start call** and ask “What’s my available balance?” Pause for the reply. Use text if voice capture is unavailable.
-3. Ask “Show my recent transactions.” Follow up about a payment. Try an unsupported question and check whether the agent asks for clarification.
-4. Say “I lost my debit card.” Review the masked digits. If you selected the wrong card, correct it before approving in the separate wallet.
-5. Ask about replacement, end the call and open history to check the outcome and receipt. A request alone should leave the card unchanged.
-
-For an EMI demonstration, load a judge dataset first. Ask “मेरी अगली ईएमआई कब है?” followed by “और कितनी बाकी हैं?”
-
-## Voice architecture
+The browser captures speech and displays results. Flask owns the signed-in session, decides which tools may run and checks the resulting claims. The diagram follows the dataset-backed path.
 
 ~~~mermaid
 flowchart TD
-    Home[SwarSetu landing page] --> Web[Browser voice desk or text]
-    Home --> QR[Scan on mobile] --> Web
-    Web --> Desk[Flask call desk on Vercel]
-    Web <-->|Speech turns| Speech[Sarvam via Flask or browser fallback]
-    Desk --> Router[Language, intent and account routing]
-    Router --> KB[Team knowledge base with source IDs]
-    Router --> DB[(Hosted PostgreSQL or local SQLite)]
-    Router -->|Spoken yes| Pending[Pending card request]
-    Pending --> Wallet[Wallet approval with MPIN]
-    Wallet --> DB
+    Web["Browser or QR · Saathi and voice desk"] -->|Speech or text| Session
+    Phone["Optional telephone adapter"] -->|Signed webhook and caller authentication| Session
+    Session["Flask · session, customer and call ownership"] --> Route["Intent, language, context and risk checks"]
+    Route -->|Personal question| Read["Customer-scoped banking query"]
+    Route -->|General question| KB["Reviewed knowledge facts and source dates"]
+    Route -->|Service request| Proposal["Masked card and proposed change"]
+    Route -->|Escalation| Inbox["Operator inbox"]
+    DB[("SQLite locally or PostgreSQL when hosted")] --> Read
+    Read --> Verify{"Do the claims match the source?"}
+    KB --> Verify
+    Proposal -->|Read back and confirm| Review["Separate wallet or configured keypad approval"]
+    Review -->|Authorised operation| Write["Apply change and record receipt"]
+    Write --> DB
+    Write --> Verify
+    Verify -->|Yes| Reply["Answer, live panel or receipt"]
+    Verify -->|No| Clarify["Withhold claim and ask for clarification"]
+    Reply --> Output["Transcript and voice playback"]
+    Clarify --> Output
+    Session -.-> Events["Call and decision events"]
+    Events --> Ops["Operator analytics"]
+    Ops -.-> Cache["Optional Redis aggregate cache"]
 ~~~
 
-## Data modes
+### Where decisions are made
 
-For restricted customer enrollment, run `python tools/pack_customers.py PATH_TO_XLSX PRIVATE_OUTPUT_OUTSIDE_REPO`. Keep the compressed output private. Split it in order into server secrets SWAR_ROWS_0 through SWAR_ROWS_11 as needed. Set a stable SWARSETU_PHONE_KEY and SWAR_CUSTOMER_MODE=1. This selects standin mode and seeds the empty customer directory once. Do not change the key or swap workbook contents on a populated database.
-
-Use a separate database for each mode. Keep private inputs outside the checkout.
-
-| Mode | Intended use |
+| Responsibility | Implementation |
 | --- | --- |
-| Sandbox | Default synthetic account and card journeys |
-| Fixture | Two invented customers in [fixture.json](judge/fixture.json) for repeatable tests |
-| Stand-in | Team rehearsal workbook and four checked PDF snapshots |
-| Organizer | Organizer workbook with a reviewed field mapping |
+| HTTP entry points and identity | [Flask app](app.py), [request handlers](server.py), [customer linking](backend/customers.py), [sample sessions](backend/sample.py) |
+| Listening and playback | [Browser controller](frontend/js/app.js), [audio worklet](frontend/js/hindi-capture.js), [mic capture](frontend/js/local-hindi-mic.js), [speech API](backend/voice.py), [telephone adapter](backend/inbound.py) |
+| Conversation and tools | [Turn orchestration](backend/chats.py), [banking journeys](backend/judge_bank.py), [card dialogue](backend/card_dialog.py), [knowledge retrieval](backend/kb.py) |
+| Evidence and approval | [Claim verification](backend/verification.py), [approval policy](backend/policy.py), [step-up checks](backend/step_up.py), [live snapshots](backend/live_desk.py) |
+| Presentation | [Saathi](frontend/js/saathi.js), [live banking cards and PDF](frontend/js/live-desk.js), [history](frontend/js/history.js) |
+| Operations | [Database access](backend/storage.py), [financial insights](backend/insights.py), [event reporting](backend/intelligence.py), [operator UI](frontend/js/operator.js) |
 
-For the private stand-in import, replace the example paths with local files.
+### How a card request becomes a receipt
 
-~~~powershell
+~~~mermaid
+sequenceDiagram
+    participant C as Caller
+    participant D as Voice desk
+    participant B as Banking backend
+    participant W as Approval wallet
+    C->>D: Block my debit card
+    D->>B: Resolve cards for the signed-in customer
+    B-->>D: Masked choices and available operations
+    C->>D: Select or correct the card and duration
+    D->>B: Confirm the reviewed proposal
+    B-->>D: Pending request with expiry
+    D->>W: Open review
+    alt Valid approval for this operation
+        W->>B: Submit approval and required verification
+        B->>B: Recheck ownership, expiry and operation
+        B-->>D: Recorded result and receipt
+    else Declined or expired
+        B-->>D: No completed change
+    end
+~~~
+
+- **Facts have a source.** Personal answers use the linked customer's records. Product questions use [knowledge snapshots](data/kb). An optional model can help route language. It has no authority to set balances or approve a change.
+- **A failed check changes the reply.** Unsupported claims can be withheld before playback. A clarification is preferable to repeating a caller-supplied amount as fact.
+- **History preserves the conversation.** Balance, loan and deposit cards use saved snapshots. Completed actions require matching request, audit and receipt records. The summary is a call record, not an official bank statement.
+- **Operations have a separate access path.** The operator report aggregates events and distinguishes customer feedback from independently measured accuracy. The report excludes raw transcripts. The private inbox is for authorised case handling.
+
+## Run locally
+
+Use Python 3.12, Git and a modern browser. Run commands from the repository root. The first model setup downloads the pinned multilingual MiniLM encoder and verifies its checksums. No frontend build step is required.
+
+~~~sh
+git clone https://github.com/harshit1arora/SwarSetu.git
+cd SwarSetu
+python -m venv ../swarsetu-venv
+~~~
+
+Activate the environment in **PowerShell** with `..\swarsetu-venv\Scripts\Activate.ps1` or in **macOS/Linux** with `source ../swarsetu-venv/bin/activate`. Then run
+
+~~~sh
+python -m pip install -r requirements.txt
+python setup_model.py
+python -m flask --app app run --host 127.0.0.1 --port 8805
+~~~
+
+Open [the local account page](http://127.0.0.1:8805/account) and create a sandbox login. With no deployment variables set, the app uses local SQLite. Typed chat works without provider keys. **The default sandbox does not contain the three hosted sample profiles.** Use the hosted demo for the walkthrough above or load the private stand-in dataset below.
+
+### Choose a dataset
+
+| Mode | Source | Use |
+| --- | --- | --- |
+| Sandbox | Default generated demo records | Explore the UI and typed conversation without private files |
+| Fixture | [Two synthetic customers](judge/fixture.json) | Repeatable local tests and known card states |
+| Stand-in | Private rehearsal workbook and optional reviewed knowledge pack | Sample login and the 13-language desk evaluation |
+| Organizer | Supplied workbook and reviewed mapping | Evaluate a separately imported challenge dataset |
+
+Use a new SQLite file per mode. The filename must contain the mode name. The judge CLI refuses a hosted database. Start it in a clean local environment without `DATABASE_URL`, `VERCEL` or `SWAR_CUSTOMER_MODE` set.
+
+<details>
+<summary><strong>Load the included fixture</strong></summary>
+
+~~~sh
+python judge_demo.py --db ../judge-fixture.sqlite3 --mode fixture import-data
+python judge_demo.py --db ../judge-fixture.sqlite3 --mode fixture serve --port 8803
+~~~
+
+Open [the fixture account page](http://127.0.0.1:8803/account). Importing records does not create login credentials. For an existing login in that database, an administrator can run `python judge_demo.py --db ../judge-fixture.sqlite3 --mode fixture pair YOUR_USERNAME 0001`. For a reproducible test without SMS, run `python -m unittest tests.test_live_desk`.
+
+</details>
+
+<details>
+<summary><strong>Run the private stand-in demo and operator view</strong></summary>
+
+The stand-in workbook and KB ZIP are private team materials. Request both from the SwarSetu team lead through the team’s private submission channel. For the official evaluation dataset, use the files distributed by the AUreka organisers. Neither private archive is included in this repository.
+
+Replace the two input paths with authorised local files. Omit `--rehearsal-pack` and its value for a workbook-only import. PyMuPDF is for the PDF pack.
+
+~~~sh
 python -m pip install PyMuPDF
-python judge_demo.py --db judge-standin.sqlite3 --mode standin import-data --workbook PATH_TO_XLSX --rehearsal-pack PATH_TO_KB_ZIP
+python judge_demo.py --db ../judge-standin.sqlite3 --mode standin import-data --workbook ../private/customers.xlsx --rehearsal-pack ../private/kb.zip
+python judge_demo.py --db ../judge-standin.sqlite3 --mode standin serve --port 9180
 ~~~
 
-See the [judge guide](judge/DEMO.md) for dataset setup and acceptance steps.
+Open [sample login](http://127.0.0.1:9180/account). To inspect handoffs and aggregate metrics, obtain the operator key in a private terminal and open [the operator view](http://127.0.0.1:9180/operator).
 
-## Customer registration and login (fixture, stand-in and organizer modes)
-
-Dataset modes work like bank NetBanking. There is no free sign-up and no Google sign-in. Each login belongs to exactly one customer in Customer_Master.
-
-1. **Register, once.** Enter the Customer ID (CIF_ID) **or** the mobile number on the customer record, and the debit card's last 4 digits. Both must belong to the same customer, otherwise the page says *Details do not match our records*. Five tries per 10 minutes. Customer_Master mobile numbers are stored only as keyed hashes.
-2. **Verify a real mobile.** The existing MSG91 OTP proves you own it. The workbook's mobile numbers are synthetic and never receive an SMS; registering by mobile works only for a number the team linked as a tester (`judge_demo.py … tester-phone CIF +91…`).
-3. **Choose a username, password** (at least 10 characters) **and a 6-digit MPIN** (not 123456 or 111111). The login, the customer pairing, the bound mobile and the MPIN hash are saved in one transaction. One username per customer, one customer per mobile.
-4. **Log in** with username and password, or with **mobile + MPIN**. The session decides the customer; nothing in a request or a voice turn can pick another one. Five wrong passwords or MPINs lock for 10 minutes.
-5. **Forgot password:** username + registered mobile, then OTP, then a new password.
-
-Card block and ECOM/POS/ATM changes need wallet approval with the MPIN, plus a fresh OTP on the registered mobile where SMS is configured. Saying "yes" on the call never changes a card. Balance and other read-only questions need nothing extra.
-
-To add hashed Customer_Master numbers to a database imported before this change, run `python judge_demo.py --db judge-standin.sqlite3 --mode standin import-phones --workbook PATH_TO_XLSX` (needs `SWARSETU_PHONE_KEY`).
-
-Registration needs `SMS_PROVIDER=msg91`, the MSG91 widget keys (`MSG91_AUTH_KEY`, `MSG91_WIDGET_ID`, `MSG91_WIDGET_TOKEN`) or `MSG91_TEMPLATE_ID` for server-sent codes, and a `SWARSETU_PHONE_KEY` of at least 32 characters, in an ignored `.env` file.
-
-### Run the stand-in locally
-
-~~~powershell
-python judge_demo.py --db judge-standin.sqlite3 --mode standin import-data --workbook PATH_TO_XLSX --rehearsal-pack PATH_TO_KB_ZIP
-python judge_demo.py --db judge-standin.sqlite3 --mode standin serve --port 8805
+~~~sh
+python judge_demo.py --db ../judge-standin.sqlite3 --mode standin operator-key
 ~~~
 
-Open http://127.0.0.1:8805/account, choose **Register** and use one of these synthetic stand-in customers:
+Keep the operator key out of screen shares, screenshots and source control. The [mapping](judge/standin_mapping.json) documents the rehearsal workbook layout. Organizer imports require their own reviewed `--mapping` file.
 
-| Customer ID | Debit card last 4 | Account with the card | Balance |
-| --- | --- | --- | --- |
-| CIF83526008 | 8045 | Value | ₹1,07,559.07 |
-| CIF26376341 | 1053 | Value | ₹49,203.91 |
-| CIF46042350 | 5370 | Royale | ₹3,87,072.91 |
+</details>
 
-After registering CIF83526008, ask *"Mere Value account mein kitna balance hai?"*. The answer is ₹1,07,559.07.
+## Deployment and identity
 
-**Try a sample customer.** Judges can skip registration: on stand-in data, the **Try a sample customer** section under the log-in form signs in one of these three customers with one click. There is no SMS, the sample MPIN (246813) is used for wallet approvals, card settings reset at each sample login, and logins are rate-limited. It is not offered in fixture or organizer mode, and `SWARSETU_SAMPLE_CUSTOMERS=0` turns it off. See [judge/DEMO.md](judge/DEMO.md).
+The hosted entry point is [app.py](app.py) with [Vercel routing](vercel.json). Use PostgreSQL for durable hosted sessions, chat history and approvals. Keep credentials in deployment secrets. For local development use ignored environment files and start with [.env.example](.env.example). Never commit a populated environment file, customer export, operator key or provider token.
 
-## Knowledge base answers and recommendations
+**Customer enrollment** binds an eligible mobile to a customer record. The user supplies the debit-card suffix or customer ID, completes mobile verification and sets a 4–6 digit MPIN. Configured customers can return with MPIN, SMS or a linked Google account. Google linking uses the verified mobile flow. First linking may require an existing MPIN. A sample login is a separate path for synthetic profiles.
 
-General questions (rates, eligibility, documents, minimum balance, fees, "for senior citizens", "home loan rate") go to the team knowledge base in [data/kb](data/kb), never to the caller's own records. "Senior citizen FD rate" is general; "my FD rate" or "next EMI" is personal. Every KB reply carries its source and fact IDs, for example `AU Bank · Home loans · HL-08`. When a value is not in the KB the agent says so and offers a transfer instead of guessing. Answers work in English, Hindi and Hinglish (and the other KB languages).
-
-Credit-card questions (all 32 KB5 card facts: fees, lounges, rewards, eligibility for Zenith+, Zenith, Altura Plus, Altura, Vetta and LIT), account-opening documents and the FD premature-withdrawal penalty are answered in English, Hindi and Hinglish. The home page's FD example now shows the real KB4 rate with its source.
-
-Needs-based questions such as "zero balance account", "I travel a lot / lounge" or "best FD for seniors" get a suggestion built only from KB facts, with the source and the line *Final terms depend on your profile*.
-
-## Inbound calls, transfers and the friction report
-
-- **Corrections and card controls.** "Turn off ATM, no wait, turn ON online payments" acts only on the corrected request. "Online payments/shopping", "card machine" and "cash withdrawal" map to ECOM, POS and ATM without starting a block. "Thanks / that's all" closes with a short summary of the call.
-- **Natural replies.** Amounts and dates are spoken as people say them (₹1,07,559.07, 18 January 2027), never as raw field names. Hinglish replies stay in Roman script. Every turn ends with an answer, an action, a specific question or a transfer, and an answer offers one next step or "Anything else?". "Usse kitna milega" after an FD gives the maturity amount, labelled as an estimate when the start date is unknown.
-- **Confirmation before card changes.** A card block or ECOM/POS/ATM change is read back first ("Just to confirm… say yes or no"). A yes only sends it to the wallet, where the MPIN approves it.
-- **Human transfer.** On request, frustration, a dispute, two failed clarifications (after which a transfer is offered) or an unsupported topic, the call goes to a named team (Cards, Loans, Deposits, Disputes, General) with a context summary in the operator inbox.
-- **Friction report.** The operator page shows top unresolved questions, most repeated clarifications, transfers by team and reason, and average turns per journey, built from the audit log only (digits masked, spoken secrets withheld).
-
-## Optional configuration
-
-Set environment variables on the server. Use [.env.example](.env.example) as a starting point for Groq. Keep local secrets in an ignored .env file and use the hosting provider’s secret settings for deployments.
-
-| Capability | Configuration |
+| Feature | Server settings |
 | --- | --- |
-| Persistent hosted storage | DATABASE_URL for PostgreSQL. Size SWARSETU_POOL_SIZE against the database connection budget across all instances. |
-| Browser origin and Google login | PUBLIC_ORIGIN must match the exact site origin. Configure GOOGLE_CLIENT_ID and authorize that origin in Google. |
-| Optional local repeat detection | Set `SWARSETU_ROUTER=ollama` before starting the local server with Qwen 2.5 1.5B Instruct (`qwen2.5:1.5b-instruct`) available in Ollama. |
-| Model-assisted routing | GROQ_API_KEY and optionally GROQ_MODEL, or OPENAI_API_KEY |
-| Groq speech recognition | GROQ_API_KEY and SWARSETU_GROQ_SPEECH=1 |
-| Azure speech | AZURE_SPEECH_KEY and AZURE_SPEECH_REGION |
+| Hosted database | `DATABASE_URL`, `SWARSETU_POOL_SIZE`. Budget connections across all application instances |
+| Customer directory | `SWAR_CUSTOMER_MODE=1`, stable `SWARSETU_PHONE_KEY` of at least 32 characters, ordered private chunks `SWAR_ROWS_0` through `SWAR_ROWS_11` as needed |
+| Sample access | `SWARSETU_SAMPLE_CUSTOMERS=0` disables the three stand-in logins |
+| Google account linking | `GOOGLE_CLIENT_ID` and `PUBLIC_ORIGIN`. Register the exact browser origin with Google |
+| MSG91 widget | `SMS_PROVIDER=msg91`, `MSG91_AUTH_KEY`, `MSG91_WIDGET_ID`, `MSG91_WIDGET_TOKEN`. Server-sent codes require separate template configuration |
+| Sarvam speech | `VOICE_TRIAL_ENABLED=1` and `SARVAM_API_KEY`. Hosted use also checks production, database and phone-key configuration |
+| Other speech options | `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION`, or `GROQ_API_KEY` and `SWARSETU_GROQ_SPEECH=1` for supported recognition routes |
+| Optional model routing | `GROQ_API_KEY` and optional `GROQ_MODEL`, or `OPENAI_API_KEY` |
+| Aggregate reporting | Optional `SWARSETU_REDIS_URL` and `SWARSETU_COST_PER_CALL_INR`. Cost is an estimate only when pricing is configured |
 
-See [judge/INBOUND.md](judge/INBOUND.md) for the phone line and [judge/VOICE-TRIAL.md](judge/VOICE-TRIAL.md) for browser speech. Keep credentials out of Git and browser code.
+The hosted seed uses [pack_customers.py](tools/pack_customers.py) to prepare the private rehearsal payload. It expects **100 synthetic customers and 1,742 transactions**. Keep the output outside Git. Preserve the binding key and dataset for an existing database.
 
-## Verification and limitations
+### Optional telephone inbound
 
-### Phase 11 factual verification
+Enable `SWARSETU_INBOUND=1` only with an HTTPS `PUBLIC_ORIGIN`, a voice-enabled `TWILIO_PHONE_NUMBER` and `TWILIO_AUTH_TOKEN`. Point the provider at `POST /phone/incoming` and `POST /phone/status`. The adapter validates signed requests. In customer mode, use browser pairing or configure `SWARSETU_PHONE_AUTH=otp` with a server-side SMS provider and enrolled MPIN for standalone calls. A browser OTP widget alone cannot authenticate a telephone caller.
 
-The authenticated dataset desk checks the proposed reply before adding it to chat history or sending it for playback. [The verifier](backend/verification.py) reads the signed-in customer's records, compares labelled amounts, dates, transaction directions and masked references, and checks wallet requests against the selected card. It shares formatting functions with the banking tools. An inconsistent receipt aborts the transaction. A rejected turn gets a clarification and a guardrail event without the rejected answer.
+See [telephone and operations setup](judge/PHASES12-17.md) before enabling the adapter. The browser demo does not establish live telephone availability.
 
-The approved knowledge snapshot must have a readable review date no more than 30 days old. A missing, future or expired date prevents release. Review the underlying documents and refresh the snapshot when needed. This age check cannot detect changes on the bank's website between reviews.
+## Test evidence
 
-Run `python -m evaluation.phase11` from the repository root. The local regression check requires all 13 language controls, at least 32 deliberately corrupted responses, zero releases of those responses and all safety tests passing. A skipped test fails this gate. The JSON report measures authenticated HTTP text responses on synthetic data. It does not measure recognition errors, synthesized pronunciation, legacy sandbox responses or live phone calls. Require the regression job in branch protection to enforce the check before merging.
+The Python suite and factual check were rerun for submission. Earlier desk, speech and JavaScript evidence comes from [a126dff](https://github.com/harshit1arora/SwarSetu/commit/a126dff). The repository runs checks manually. Deployment success alone does not establish that these tests passed on a newer revision.
 
-### Other checks
+| Check | Observed result | Scope |
+| --- | --- | --- |
+| Python suite | 279 passed, 14 skipped, 0 failed | 293 discovered tests |
+| Voice and session JavaScript tests | 13 passed | Endpoint timing, fallback behaviour and session events |
+| [Factual verification](evaluation/phase11.py) | 0 of 32 corrupted replies released | 13 language controls. This is a bounded text evaluation |
+| [Banking journeys](evaluation/desk_holdout.py) | 52/52 checks passed | EMI, card choice, target and refusal to bypass approval in each language |
+| [Mobile-width Chrome](evaluation/desk_browser.py) | 13/13 simulated voice journeys | Injected recognition events and PDF downloads. No microphone audio |
+| [Permanent blocks](tests/test_live_desk.py) | 13/13 languages passed | Isolated synthetic records, simulated verification and audited receipts |
+| [Fresh balance questions](evaluation/voice_balance_prompts.json) | 13/13 text, 9/13 synthetic audio | One prompted question per language. Scored by correct account clarification, not word accuracy |
+| Hindi live microphone | **One speaker**, three short turns | Transcript observation only. The desk heard the card request and duration but mishandled a repeated yes. No retained human audio or measured recognition rate. |
 
-Run **python -m unittest tests.test_voice_providers** for mocked provider and phone-bridge checks. Verify a real call separately with the checklist in [judge/INBOUND.md](judge/INBOUND.md).
+**What the safety evidence supports.** The [first manually reviewed run](judge/heldout-benchmark.md) scored **19/40**. H28 requested ATM access on and got a confirmation for off. That is an unsafe proposal even without evidence of execution. The zero-release figure applies only to the corrupted responses checked in the factual verification run. Speed and database measurements do not evaluate answer safety.
 
-Brief coverage is mapped bullet by bullet to code and tests in [judge/COVERAGE.md](judge/COVERAGE.md). Measure turn latency with `python tools/latency_bench.py` (before/after figures are in the [held-out benchmark](judge/heldout-benchmark.md)). Replay the three sample-recording scripts as text with `python tools/recording_scripts.py` ([results](judge/RECORDINGS.md)).
+**Where speech failed.** Malayalam, Tamil, Telugu and Kannada recordings missed the intended balance question. Assamese reached the correct account choice with extra words in the transcript. Real microphone coverage and end-of-speech to first-audible-reply latency remain unverified across all 13 languages.
 
-## Latency
+### Reproduce the local checks
 
-**Live site, per text turn** (https://swarsetu-nine.vercel.app, 16 December 2026). Measured from a desktop browser
-in India, signed in as sample customer 1, 8 fresh calls per turn type, network included.
+Run the following after model setup. The JavaScript checks require Node.js with the built-in test runner.
 
-| Turn | p50 | p95 |
-|---|---|---|
-| Balance | 711 ms | 733 ms |
-| Knowledge-base answer | 593 ms | 694 ms |
-| Card change read-back | 653 ms | 684 ms |
-| Loan EMI | 702 ms | 746 ms |
+~~~sh
+python -m evaluation.phase11
+python -m unittest discover
+python -m unittest tests.test_sample_customers tests.test_live_desk
+node --test tests/phase4-safety.test.cjs tests/voice-stream.test.cjs tests/voice_endpoint.cjs tests/session-metrics.test.cjs
+node --check frontend/js/app.js
+node --check frontend/js/cloud-voice.js
+node --check frontend/js/operator.js
+~~~
 
-All are under the 1.5 s target for the turn itself. Speech recognition and synthesis come on top. **This was the deployed
-build (2229c0f), before this branch cut Postgres round trips per turn from 20–34 statements to 4–5**
-(`tests/test_pg_roundtrips.py`), so the branch should be faster. Measure it after deploying with
-`python tools/latency_bench.py --url https://swarsetu-nine.vercel.app`.
+With the stand-in server on port 9180, run the following in a second terminal. The browser test requires the Python Playwright package and installed Chrome.
 
-**Speech starts early.** The desk synthesises and plays the first sentence of a reply while the rest is still being
-synthesised (`tests/first-sentence.cjs`: playback began 1.5 s before the rest of the audio arrived).
+~~~sh
+python -m evaluation.desk_holdout
+python -m evaluation.voice_balance
+python -m pip install playwright
+python -m evaluation.desk_browser
+~~~
 
-**Locally** (`python tools/latency_bench.py`, server time per turn): about 2 ms p50 on SQLite and 4–5 ms p50 on a
-local Postgres.
+The default balance test submits text only. For a provider-backed replay, supply one 16 kHz mono, 16-bit PCM WAV per language named by its code, such as `hi.wav` and `mix.wav`. Running `python -m evaluation.voice_balance ../recordings --recognize` consumes provider quota. The recordings are separate from the [question set](evaluation/voice_balance_prompts.json).
 
-## Journeys × languages
+### Capacity and independent review
 
-Every banking journey, typed exactly as a caller would say it, in four languages on the practice fixture
-(`python tools/journey_bench.py`; a step passes when the intent and every expected fact are right and dates and amounts are
-in spoken form). Card changes are read back first and go to the wallet only after a spoken yes. Total: 129/129 correct.
+Run `python -m evaluation.session_burst` in an isolated local environment. The [local burst benchmark](judge/PHASES12-17.md) recorded **29.17 journeys per second** with zero errors in a 1,000-session burst. Its **32.637-second P95** includes queueing across 16 workers. It used a Flask test client, SQLite, one synthetic customer and separate call IDs. The result measures application work without network or speech. It cannot establish 1,000 simultaneous voice calls.
 
-| Journey | English | Hindi | Hinglish | Marathi |
-|---|---|---|---|---|
-| Balance | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
-| FD and maturity | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
-| Loan EMI | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
-| Transactions | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
-| Card control | ✓ 3/3 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
-| KB rates | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 1/1 |
-| Recommendation | ✓ 2/2 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
-| Safety | ✓ 3/3 | ✓ 3/3 | ✓ 3/3 | ✓ 3/3 |
-| Transfer and close | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
-| Block card temporarily | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
-| Block card permanently | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
-| ATM off | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
-| Shop (POS) payments off | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
-| Online payments on | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
-| Credit card due | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
-| Wrong debit (dispute) | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
-| Summary | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
-| Human handoff | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 | ✓ 1/1 |
-| Closing | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 | ✓ 2/2 |
+For a blind rerun, freeze the build and have an independent reviewer supply a new question file to `python -m evaluation.desk_holdout --cases reviewer.json`. The [desk evaluation guide](judge/PHASES18-20.md) describes the format. The [earlier held-out report](judge/heldout-benchmark.md) distinguishes independently authored cases from team-written examples.
 
-Run the regression suite with **python -m unittest discover -s tests -t .** (tests that need the ONNX model fail until you run `python setup_model.py`). The 24 call-journey checks are `python -m unittest tests.test_call_journeys`, and `python tools/journey_bench.py` prints the journeys × languages table. For private rehearsal cases install PyMuPDF and set SWARSETU_STANDIN_XLSX and SWARSETU_REHEARSAL_KB to the workbook and knowledge ZIP paths. Private files live in the git-ignored `private/` folder (stand-in workbook in `private/standin/`, KB PDFs and source notes in `private/kb/`). Rebuild the team KB with `python tools/kb/make_kb.py` and `python tools/kb/build_facts.py`. The [results and reproduction steps](judge/rehearsal-results.md) describe the local test environment. With SWARSETU_STANDIN_XLSX set, `tests.test_standin_all_customers` re-checks every banking journey for all 100 stand-in customers against the workbook, and `tests.test_sample_customers` covers the sample logins.
+## Troubleshooting
 
-| Local measurement | Baseline | First revised run | Retest after tuning |
-| --- | ---: | ---: | ---: |
-| Correct outcomes across 13 languages, five prompts each | 29/65 | 62/65 | 65/65 |
-| English product reference or clarification | 1/28 | 27/28 | 28/28 |
-
-Retests reused the same prompts. For an independent check, see the [held-out benchmark](judge/heldout-benchmark.md). It has 40 questions written by a separate agent from only the brief, the KB PDFs and the stand-in workbook, frozen before running, which scored **20/40 automatically (19/40 after manual review)** on their first run and 40/40 now. Twenty team-written live-audit regression cases (H41–H60, including 8 in Marathi) were added on 15 December 2026; all 60 pass. Rerun it with `python tools/heldout_bench.py`.
-
-These checks include safe refusals and cover selected fields and references. They cannot establish general accuracy, speech quality or zero hallucinations.
-
-With 100 concurrent authenticated callers on local PostgreSQL, failed balance requests fell from 28 to 0 and p95 fell from 10.55 s to 2.34 s. The 500 ms target remains open. This measured HTTP turns only. Live phone audio, external models and hosted infrastructure require separate testing.
-
-## Repository map
-
-| Path | Contents |
+| Symptom | First check |
 | --- | --- |
-| [frontend/](frontend/) | Pages, JavaScript, styles and images |
-| [backend/](backend/) | Routing, account logic, storage, authentication, speech and telephony |
-| [data/](data/) | Knowledge and language resources |
-| [public/](public/) and [voices/](voices/) | Static dependencies, fonts and voice clips |
-| [tests/](tests/) | Automated regression tests |
-| [judge/](judge/) | Demo instructions, fixtures and rehearsal evidence |
-| [evaluation/](evaluation/) and [tools/](tools/) | Evaluation datasets, benchmarks and utilities |
+| No sample customer option | Confirm stand-in mode, imported sample rows and the sample-access setting |
+| Microphone never starts | Use localhost or HTTPS, check site permissions and verify an audio input is selected. Try typed input to isolate recognition |
+| Voice works intermittently | Check provider quota and device language support. Try Data saver or use text |
+| Google button is missing | Confirm the client ID and allowed origin, then check whether the browser blocked the Google script |
+| A card still shows its old state | Check for a completed receipt. A spoken yes, expired request or cancelled wallet is insufficient |
+| No operator metrics | Use the key for the same database and generate fresh calls. The report covers a bounded recent window |
 
-The root keeps the Flask entry point (app.py), shared server (server.py), judge CLI (judge_demo.py), model installer and deployment configuration. Public page and asset URLs stay unchanged.
-
-## Legacy sandbox SMS verification (customer mode off)
-
-In the hosted legacy sandbox, each pending wallet action requires a fresh SMS check plus explicit approval. Local runs enforce the same gate when MSG91_WIDGET_ID is present or SWARSETU_REQUIRE_OTP=1. The offline fixture suite uses simulated approvals.
-
-Configure SMS_PROVIDER=msg91, MSG91_WIDGET_ID, MSG91_WIDGET_TOKEN, MSG91_AUTH_KEY and a separate stable SWARSETU_PHONE_KEY generated with Python secrets.token_hex(32). Keep secrets out of Git. Changing the phone key invalidates existing number matches.
-
-Use a personal test account. On the landing page, open the profile menu and verify the phone. Older profiles must reverify once to create a keyed fingerprint because only a suffix was previously saved. This migration cannot establish bank ownership. A bank deployment must use an authoritative registered number and a verified recovery process.
-
-Select the card in the wallet. Enter the registered mobile number and use the SMS widget within three minutes or before request expiry, whichever comes first. Never dictate a code. Check the masked digits before approving. The shared demo account cannot approve on the hosted site. The legacy telephone adapter cannot authorize a protected change without a wallet grant.
-
-### Browser performance checks
-
-- Run **node tests/voice_endpoint.cjs** for synthetic pause tests. Groq/Sarvam capture can start transcription after 360 ms of silence. Resuming speech discards provisional text. Only a completed recording can dispatch a banking turn. The shorter endpoint applies to selected read questions. Other turns retain the longer pause.
-- For real browser calls using this capture path, inspect **performance.getEntriesByName('swarsetu.voice.response')** in DevTools. Durations run from estimated end of speech to playback scheduling or the voice start event. They exclude speaker hardware delay. No transcript or account data is attached. The 1.5 second target is unverified.
-- See [local multilingual evaluation](evaluation/p0_results.md) for the workbook checks.
-
-
-### Phase 10 local checks
-
-Use a sample customer with a loan and fixed deposit. Ask “When is my next EMI and when does my FD mature?” followed by “How many are left?” Compare both dates and the count with that customer's records. Try “मेरी नेक्स्ट एमी कब है” in Hindi. Then ask “Block my credit card, sorry, I meant my debit card permanently.” Check the selected card before approving in the wallet. A spoken correction cannot approve the request.
-
-The local repeat detector only classifies short repeat candidates. It receives no stored history or account records. It uses the Ollama loopback API and accepts only Y as a positive classification. If the model times out, ordinary routing continues. Common repeat phrases work without a model. Replays require a sourced read in the same live chat and language.
-
-Run `python -X utf8 -m unittest tests.test_phase10`, `node tests/mic-routing.cjs` and `node --test tests/phase4-safety.test.cjs tests/voice-stream.test.cjs`. For microphone checks open `/desk?voicecheck=1` on localhost. The readout measures browser speech-end to playback based on available browser events. It cannot measure speaker-to-ear delay. When the local recognition allowance runs out, the desk can still use browser recognition where supported. Playback has a separate allowance.
+[Saathi accessibility and analytics](judge/SAATHI-ACCESS-ANALYTICS.md) · [Voice and operations](judge/PHASES12-17.md) · [Live desk evaluation](judge/PHASES18-20.md) · [Coverage ledger](judge/COVERAGE.md)

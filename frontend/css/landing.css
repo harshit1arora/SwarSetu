@@ -812,3 +812,5 @@ body.home .language-band [hidden],body.home .language-motion.paused .lang-pause,
 body.home .language-motion:not(.paused) .lang-play {display:none}
 html.senior body.home .language-band {--signal:var(--ink)}
 html.senior body.home .language-row [aria-pressed=true] {font-weight:750;background:var(--bg)}
+
+body:is(.home,.workspace) .demo-disclosure {font-size:.86rem;line-height:1.45;color:var(--muted);margin:12px 0;max-width:64ch}

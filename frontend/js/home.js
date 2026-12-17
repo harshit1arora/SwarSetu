@@ -24,7 +24,7 @@
   function setAttr(node, name, text) { if (node && text && node.getAttribute(name) !== text) node.setAttribute(name, text); }
 
   // nav.js builds the header. On the home page it becomes one floating pill bar:
-  // the brand gets its "Powered by AU Bank" line, and the language picker and theme
+  // the brand gets its "AUreka · UC3" line, and the language picker and theme
   // button move out of the top strip into the bar, so the strip can go.
   (function pillNav() {
     const nav = document.querySelector('#site-nav');
@@ -35,7 +35,7 @@
     if (name && !mark.querySelector('.brand-lockup')) {
       const lockup = document.createElement('span');
       lockup.className = 'brand-lockup';
-      lockup.innerHTML = '<span>SwarSetu</span><small class="bank-credit">Powered by AU Bank</small>';
+      lockup.innerHTML = '<span>SwarSetu</span><small class="bank-credit">AUreka · UC3</small>';
       name.replaceWith(lockup);
     }
     // Newer nav.js already groups the picker and theme button; only older markup needs it.

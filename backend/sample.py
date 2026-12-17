@@ -49,7 +49,7 @@ def reset_cards(db, cif):
         if not db.execute("SELECT 1 FROM sample_baseline WHERE account=?", (account,)).fetchone():
             db.execute("""INSERT INTO sample_baseline SELECT account,block,ecommerce,pos,atm FROM bank_card
                 WHERE account=?""", (account,))
-        db.execute("""UPDATE bank_card SET (block,ecommerce,pos,atm)=(SELECT block,ecommerce,pos,atm FROM sample_baseline b
+        db.execute("""UPDATE bank_card SET revision=revision+1, (block,ecommerce,pos,atm)=(SELECT block,ecommerce,pos,atm FROM sample_baseline b
             WHERE b.account=bank_card.account) WHERE account=? AND EXISTS (SELECT 1 FROM sample_baseline WHERE account=?)""",
                    (account, account))
 

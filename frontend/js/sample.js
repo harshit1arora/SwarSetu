@@ -15,7 +15,7 @@
   post('/api/sample/list').then(({ok, data}) => {
     if (!ok || !data.samples || !data.samples.length) return;
     box.querySelector('#sample-title').textContent=t.sample;
-    box.querySelector('.sample-note').textContent=t.notice;
+    box.querySelector('.sample-note').textContent=t.notice+' Demo only. No real MPIN or OTP. Each sample login starts with an empty history.';
     for (const s of data.samples) {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'light';
