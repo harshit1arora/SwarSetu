@@ -1591,12 +1591,15 @@ def approve(db, cid, data):
         raise ValueError(
             "State changed or already applied. Review the current card status."
         )
+    # Pipeline cursors can report -1 before the server has answered. Fetch the
+    # conditional update result before accepting the revision or issuing a receipt.
     changed = db.execute(
-        f"UPDATE bank_card SET {field}=?,revision=revision+1 WHERE account=? AND revision=?",
+        f"UPDATE bank_card SET {field}=?,revision=revision+1 WHERE account=? AND revision=? "
+        f"RETURNING {field},revision",
         (target, req["account"], req["revision"]),
-    ).rowcount
+    ).fetchone()
     if (
-        changed != 1
+        not changed or changed[0] != target or changed[1] != req["revision"] + 1
         or db.execute(
             f"SELECT {field} FROM bank_card WHERE account=?", (req["account"],)
         ).fetchone()[0]
