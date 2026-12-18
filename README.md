@@ -6,8 +6,6 @@
 
 **Voice banking in 13 languages · Multilingual Inbound Voice Agent**
 
-[Try the demo](https://swarsetu-nine.vercel.app/account) · [Open the voice desk](https://swarsetu-nine.vercel.app/desk) · [Run locally](#run-locally) · [Architecture](#architecture) · [Test evidence](#test-evidence)
-
 </div>
 
 **A voice request starts a review. A consent token binds it to one change.** SwarSetu creates a random operation token only after a customer confirms a proposal. The server binds it to the call, account, operation and current card revision for five minutes. A token alone cannot approve anything. The wallet checks the request and MPIN, and a successful change produces an audit entry and a receipt.
