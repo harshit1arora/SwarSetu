@@ -4,7 +4,7 @@
 
 # SwarSetu
 
-**Voice banking in 13 languages · AUreka UC3 · Multilingual Inbound Voice Agent**
+**Voice banking in 13 languages · Multilingual Inbound Voice Agent**
 
 [Try the demo](https://swarsetu-nine.vercel.app/account) · [Open the voice desk](https://swarsetu-nine.vercel.app/desk) · [Run locally](#run-locally) · [Architecture](#architecture) · [Test evidence](#test-evidence)
 
